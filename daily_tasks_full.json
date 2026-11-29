@@ -112,26 +112,26 @@
     {
       "row": 99,
       "content": "[11:55] 파주LGD(현대밴디스) 임무받기 OFF [평일]",
-      "fixed": true,
-      "user": "관리자"
+      "fixed": false,
+      "user": ""
     },
     {
       "row": 100,
       "content": "[12:00] 수원 힐스테이트 푸르지오 (뉴비오더) 임무 OFF",
-      "fixed": false,
-      "user": ""
+      "fixed": true,
+      "user": "관리자"
     },
     {
       "row": 101,
       "content": "[12:00~13:00] 부산국립과학관 170,171호기 임무 [화,수,목,금,토,일]",
-      "fixed": true,
-      "user": "🛌휴무"
+      "fixed": false,
+      "user": ""
     },
     {
       "row": 102,
       "content": "[12:00~13:00]세종 스마트시티 1:1 임무",
-      "fixed": false,
-      "user": ""
+      "fixed": true,
+      "user": "🛌휴무"
     },
     {
       "row": 103,
@@ -154,14 +154,14 @@
     {
       "row": 106,
       "content": "[13:00~14:00] 부산국립과학관 170,171호기 임무 [화,수,목,금,토,일]",
-      "fixed": true,
-      "user": "🛌휴무"
+      "fixed": false,
+      "user": ""
     },
     {
       "row": 107,
       "content": "[13:00] 무선충전 기체 주차 상태 (충전중⚡) 확인 및 무선충전기체 자비에 재시작",
-      "fixed": false,
-      "user": ""
+      "fixed": true,
+      "user": "🛌휴무"
     },
     {
       "row": 108,
@@ -190,8 +190,8 @@
     {
       "row": 112,
       "content": "[14:00~15:00] 부산국립과학관 170,171호기 임무  [화,수,목,금,토,일]",
-      "fixed": true,
-      "user": "🛌휴무"
+      "fixed": false,
+      "user": ""
     },
     {
       "row": 113,
@@ -202,8 +202,8 @@
     {
       "row": 114,
       "content": "[15:00~16:00]세종 스마트시티 1:1 관제 임무",
-      "fixed": false,
-      "user": ""
+      "fixed": true,
+      "user": "🛌휴무"
     },
     {
       "row": 115,
@@ -226,14 +226,14 @@
     {
       "row": 118,
       "content": "[16:00~17:00] 부산국립과학관 170,171호기 임무 후 주차, 임무받기 OFF  [화,수,목,금,토,일]",
-      "fixed": true,
-      "user": "🛌휴무"
+      "fixed": false,
+      "user": ""
     },
     {
       "row": 119,
       "content": "[16:00~17:00] 송도요기요 주/야 영업 기체 교대 체크 후 임무 ON",
-      "fixed": false,
-      "user": ""
+      "fixed": true,
+      "user": "🛌휴무"
     },
     {
       "row": 120,
@@ -286,14 +286,14 @@
     {
       "row": 128,
       "content": "[18:40] 수원 힐스테이트 푸르지오 (뉴비오더) 임무 OFF [주말]",
-      "fixed": true,
-      "user": "🛌휴무"
+      "fixed": false,
+      "user": ""
     },
     {
       "row": 129,
       "content": "[20:00] 양원LH 1호기 - 관제 주행",
-      "fixed": false,
-      "user": ""
+      "fixed": true,
+      "user": "🛌휴무"
     },
     {
       "row": 130,
