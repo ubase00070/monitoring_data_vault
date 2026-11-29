@@ -112,8 +112,8 @@
     {
       "row": 99,
       "content": "[11:55] 파주LGD(현대밴디스) 임무받기 OFF [평일]",
-      "fixed": true,
-      "user": "관리자"
+      "fixed": false,
+      "user": ""
     },
     {
       "row": 100,
