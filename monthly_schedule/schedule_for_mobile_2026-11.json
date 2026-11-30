@@ -2979,10 +2979,10 @@
           "raw": "1"
         },
         "11/29": {
-          "status": "work",
+          "status": "annual",
           "working": true,
-          "present": true,
-          "raw": "1"
+          "present": false,
+          "raw": "연차"
         },
         "11/30": {
           "status": "off",
@@ -5030,16 +5030,16 @@
           "raw": "휴무"
         },
         "11/28": {
-          "status": "work",
+          "status": "half-half",
           "working": true,
           "present": true,
-          "raw": "1"
+          "raw": "반반차"
         },
         "11/29": {
-          "status": "work",
+          "status": "half-half",
           "working": true,
           "present": true,
-          "raw": "1"
+          "raw": "반반차"
         },
         "11/30": {
           "status": "work",
@@ -9384,6 +9384,6 @@
     "11/30"
   ],
   "mainMonth": 11,
-  "updatedAt": "2026-11-29T03:53:10.829Z",
+  "updatedAt": "2026-11-30T03:53:07.841Z",
   "sheetName": "2026년_11월 스케줄 "
 }
