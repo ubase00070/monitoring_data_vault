@@ -742,17 +742,21 @@
 
         const list = document.createElement('div');
         list.id = 'neubie-battery-list';
-        list.style.cssText = 'flex:1; min-height:0; display:flex; flex-direction:column; gap:5px;';
+        // 2×2 원형 게이지 — 링(잔량 %) + 이름 + 상태 칩. 색/값은 renderBatteryRows 가 채운다.
+        list.style.cssText = 'flex:1; min-height:0; display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); grid-template-rows:repeat(2, minmax(0,1fr)); gap:8px;';
+        const ringTrack = T.isDark ? 'rgba(255,255,255,0.12)' : '#eadff2';
         config.batteryIds.forEach((c) => {
             const item = document.createElement('div');
             item.dataset.batteryId = c.id;
-            item.style.cssText = `flex:1; min-height:0; display:grid; grid-template-columns:78px minmax(0,1fr) 92px; align-items:center; gap:10px; padding:0 10px; border-radius:8px; border-left:5px solid #666; background:${T.isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)'}; font-size:13px;`;
+            item.style.cssText = `min-height:0; min-width:0; box-sizing:border-box; display:flex; align-items:center; gap:12px; padding:0 12px; border-radius:12px; background:${T.field}; border:1px solid ${T.hair};`;
             item.innerHTML = `
-                <span class="bat-name" style="font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${c.name}</span>
-                <div class="bat-bar-track" style="height:7px; border-radius:4px; overflow:hidden; background:${T.isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'};">
-                    <div class="bat-bar-fill" style="height:100%; width:0%; background:#666; border-radius:4px; transition:width 0.3s ease, background 0.3s ease;"></div>
+                <div class="bat-ring" style="flex:none; width:60px; height:60px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:conic-gradient(#666 0%, ${ringTrack} 0); transition:background 0.3s ease;">
+                    <div class="bat-pct" style="width:46px; height:46px; border-radius:50%; background:${T.field}; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:${T.muted}; white-space:nowrap;">-</div>
                 </div>
-                <span class="bat-val" style="text-align:right; font-weight:800; white-space:nowrap;">조회 전</span>`;
+                <div style="min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:4px;">
+                    <span class="bat-name" style="max-width:100%; font-size:14px; font-weight:800; color:${T.text}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${c.name}</span>
+                    <span class="bat-val" style="padding:2px 8px; border-radius:999px; font-size:11.5px; font-weight:700; white-space:nowrap; background:${T.isDark ? 'rgba(255,255,255,0.08)' : '#ece6dc'}; color:${T.muted};">조회 전</span>
+                </div>`;
             list.appendChild(item);
         });
         card.appendChild(list);
@@ -1041,46 +1045,43 @@
             };
         });
 
+        const ringTrack = T.isDark ? 'rgba(255,255,255,0.12)' : '#eadff2';
+        const chipNeutral = { bg: T.isDark ? 'rgba(255,255,255,0.08)' : '#ece6dc', fg: T.muted };
         config.batteryIds.forEach(c => {
             const root = battRoot();
             const item = root && root.querySelector(`[data-battery-id="${c.id}"]`);
             if (!item) return;   // 대시보드가 닫혀 있으면 그릴 곳이 없음 (복사용 데이터만 갱신됨)
             const nameEl = item.querySelector('.bat-name');
             const valEl = item.querySelector('.bat-val');
-            const fillEl = item.querySelector('.bat-bar-fill');
+            const ringEl = item.querySelector('.bat-ring');
+            const pctEl = item.querySelector('.bat-pct');
             const r = cache.rows[c.id];
+            const paint = (pctText, pctColor, ringColor, pct, valText, chip) => {
+                nameEl.textContent = c.name;
+                pctEl.textContent = pctText; pctEl.style.color = pctColor;
+                ringEl.style.background = `conic-gradient(${ringColor} ${pct}%, ${ringTrack} 0)`;
+                valEl.textContent = valText; valEl.style.background = chip.bg; valEl.style.color = chip.fg;
+            };
 
-            if (_battLoading.has(c.id)) {
-                item.style.borderLeft = '5px solid #666';
-                nameEl.textContent = c.name;
-                valEl.textContent = '조회 중…'; valEl.style.color = '#888';
-                if (fillEl) { fillEl.style.width = '0%'; fillEl.style.background = '#666'; }
-                return;
-            }
-            if (!r) {
-                item.style.borderLeft = '5px solid #666';
-                nameEl.textContent = c.name;
-                valEl.textContent = '조회 전'; valEl.style.color = '#888';
-                if (fillEl) { fillEl.style.width = '0%'; fillEl.style.background = '#666'; }
-                return;
-            }
-            const st = BATT_STATUS_STYLE[r.status] || BATT_STATUS_STYLE['확인 불가'];
+            if (_battLoading.has(c.id)) { paint('…', T.muted, '#666', 0, '조회 중…', chipNeutral); return; }
+            if (!r) { paint('-', T.muted, '#666', 0, '조회 전', chipNeutral); return; }
             const hasBat = r.battery != null;
+            const pct = hasBat ? Math.max(0, Math.min(100, Number(r.battery) || 0)) : 0;
             // 색은 배터리 잔량이 아니라 상태로만 정한다: 순찰 중=파랑, 충전 중=녹색, 대기 중=회색, OFF=검정 계열
-            //  → 글씨(상태 텍스트)와 배터리 막대 모두 같은 색
-            const statusColor = {
+            //  → 링 색은 상태색, 칩/숫자 글씨는 배경 대비를 맞춘 짙은(다크모드는 밝은) 같은 계열 색
+            const ringColor = {
                 '순찰 중': T.isDark ? '#60a5fa' : '#2563eb',
                 '충전 중': '#22c55e',
                 '대기 중': T.isDark ? '#b0b5bd' : '#6b7280',
                 'OFF':     T.isDark ? '#6b7280' : '#1f2937',
             }[r.status] || '#888';
-            const textColor = statusColor;
-            const barColor = statusColor;
-            item.style.borderLeft = `5px solid ${st.border}`;
-            nameEl.textContent = c.name;
-            valEl.textContent = hasBat ? `${r.battery}% · ${r.status}` : r.status;
-            valEl.style.color = textColor;
-            if (fillEl) { fillEl.style.width = hasBat ? `${r.battery}%` : '0%'; fillEl.style.background = barColor; }
+            const chip = ({
+                '순찰 중': T.isDark ? { bg: 'rgba(96,165,250,0.18)',  fg: '#93c5fd' } : { bg: '#e0e8ff', fg: '#1c3a9e' },
+                '충전 중': T.isDark ? { bg: 'rgba(34,197,94,0.18)',   fg: '#86efac' } : { bg: '#d6f3e3', fg: '#0a5d36' },
+                '대기 중': T.isDark ? { bg: 'rgba(176,181,189,0.16)', fg: '#d1d5db' } : { bg: '#e5e7eb', fg: '#374151' },
+                'OFF':     T.isDark ? { bg: 'rgba(107,114,128,0.25)', fg: '#d1d5db' } : { bg: '#d4d4d8', fg: '#1f2937' },
+            })[r.status] || chipNeutral;
+            paint(hasBat ? `${r.battery}%` : '-', chip.fg, ringColor, pct, r.status, chip);
         });
 
         updateBatteryToolbar(cache, T);
@@ -3252,7 +3253,7 @@
         leftCol.append(toggleCard, scheduleCard);
 
         const rowBottom = document.createElement('div');
-        rowBottom.style.cssText = 'display:grid; grid-template-columns:minmax(0, 1.12fr) minmax(0, 1fr); gap:10px; height:270px; flex:none;';
+        rowBottom.style.cssText = 'display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.7fr); gap:10px; height:270px; flex:none;';   // 토글 : 영상 파일명 생성기 = 1 : 1.7 (생성기 버튼을 더 넓게)
         rowBottom.append(leftCol, createNamingCard());
         list.appendChild(rowBottom);
 
