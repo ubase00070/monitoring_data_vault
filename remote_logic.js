@@ -1675,6 +1675,21 @@
         if (inlineContainer) inlineContainer.innerHTML = '';
         const container = inlineContainer || document.createElement('div'); // fallback
 
+        // 일일 업무 카드 최하단 격려 메시지 — 내 업무가 모두 종료됐을 때만 한 줄로 표시, 그 전에는 아예 없음
+        // ('내일 07시' 미리보기 행은 업무 종료 판단에서 제외)
+        const prevDoneMsg = document.getElementById('nb-done-msg');
+        if (prevDoneMsg) prevDoneMsg.remove();
+        const realTasks = validTasks.filter(t => t.type !== 'next_0700_handover');
+        const allDone = realTasks.length > 0 && realTasks.every(t => getTaskStatus(t.rawTime || t.time).isExpired);
+        if (allDone && inlineContainer) {
+            const doneName = localStorage.getItem('neubie_user_name') || '사용자';
+            const doneEl = document.createElement('div');
+            doneEl.id = 'nb-done-msg';
+            doneEl.textContent = `${doneName}님, 일일 업무를 완료하셨군요! 수고하셨습니다! 🎉`;
+            doneEl.style.cssText = `flex:none; margin-top:6px; padding:6px 8px; border-radius:8px; box-sizing:border-box; text-align:center; font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:${T.isDark ? 'rgba(74,222,128,0.12)' : 'rgba(22,163,74,0.10)'}; color:${T.isDark ? '#86efac' : '#166534'};`;
+            inlineContainer.after(doneEl);
+        }
+
         if (validTasks.length === 0) {
             if (inlineContainer) inlineContainer.innerHTML = `<div style="color:#666; font-size:14px; padding:8px 0;">배정된 업무가 없습니다.</div>`;
             return;
@@ -2738,8 +2753,8 @@
         let flakes = '';
         for (let i = 0; i < 30; i++) flakes += `<circle cx="${Math.floor(rnd() * W)}" cy="${Math.floor(rnd() * 70)}" r="${(1 + rnd() * 1.4).toFixed(1)}" fill="${D.flake}" opacity="${D.flakeOp}"/>`;
         let trees = '';
-        [[465, 26], [620, 28], [710, 26], [860, 26]].forEach(([x, h]) => trees += _nbFir(x, h, D.far, D.snow, D));
-        [[420, 36], [788, 36]].forEach(([x, h]) => trees += _nbFir(x, h, D.mid, D.snow, D));
+        [[465, 26], [620, 28], [700, 26]].forEach(([x, h]) => trees += _nbFir(x, h, D.far, D.snow, D));
+        [[420, 36], [662, 36]].forEach(([x, h]) => trees += _nbFir(x, h, D.mid, D.snow, D));
         trees += _nbFir(328, 60, D.near, D.snow, D, D.bulbs, null) + _nbFir(560, 54, D.near, D.snow, D, D.bulbs, D.bulbs[0]);
         const yy = [24, 30, 26, 32, 26, 30, 24];
         let bulbs = '';
@@ -2790,7 +2805,7 @@
         // ── 패치노트 NEW 뱃지 제어 ──────────────────────────────────
 		// 문자열을 넣으면 패치노트에 빨간 '`' 뱃지가 점멸하며 뜸.
 		// 빈 문자열('')로 비우면 뱃지가 사라짐.
-		const PATCH_NOTE_NEW_CONTENT = '';
+		const PATCH_NOTE_NEW_CONTENT = '크리스마스';
 
         // ── 패치노트 내용 ──────────────────────────────────────
         // 아래 patchItems 배열에 버전별 내용을 추가하세요 (버튼 라벨의 날짜도 이 배열의
@@ -2798,19 +2813,15 @@
         const patchItems = [
             {
                 version: 'v1.1',
-                date: '2026-11-20',
+                date: '2026-12-02',
                 items: [
-                    '기능 개선 및 추가 피드백 바랍니다. 코드는 멈춰있으면 죽습니다.',
+                    'Say Vice City Baby!',
 					'주차 감지 리마인더 06:05',
-					'양원LH / 강남구청 1:1관제 파일명 자동 생성',
 					'리센츠/엘스/가평자이 미순찰 리마인더',
-                    '본 스크립트는 NCC 서버에 직접 신호를 보내지 않음',
                     '성남 배터리 조회 쿨다운 2분',
                     '영상 파일명 생성기: 본인 최근 배달 3건 자동 텍스트 버튼',
                     '다중 모니터링 자동 시작 최대 12대',
                     'D-PAD UP 커스텀 핫키(원격페이지: UP 1초 홀드 시 설정창/버튼 입력 시 적용)',
-                    '서브모니터링 텍스트 버튼',
-                    '다중 및 과학관 업무 전임자/후임자 표기',
                     '다중 기체 삭제 시 기체명 표기, 모니터링 생성 모달 우측 고정',
                     '맵 최적화 속도 개선(Dot 제거, 비타겟 site 이동 반영)',
                     '다음 개입 요청 토글 자동 OFF',
@@ -2899,31 +2910,35 @@
 
         // 이름 입력 및 닫기 버튼 영역
         const nameArea = document.createElement('div');
-        nameArea.style.cssText = `position:relative; z-index:1; display:flex; align-items:center; gap:8px; font-size:15px; color:${T.hdrText}; margin-top:8px;`;   // 오른쪽 전나무 위로 올려 겹치지 않게
+        nameArea.style.cssText = `position:relative; z-index:1; display:flex; align-items:center; gap:8px; font-size:15px; color:${T.hdrText}; height:30px; margin-top:45px;`;   // 왼쪽(제목/패치노트/테마)과 같은 높이·같은 중심선
         const currentName = localStorage.getItem('neubie_user_name') || "";
         
         nameArea.innerHTML = `
             <span>성명:</span>
             <input type="text" id="inline-name-input" value="${currentName}" placeholder="이름"
-                style="width:60px; border:1px solid ${T.line}; outline:none; padding:5px 6px; 
+                style="width:60px; border:1px solid ${T.line}; outline:none; height:28px; padding:0 6px; 
                     font-size:15px; font-weight:bold; color:${T.nameText}; background:${T.nameBg}; 
                     border-radius:10px; text-align:center; box-sizing:border-box;">
-            <button id="all-close-btn" style="background:linear-gradient(135deg,#ff6b6b,#d6336c); color:white; border:none; border-radius:4px; width:26px; height:26px; cursor:pointer; font-weight:bold; display:flex; align-items:center; justify-content:center; font-size:14px; box-sizing:border-box;">✕</button>
+            <button id="all-close-btn" style="background:linear-gradient(135deg,#ff6b6b,#d6336c); color:white; border:none; border-radius:6px; width:28px; height:28px; cursor:pointer; font-weight:bold; display:flex; align-items:center; justify-content:center; font-size:14px; box-sizing:border-box; flex:none;">✕</button>
         `;
 
         // ── 다크/라이트 토글 (패치노트 옆, 누르면 이모지가 바뀜) ──
         const themeBtn = document.createElement('button');
-        const _seg = (emoji, active) => `<span style="display:inline-flex; align-items:center; justify-content:center; width:24px; height:20px; border-radius:5px; font-size:13px; line-height:1; ${active ? 'background:' + (T.isDark ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.14)') + ';' : 'opacity:0.4; filter:grayscale(0.6);'}">${emoji}</span>`;
+        // 테마 토글: 흰/보라 테두리 알약 + 현재 모드는 색 칩(라이트=황금 해, 다크=보라 달)으로 강조, 반대쪽은 흐리게
+        const _tgBorder = T.isDark ? 'rgba(255,255,255,0.7)' : '#6d4aa0';
+        const _seg = (emoji, active) => `<span style="display:inline-flex; align-items:center; justify-content:center; width:26px; height:22px; border-radius:7px; font-size:14px; line-height:1; ${active ? 'background:' + (T.isDark ? '#7b5bd0' : '#ffd36a') + '; box-shadow:0 0 0 1px ' + (T.isDark ? 'rgba(255,255,255,0.35)' : 'rgba(109,74,160,0.45)') + ';' : 'opacity:0.55;'}">${emoji}</span>`;
         themeBtn.innerHTML = _seg('🌙', T.isDark) + _seg('☀️', !T.isDark);   // 두 이모지를 항상 함께 표시, 현재 모드가 강조됨
         themeBtn.title = T.isDark ? '다크 모드 (클릭: 라이트로 전환)' : '라이트 모드 (클릭: 다크로 전환)';
+        themeBtn.setAttribute('aria-label', '테마 전환');
         themeBtn.style.cssText = `
-            background:${T.ctl}; border:1px solid ${T.hair}; color:${T.text};
-            border-radius:6px; padding:0 4px; height:28px; box-sizing:border-box; cursor:pointer; flex-shrink:0; display:inline-flex; gap:2px; align-items:center;
+            background:${T.isDark ? 'rgba(255,255,255,0.16)' : '#ffffff'}; border:1.5px solid ${_tgBorder}; color:${T.text};
+            border-radius:9px; padding:0 3px; height:28px; box-sizing:border-box; cursor:pointer; flex-shrink:0; display:inline-flex; gap:2px; align-items:center;
             font-size:14px; line-height:1; margin-left:6px; vertical-align:middle;
+            box-shadow:0 1px 3px rgba(0,0,0,0.25);
             transition:all 0.2s;
         `;
         themeBtn.onmouseenter = () => { themeBtn.style.borderColor = GREEN_HOVER; };
-        themeBtn.onmouseleave = () => { themeBtn.style.borderColor = T.hair; };
+        themeBtn.onmouseleave = () => { themeBtn.style.borderColor = _tgBorder; };
         themeBtn.onclick = () => {
             localStorage.setItem('neubie_theme', T.isDark ? 'light' : 'dark');
             ['neubie-shared-popup', 'neubie-secret-overlay'].forEach(id => {
@@ -2934,7 +2949,7 @@
         };
 
         const titleWrap = document.createElement('div');
-        titleWrap.style.cssText = "position:relative; z-index:1; display:flex; align-items:center; gap:0; min-width:0; margin-top:46px;";   // 전구 줄 아래, 능선 위
+        titleWrap.style.cssText = "position:relative; z-index:1; display:flex; align-items:center; gap:0; min-width:0; height:30px; margin-top:45px;";   // 전구 줄 아래, 능선 위 — 오른쪽(성명/X)과 같은 높이·같은 중심선
         titleWrap.appendChild(title);
         titleWrap.appendChild(patchBtn);
         titleWrap.appendChild(themeBtn);
