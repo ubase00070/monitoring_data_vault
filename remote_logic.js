@@ -722,7 +722,7 @@
             st.id = 'nb-batt-ring-style';
             st.textContent = `@property --nb-p { syntax:'<number>'; inherits:false; initial-value:0; }
                 @keyframes nbRingFill { from { --nb-p:0; } }
-                .nb-batt-ring { animation:nbRingFill 0.9s cubic-bezier(.22,.8,.3,1) backwards; transition:--nb-p 0.9s cubic-bezier(.22,.8,.3,1); }
+                .nb-batt-ring { animation:nbRingFill 2s cubic-bezier(.22,.8,.3,1) backwards; transition:--nb-p 2s cubic-bezier(.22,.8,.3,1); }
                 @media (prefers-reduced-motion: reduce) { .nb-batt-ring { animation:none; transition:none; } }`;
             document.head.appendChild(st);
         }
