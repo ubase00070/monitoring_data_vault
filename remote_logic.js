@@ -74,29 +74,32 @@
     const isHandoverFeatureOn = () =>
         FEATURE_SWITCH.multiHelper && !ADMIN_CONFIG.locked && localStorage.getItem('neubie_handover_enabled') !== 'false';
 
-    // ── Vice City 팜 스트립 테마 (석양 하늘 헤더 + 야자수 / 본문은 평평한 면) ──
+    // ── 골든아워 + 눈 테마 (라벤더→살구 노을 하늘 헤더 + 눈 덮인 전나무 숲 + 처마 전구 줄 / 본문은 따뜻한 크림·딥 플럼) ──
     const NB_THEMES = {
-        light: { bg: '#f6eefa', card: '#fcf3e3', border: '#dcc9ec', text: '#2a1d3f', accent: '#6d3fc7', purple: '#7048e8', isDark: false,
-                 muted: '#6f5e86', hdrText: '#2b1650', hair: '#e1d1ef', line: '#c9a6e0', row: '#f5ead6', field: '#fff8ea', ctl: 'rgba(255,255,255,.65)',
-                 nameBg: 'rgba(255,255,255,.85)', nameText: '#2b1650', neutralBg: '#f4e8d2',
-                 band: 'linear-gradient(180deg,#8497ea 0%,#c79cea 45%,#ff9fb9 78%,#ffc79a 100%)', palm: '#7a3f86',
-                 sun: 'linear-gradient(180deg,#fff0c4,#ffb08a 55%,#f26aa3)',
-                 titleCss: 'background:linear-gradient(90deg,#2b1a7a 0%,#a81f78 55%,#c2410c 100%);',
-                 shadow: '0 20px 50px rgba(90,40,120,0.35)' },
-        dark:  { bg: '#17102b', card: '#231843', border: '#3a2a63', text: '#f6ecff', accent: '#b9a6ff', purple: '#c9b8fb', isDark: true,
-                 muted: '#b3a4cf', hdrText: '#ffffff', hair: '#3d2d68', line: '#6a4aa3', row: 'rgba(255,255,255,.06)', field: '#17102b', ctl: 'rgba(0,0,0,.28)',
-                 nameBg: 'rgba(0,0,0,.3)', nameText: '#ffffff', neutralBg: '#2e2252',
-                 band: 'linear-gradient(180deg,#2b2a8a 0%,#7b3a98 50%,#d9527f 82%,#ff9a6a 100%)', palm: '#1a0f3a',
-                 sun: 'linear-gradient(180deg,#ffe2a8,#ff8f7a 55%,#e8559a)',
-                 titleCss: 'background:linear-gradient(90deg,#ffe29a 0%,#ff9a6a 38%,#ff5fa8 72%,#c4a6ff 100%);',
-                 shadow: '0 20px 50px rgba(0,0,0,0.8)' }
+        light: { bg: '#fff8f1', bgTop: '#fff8f1', bgBot: '#fdf0e2', card: '#fffaf3', border: '#f0d8c4', text: '#33203a', accent: '#6d3fc7', purple: '#7048e8', isDark: false,
+                 muted: '#6f5878', hdrText: '#3a2150', hair: '#f0d8c4', line: '#e3c6b0', row: '#fbeee0', field: '#ffffff', ctl: 'rgba(255,255,255,.8)',
+                 nameBg: 'rgba(255,255,255,.85)', nameText: '#3a2150', neutralBg: '#fbeee0',
+                 band: 'linear-gradient(180deg,#c6b0e6 0%,#f3b3bf 58%,#fcd3a6 100%)',
+                 titleCss: 'background:linear-gradient(#3a2150,#3a2150);',
+                 cardShadow: '0 6px 16px rgba(120,60,60,.12)',
+                 shadow: '0 20px 50px rgba(90,40,120,0.35)',
+                 decor: { sun: '#fff1c9', sunGlowR: 70, ridge: '#fff8f1', far: '#a68ab8', mid: '#7a5a92', near: '#4b3368', snow: '#fffaf4', wire: '#6a4aa3',
+                          bulbs: ['#ffcf5a', '#ff8f6a', '#ff6b82', '#fff0b0'], flake: '#ffffff', flakeOp: .9, bulbGlow: .22, bulbGlowR: 10 } },
+        dark:  { bg: '#241838', bgTop: '#241838', bgBot: '#1a1230', card: '#2a1f3f', border: '#4a3668', text: '#f7eefa', accent: '#b9a6ff', purple: '#c9b8fb', isDark: true,
+                 muted: '#c9b7d6', hdrText: '#f2e3f7', hair: '#4f3b70', line: '#6f5a90', row: '#35294c', field: '#1a1230', ctl: 'rgba(255,255,255,.12)',
+                 nameBg: 'rgba(255,255,255,.12)', nameText: '#fff6fb', neutralBg: '#35294c',
+                 band: 'linear-gradient(180deg,#0e0a20 0%,#3a2150 58%,#c4694a 100%)',
+                 titleCss: 'background:linear-gradient(#fff4e6,#fff4e6);',
+                 cardShadow: '0 6px 16px rgba(0,0,0,.35)',
+                 shadow: '0 20px 50px rgba(0,0,0,0.8)',
+                 decor: { sun: '#ffd08a', sunGlowR: 80, ridge: '#241838', far: '#3a2656', mid: '#241a40', near: '#0d0a1e', snow: '#a894c8', wire: '#8a6aa0',
+                          bulbs: ['#ffd36a', '#ff9a6a', '#ff6b82', '#fff0b0'], flake: '#ffffff', flakeOp: .55, bulbGlow: .3, bulbGlowR: 13 } }
     };
 
     // ── UI 개편: 레인보우 → 퍼플 그라데이션 외곽선 (패널·카드·버튼 공통) ──
     // 사용법: `border:2px solid transparent; background: linear-gradient(면색,면색) padding-box, ${RAINBOW} border-box;`
-    const RAINBOW = 'linear-gradient(115deg,#6d6fd6,#c25bb5 34%,#ff7f78 68%,#ffc18a)';   // Vice City 석양 그라데이션 (강조용)
-    // 팜 스트립: 패널·카드·버튼 외곽선은 모두 Vice City 석양 그라데이션 (기존 호출부 호환을 위해 이름 유지)
-    const CARD_LINE = () => RAINBOW;
+    // 골든아워 + 눈: 패널·카드·버튼 외곽선은 테마의 따뜻한 단색 선 (기존 호출부 호환을 위해 이름 유지)
+    const CARD_LINE = () => { const c = getNbTheme().border; return `linear-gradient(${c}, ${c})`; };
     const rainbowBg = (fill) => `linear-gradient(${fill}, ${fill}) padding-box, ${CARD_LINE()} border-box`;
 
     // 선형 아이콘(이모지 대체) — nbIcon('map', 18, '#0e7490')
@@ -715,7 +718,7 @@
     function buildBatteryCard(T) {
         const card = document.createElement('div');
         card.id = 'neubie-battery-card';
-        card.style.cssText = `box-sizing:border-box; min-width:0; min-height:0; padding:12px; display:flex; flex-direction:column; gap:8px; border:2px solid transparent; border-radius:14px; background:${rainbowBg(T.card)}; color:${T.text}; position:relative; overflow:hidden;`;
+        card.style.cssText = `box-sizing:border-box; min-width:0; min-height:0; padding:12px; display:flex; flex-direction:column; gap:8px; border:1px solid transparent; border-radius:18px; background:${rainbowBg(T.card)}; box-shadow:${T.cardShadow}; color:${T.text}; position:relative; overflow:hidden;`;
 
         const header = document.createElement('div');
         header.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px; height:24px; flex:none;';
@@ -744,7 +747,7 @@
         list.id = 'neubie-battery-list';
         // 2×2 원형 게이지 — 링(잔량 %) + 이름 + 상태 칩. 색/값은 renderBatteryRows 가 채운다.
         list.style.cssText = 'flex:1; min-height:0; display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); grid-template-rows:repeat(2, minmax(0,1fr)); gap:8px;';
-        const ringTrack = T.isDark ? 'rgba(255,255,255,0.12)' : '#eadff2';
+        const ringTrack = T.isDark ? 'rgba(255,255,255,0.12)' : '#f0dccb';
         config.batteryIds.forEach((c, i) => {
             const item = document.createElement('div');
             item.dataset.batteryId = c.id;
@@ -1076,7 +1079,7 @@
             };
         });
 
-        const ringTrack = T.isDark ? 'rgba(255,255,255,0.12)' : '#eadff2';
+        const ringTrack = T.isDark ? 'rgba(255,255,255,0.12)' : '#f0dccb';
         const chipNeutral = { bg: T.isDark ? 'rgba(255,255,255,0.08)' : '#ece6dc', fg: T.muted };
         config.batteryIds.forEach(c => {
             const root = battRoot();
@@ -2205,8 +2208,8 @@
         const card = document.createElement('div');
         card.id = 'namingSection';
         card.style.cssText = `
-            display:flex; flex-direction:column; height:100%; min-width:0; box-sizing:border-box; padding:10px 12px; border-radius:14px;
-            border:2px solid transparent; background:${rainbowBg(T.card)};
+            display:flex; flex-direction:column; height:100%; min-width:0; box-sizing:border-box; padding:10px 12px; border-radius:18px;
+            border:1px solid transparent; background:${rainbowBg(T.card)}; box-shadow:${T.cardShadow};
         `;
 
         const history = JSON.parse(localStorage.getItem('neubie_robot_history') || '[]');
@@ -2224,10 +2227,11 @@
         const COPY_SUCCESS_COLOR = HOVER_ACCENT; // 알림 테스트 호버와 동일한 블루톤
         const COPY_SUCCESS_TEXT = '#fff';
         const applyCopyEffect = (btn, resetBg, resetColor) => {
+            btn = (btn && btn.closest && btn.closest('button')) || btn;   // 버튼 안쪽 글자(span)를 눌러도 버튼에 적용
             if (btn._copyEffectTimer) clearTimeout(btn._copyEffectTimer);
 
             if (btn.dataset.copyEffectActive !== 'true') {
-                btn.dataset.copyOriginalText = btn.textContent;
+                btn.dataset.copyOriginalText = btn.innerHTML;   // 두 줄 라벨(이름+보조줄)도 그대로 복원되도록 HTML 로 보관
                 btn.dataset.copyEffectActive = 'true';
             }
 
@@ -2236,7 +2240,7 @@
             btn.style.color = COPY_SUCCESS_TEXT;
 
             btn._copyEffectTimer = setTimeout(() => {
-                btn.textContent = btn.dataset.copyOriginalText;
+                btn.innerHTML = btn.dataset.copyOriginalText;
                 btn.style.background = resetBg;
                 btn.style.color = resetColor;
                 btn.dataset.copyEffectActive = 'false';
@@ -2254,10 +2258,10 @@
         // 버튼에 표기할 '유효 시간대' — 실제 복사 시 쓰이는 getCalculatedTime()과 동일한 보정 로직
         const multiHourLabel = getFormattedHour(getCalculatedTime(10)) + '시';
 
-        // 잠금(비활성) 버튼 공통 스타일 — 과학관 / 양원LH 버튼 공용
-        const NB_LOCK_CSS = T.isDark
-            ? 'background:#3a3a3a; color:#777; cursor:not-allowed; opacity:0.7;'
-            : 'background:#4d6b57; color:#d7e8dc; cursor:not-allowed; opacity:0.9;';
+        // 생성기 버튼 라벨: 이름(크게) + 보조줄(작게). 잠금/활성 색은 CSS(:disabled, 그룹 클래스)가 정한다.
+        const nbTileHtml = (name, sub) => `<span class="nb-t1">${name}</span>${sub ? `<span class="nb-t2">${sub}</span>` : ''}`;
+        const setTile = (btn, name, sub) => { btn.innerHTML = nbTileHtml(name, sub); };
+        const missionKey = st => [st.canCopy, st.blink, st.name, st.sub].join('|');
 
         // ── 서울 양원LH 임무 버튼 ──
         // 담당 임무는 각자의 일일 업무(window.currentMyTasks)에 '[09:00~10:00] 양원LH 1호기 - 관제 주행' 식으로 들어온다.
@@ -2302,7 +2306,7 @@
         // 내 일일 업무에서 content 가 re 에 맞는 임무를 찾아 버튼 상태(복사 가능/점멸/라벨)를 계산한다 — 양원LH · 강남구청 공용.
         function computeMissionState(re, label) {
             const mine = (window.currentMyTasks || []).filter(t => t && re.test(String(t.content || '')));
-            if (!mine.length) return { canCopy: false, blink: false, text: label };
+            if (!mine.length) return { canCopy: false, blink: false, name: label, sub: '임무 없음' };
 
             const now = new Date();
             const nowMin = now.getHours() * 60 + now.getMinutes();
@@ -2321,18 +2325,18 @@
                 const s = rel(sMin);
                 items.push({ sMin, hh: String(sh).padStart(2, '0'), s, e: s + dur });
             });
-            if (!items.length) return { canCopy: false, blink: false, text: label };
+            if (!items.length) return { canCopy: false, blink: false, name: label, sub: '임무 없음' };
 
             const active = items.find(i => nowRel >= i.s && nowRel < i.e);
             const started = items.filter(i => i.s <= nowRel).sort((a, b) => b.s - a.s)[0];
             const pick = active || started;
             if (!pick) {   // 오늘 임무가 아직 하나도 시작 전
                 const next = items.slice().sort((a, b) => a.s - b.s)[0];
-                return { canCopy: false, blink: false, text: `${label}\n(${next.hh}시)` };
+                return { canCopy: false, blink: false, name: label, sub: `${next.hh}시 예정` };
             }
             const date = new Date();
             if (pick.sMin > nowMin) date.setDate(date.getDate() - 1);   // 어제 밤 임무를 자정 넘어 보는 경우
-            return { canCopy: true, blink: !!active, text: `${label}\n(${pick.hh}시)`, hh: pick.hh, date };
+            return { canCopy: true, blink: !!active, name: label, sub: `${pick.hh}시 임무`, hh: pick.hh, date };
         }
         function computeYangwonState() { return computeMissionState(/양원\s*LH/i, '양원LH'); }
         const ywState = computeYangwonState();
@@ -2405,14 +2409,12 @@
             const hourNow = new Date().getHours();
             const isActive = !isClosed && hourNow >= 9 && hourNow < 18;
             const hourLabel = getFormattedHour(getCalculatedTime(10)) + '시';
-            const suffix = isClosed ? '\n(휴관)' : (isActive ? `\n(${hourLabel})` : '');   // 두 줄 표기: '과학관' / '(14시)' — 버튼에 white-space:pre-line 이 걸려 있어 줄바꿈이 그대로 보인다
-            const lockStyle = isActive ? '' : NB_LOCK_CSS;
-            return { isClosed, isActive, lockStyle, text: '과학관' + suffix };
+            const sub = isClosed ? '휴관' : (isActive ? hourLabel : '09~18시');   // 두 줄 표기: '과학관' / '14시' (잠겨 있을 땐 이용 시간대 안내)
+            return { isClosed, isActive, name: '과학관', sub };
         }
 
         const tiddiState = computeTiddiButtonState();
         const isTiddiActive = tiddiState.isActive;
-        const tiddiLockStyle = tiddiState.lockStyle;
 
         // 매분 syncTasksFromServer가 돌 때 같이 호출되어, 새로고침 없이도 09시 진입/이탈이나
         // 휴관 여부 변화를 그때그때 버튼에 반영한다. (패널이 닫혀있으면 btnCombined가 없어
@@ -2423,20 +2425,13 @@
             const btn = document.getElementById('btnCombined');
             if (!btn) return;
             const s = computeTiddiButtonState();
-            const stateKey = s.isActive + '|' + s.text;
+            if (btn.dataset.copyEffectActive === 'true') return;   // '복사됨' 표시 중엔 다음 틱에
+            const stateKey = s.isActive + '|' + s.name + '|' + s.sub;
             if (window._nbLastTiddiStateKey === stateKey) return; // 변화 없음 → 스킵
             window._nbLastTiddiStateKey = stateKey;
 
-            btn.disabled = !s.isActive;
-            if (s.isActive) {
-                btn.style.background = '';
-                btn.style.color = '';
-                btn.style.cursor = '';
-                btn.style.opacity = '';
-            } else {
-                btn.style.cssText += s.lockStyle;
-            }
-            btn.textContent = s.text;
+            btn.disabled = !s.isActive;   // 잠금 색은 CSS(:disabled)가 처리
+            setTile(btn, s.name, s.sub);
         };
 
         // 매분 업무 동기화 때 같이 호출 — 임무 시작/종료 경계에서 점멸/잠금/라벨을 갱신 (변화 없으면 DOM 안 건드림)
@@ -2445,21 +2440,13 @@
             if (!btn) return;
             if (btn.dataset.copyEffectActive === 'true') return;   // '복사됨' 표시 중엔 다음 틱에
             const s = compute();
-            const key = [s.canCopy, s.blink, s.text].join('|');
+            const key = missionKey(s);
             if (btn.dataset.ywKey === key) return;
             btn.dataset.ywKey = key;
 
-            btn.disabled = !s.canCopy;
+            btn.disabled = !s.canCopy;   // 잠금 색은 CSS(:disabled)가 처리
             btn.classList.toggle('nb-yw-blink', s.blink);
-            if (s.canCopy) {
-                btn.style.background = '';
-                btn.style.color = '';
-                btn.style.cursor = '';
-                btn.style.opacity = '';
-            } else {
-                btn.style.cssText += NB_LOCK_CSS;
-            }
-            btn.textContent = s.text;
+            setTile(btn, s.name, s.sub);
         }
         window.syncYangwonButtonState = function() { syncMissionButton('btnYangwon', computeYangwonState); };
         window.syncGangnamButtonState = function() { syncMissionButton('btnGangnam', computeGangnamState); };
@@ -2475,28 +2462,28 @@
                 </div>
                 <div style="display:flex; flex-direction:column; gap:6px; min-width:0; min-height:0;">
                     <div class="nb-row" style="display:flex; gap:0; min-width:0;">
-                        <button id="btnMulti"class="sub-btn" style="flex:77; min-width:0; border-top-right-radius:0; border-bottom-right-radius:0;">다중 모니터링 (${multiHourLabel})</button>
-                        <button id="btnMultiSub" class="sub-btn" style="flex:23; min-width:0; padding:0 2px; font-size:13px; border-top-left-radius:0; border-bottom-left-radius:0; margin-left:-2px;">서브</button>
+                        <button id="btnMulti" class="sub-btn nb-g nb-g-lav" style="flex:77; min-width:0; border-top-right-radius:0; border-bottom-right-radius:0;">${nbTileHtml('다중 모니터링', multiHourLabel)}</button>
+                        <button id="btnMultiSub" class="sub-btn nb-g nb-g-lav" style="flex:23; min-width:0; border-top-left-radius:0; border-bottom-left-radius:0; margin-left:-2px;">${nbTileHtml('서브', multiHourLabel)}</button>
                     </div>
                     <div class="nb-row" style="display:flex; gap:0; min-width:0;">
-                        <button id="btnCombined" class="sub-btn" ${isTiddiActive ? '' : 'disabled'} style="flex:1; min-width:0; padding:0 2px; font-size:13px; line-height:1.2; white-space:pre-line; border-top-right-radius:0; border-bottom-right-radius:0; ${tiddiLockStyle}">${tiddiState.text}</button>
-                        <button id="btnYangwon" class="sub-btn${ywState.blink ? ' nb-yw-blink' : ''}" ${ywState.canCopy ? '' : 'disabled'} data-yw-key="${[ywState.canCopy, ywState.blink, ywState.text].join('|')}" style="flex:1; min-width:0; padding:0 2px; font-size:13px; line-height:1.2; white-space:pre-line; border-radius:0; margin-left:-2px; ${ywState.canCopy ? '' : NB_LOCK_CSS}">${ywState.text}</button>
-                        <button id="btnGangnam" class="sub-btn${gnState.blink ? ' nb-yw-blink' : ''}" ${gnState.canCopy ? '' : 'disabled'} data-yw-key="${[gnState.canCopy, gnState.blink, gnState.text].join('|')}" style="flex:1; min-width:0; padding:0 2px; font-size:13px; line-height:1.2; white-space:pre-line; border-top-left-radius:0; border-bottom-left-radius:0; margin-left:-2px; ${gnState.canCopy ? '' : NB_LOCK_CSS}">${gnState.text}</button>
+                        <button id="btnCombined" class="sub-btn nb-g nb-g-mint" ${isTiddiActive ? '' : 'disabled'} style="flex:1; min-width:0; border-top-right-radius:0; border-bottom-right-radius:0;">${nbTileHtml(tiddiState.name, tiddiState.sub)}</button>
+                        <button id="btnYangwon" class="sub-btn nb-g nb-g-mint${ywState.blink ? ' nb-yw-blink' : ''}" ${ywState.canCopy ? '' : 'disabled'} data-yw-key="${missionKey(ywState)}" style="flex:1; min-width:0; border-radius:0; margin-left:-2px;">${nbTileHtml(ywState.name, ywState.sub)}</button>
+                        <button id="btnGangnam" class="sub-btn nb-g nb-g-mint${gnState.blink ? ' nb-yw-blink' : ''}" ${gnState.canCopy ? '' : 'disabled'} data-yw-key="${missionKey(gnState)}" style="flex:1; min-width:0; border-top-left-radius:0; border-bottom-left-radius:0; margin-left:-2px;">${nbTileHtml(gnState.name, gnState.sub)}</button>
                     </div>
                     <div class="nb-row" style="display:flex; gap:0; min-width:0;">
-                        <button id="btnSejong2" class="sub-btn" style="flex:1; min-width:0; padding:0 2px; font-size:13px; border-top-right-radius:0; border-bottom-right-radius:0;">${SEJONG_CONFIG.units[0].label}</button>
-                        <button id="btnSejong3" class="sub-btn" style="flex:1; min-width:0; padding:0 2px; font-size:13px; border-top-left-radius:0; border-bottom-left-radius:0; margin-left:-2px;">${SEJONG_CONFIG.units[1].label}</button>
+                        <button id="btnSejong2" class="sub-btn nb-g nb-g-peach" style="flex:1; min-width:0; border-top-right-radius:0; border-bottom-right-radius:0;">${nbTileHtml(SEJONG_CONFIG.units[0].label, SEJONG_CONFIG.units[0].no)}</button>
+                        <button id="btnSejong3" class="sub-btn nb-g nb-g-peach" style="flex:1; min-width:0; border-top-left-radius:0; border-bottom-left-radius:0; margin-left:-2px;">${nbTileHtml(SEJONG_CONFIG.units[1].label, SEJONG_CONFIG.units[1].no)}</button>
                     </div>
                     <div style="height:1px; background:${T.border}; flex:none; margin:1px 0;"></div>
-                    <div style="position:relative; min-width:0; flex:none;">
-                        <select id="robotSelector" style="width:100%; background:${fieldBg}; color:${fieldText}; border:1px solid ${fieldBorder}; border-radius:6px; font-size:13.5px; font-weight:bold; padding:0 20px 0 8px; height:30px; box-sizing:border-box; appearance:none; -webkit-appearance:none; -moz-appearance:none;">
-                            ${dropdownOptions || '<option>최근 배달 기체 미감지</option>'}
-                        </select>
-                        <span style="position:absolute; right:7px; top:50%; transform:translateY(-50%); pointer-events:none; color:#aaa; font-size:11px;">▾</span>
-                    </div>
-                    <div style="display:flex; gap:5px; min-width:0; flex:none;">
-                        <input type="text" id="taskInput" placeholder="주문번호 붙여넣기" style="flex:1; min-width:0; background:${fieldBg}; color:${fieldText}; border:1px solid ${fieldBorder}; padding:0 8px; border-radius:6px; font-size:13.5px; font-weight:bold; height:30px; box-sizing:border-box;">
-                        <button id="copyFileName" style="width:62px; flex-shrink:0; background:${EMERALD}; color:white; border:none; padding:0; border-radius:6px; cursor:pointer; font-weight:bold; font-size:14px; white-space:nowrap; height:30px; box-sizing:border-box;">복사</button>
+                    <div style="display:flex; gap:5px; min-width:0; flex:none; height:32px;">
+                        <div style="position:relative; flex:2; min-width:0;">
+                            <select id="robotSelector" style="width:100%; height:100%; background:${fieldBg}; color:${fieldText}; border:1px solid ${fieldBorder}; border-radius:6px; font-size:13px; font-weight:bold; padding:0 18px 0 8px; box-sizing:border-box; appearance:none; -webkit-appearance:none; -moz-appearance:none; text-overflow:ellipsis;">
+                                ${dropdownOptions || '<option>최근 배달 기체 미감지</option>'}
+                            </select>
+                            <span style="position:absolute; right:6px; top:50%; transform:translateY(-50%); pointer-events:none; color:#aaa; font-size:11px;">▾</span>
+                        </div>
+                        <input type="text" id="taskInput" placeholder="주문번호" style="flex:1; min-width:0; background:${fieldBg}; color:${fieldText}; border:1px solid ${fieldBorder}; padding:0 8px; border-radius:6px; font-size:13px; font-weight:bold; height:100%; box-sizing:border-box;">
+                        <button id="copyFileName" style="width:58px; flex-shrink:0; background:${EMERALD}; color:white; border:none; padding:0; border-radius:6px; cursor:pointer; font-weight:bold; font-size:14px; white-space:nowrap; height:100%; box-sizing:border-box;">복사</button>
                     </div>
                 </div>
             </div>
@@ -2508,7 +2495,28 @@
             btnStyleTag.id = 'naming-btn-style';
             document.head.appendChild(btnStyleTag);
         }
-        btnStyleTag.textContent = `.sub-btn { height:43px; background:${rainbowBg(neutralBtnBg)}; color:${neutralBtnText}; border:2px solid transparent; padding:0 4px; border-radius:10px; font-size:14px; font-weight:bold; cursor:pointer; flex:1; min-width:0; box-sizing:border-box; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transition:0.2s; } .sub-btn:hover:not(:disabled) { background:${rainbowBg(subBtnHoverBg)}; color:${subBtnHoverText}; } @keyframes nbYwBlink { 0%, 100% { box-shadow:0 0 0 2px rgba(239,68,68,.95), 0 0 9px 1px rgba(239,68,68,.5); } 50% { box-shadow:0 0 0 2px rgba(239,68,68,.12), 0 0 0 0 rgba(239,68,68,0); } } .sub-btn.nb-yw-blink { position:relative; z-index:1; animation:nbYwBlink 1.5s ease-in-out infinite; } .nb-row { flex:1 1 0; min-height:36px; } .nb-row > .sub-btn { height:auto; } `;
+        // 생성기 버튼 그룹색: 다중/서브=보라, 과학관·양원LH·강남구청=민트, 세종=살구, 잠금(:disabled)=회색 — 왼쪽 색 띠 + 이름(크게)/보조줄(작게)
+        const NBG = T.isDark ? {
+            lav:   { bg: 'rgba(180,140,255,0.17)', bd: '#6f4fb0', n: '#eadfff', s: '#bfa6f0', bar: '#a47cf0' },
+            mint:  { bg: 'rgba(74,222,128,0.14)',  bd: '#2f8f58', n: '#cdf6dd', s: '#88dba8', bar: '#4ade80' },
+            peach: { bg: 'rgba(255,100,120,0.17)', bd: '#b24b5a', n: '#ffdbe0', s: '#f4a6b0', bar: '#f0586a' },
+            lock:  { bg: '#2e2342',                bd: '#45356a', n: '#bcb0cc', s: '#9d90b0', bar: '#5a4a7c' },
+        } : {
+            lav:   { bg: '#ece0f7', bd: '#bea3df', n: '#3a1f66', s: '#5e4590', bar: '#8a64cf' },
+            mint:  { bg: '#dcefdd', bd: '#8cc79a', n: '#12401f', s: '#2f6a40', bar: '#3a9a5a' },
+            peach: { bg: '#fbdbdf', bd: '#ee9aa5', n: '#74141f', s: '#923040', bar: '#c93a4b' },
+            lock:  { bg: '#eee6df', bd: '#d6c9be', n: '#5a4f58', s: '#685c66', bar: '#b9aeb4' },
+        };
+        const nbTileCss = Object.keys(NBG).filter(k => k !== 'lock').map(k => `.sub-btn.nb-g-${k} { --g-bg:${NBG[k].bg}; --g-bd:${NBG[k].bd}; --g-n:${NBG[k].n}; --g-s:${NBG[k].s}; --g-bar:${NBG[k].bar}; }`).join(' ')
+            + ` .sub-btn.nb-g { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 3px 0 8px; background:var(--g-bg); border:2px solid var(--g-bd); color:var(--g-n); }`
+            + ` .sub-btn.nb-g::before { content:''; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--g-bar); }`
+            + ` .nb-t1 { max-width:100%; font-size:15.5px; font-weight:900; line-height:1.15; color:var(--g-n); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }`
+            + ` .nb-t2 { max-width:100%; margin-top:3px; font-size:11.5px; font-weight:700; line-height:1.15; color:var(--g-s); white-space:nowrap; }`
+            + ` .sub-btn.nb-g:hover:not(:disabled) { background:var(--g-bg); color:var(--g-n); filter:brightness(${T.isDark ? 1.25 : 0.94}); }`
+            + ` .sub-btn.nb-g:disabled { background:${NBG.lock.bg}; border-color:${NBG.lock.bd}; color:${NBG.lock.n}; cursor:not-allowed; }`
+            + ` .sub-btn.nb-g:disabled::before { background:${NBG.lock.bar}; }`
+            + ` .sub-btn.nb-g:disabled .nb-t1 { color:${NBG.lock.n}; } .sub-btn.nb-g:disabled .nb-t2 { color:${NBG.lock.s}; }`;
+        btnStyleTag.textContent = `.sub-btn { height:43px; background:${rainbowBg(neutralBtnBg)}; color:${neutralBtnText}; border:2px solid transparent; padding:0 4px; border-radius:10px; font-size:14px; font-weight:bold; cursor:pointer; flex:1; min-width:0; box-sizing:border-box; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transition:0.2s; } .sub-btn:hover:not(:disabled) { background:${rainbowBg(subBtnHoverBg)}; color:${subBtnHoverText}; } @keyframes nbYwBlink { 0%, 100% { box-shadow:0 0 0 2px rgba(239,68,68,.95), 0 0 9px 1px rgba(239,68,68,.5); } 50% { box-shadow:0 0 0 2px rgba(239,68,68,.12), 0 0 0 0 rgba(239,68,68,0); } } .sub-btn.nb-yw-blink { position:relative; z-index:1; animation:nbYwBlink 1.5s ease-in-out infinite; } .nb-row { flex:1 1 0; min-height:36px; } .nb-row > .sub-btn { height:auto; } ${nbTileCss}`;
 
         // ── 내 최근 배달 3버튼 (SECTION 6-1) — 테마 색은 다른 버튼들과 같은 값을 쓴다 ──
         let dlvStyleTag = document.getElementById('naming-dlv-style');
@@ -2577,7 +2585,7 @@
                     const myName = localStorage.getItem('neubie_user_name') || '';
 					const finalName = `${getFormattedDate(time)}_${getFormattedHour(time)}_다중모니터링${myName ? '_' + myName : ''}`;
                     navigator.clipboard.writeText(finalName);
-                    applyCopyEffect(e.target, neutralBtnBg, neutralBtnText);
+                    applyCopyEffect(e.target, '', '');
                 };
             }
 
@@ -2589,7 +2597,7 @@
                     const myName = localStorage.getItem('neubie_user_name') || '';
 					const finalName = `${getFormattedDate(time)}_${getFormattedHour(time)}_서브모니터링${myName ? '_' + myName : ''}`;
                     navigator.clipboard.writeText(finalName);
-                    applyCopyEffect(e.target, neutralBtnBg, neutralBtnText);
+                    applyCopyEffect(e.target, '', '');
                 };
             }
 
@@ -2669,30 +2677,82 @@
     /* ============================================================
         SECTION 8. 대시보드 및 초기화
        ============================================================ */
-    // ── Vice City 헤더 장식: 석양(해) + 야자수 (해 안으로 들어가는 야자수는 두지 않음) ──
-    const VICE_PALM_PATHS = '<path d="M62 200 C64 150 60 110 64 72 L68 72 C66 112 70 152 70 200Z"/><path d="M66 70 Q36 48 4 78 Q36 60 66 70Z"/><path d="M66 70 Q40 28 14 38 Q40 40 66 70Z"/><path d="M66 70 Q50 20 38 6 Q64 30 66 70Z"/><path d="M66 70 Q84 20 102 8 Q76 34 66 70Z"/><path d="M66 70 Q92 30 120 40 Q92 44 66 70Z"/><path d="M66 70 Q98 50 128 82 Q96 62 66 70Z"/><path d="M66 70 Q44 70 30 100 Q50 80 66 70Z"/><path d="M66 70 Q88 72 102 102 Q82 82 66 70Z"/>';
-    const VICE_SUN_RIGHT = 170, VICE_SUN_SIZE = 130;   // 해: 헤더 오른쪽 기준 170~300px 구간
-    const VICE_PALMS = [   // l/r: 가장자리 기준 위치(px), b: 바닥 오프셋, h: 높이, o: 투명도, f: 좌우반전, rot: 기울기(deg)
-        { r: 60,  b: -80, h: 165, o: .6,  rot: -4 },
-        { l: 450, b: -60, h: 130, o: .46, rot: 3 },
-        { l: 506, b: -44, h: 86,  o: .3,  f: true, rot: -5 }
-    ];
-    function buildViceDecor(T) {
+    // ── 헤더 장식: 골든아워 하늘 + 해 + 눈 덮인 전나무 + 처마 전구 줄 (정적 SVG 1개 · 애니메이션/타이머 없음, 테마별 1회 생성 후 재사용) ──
+    const _nbDecorCache = {};
+    function _nbRng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+    const _f1 = n => n.toFixed(1);
+    function _nbStar4(x, y, s, c) { return `<path d="M${_f1(x)} ${_f1(y - s)}Q${_f1(x)} ${_f1(y)} ${_f1(x + s)} ${_f1(y)}Q${_f1(x)} ${_f1(y)} ${_f1(x)} ${_f1(y + s)}Q${_f1(x)} ${_f1(y)} ${_f1(x - s)} ${_f1(y)}Q${_f1(x)} ${_f1(y)} ${_f1(x)} ${_f1(y - s)}Z" fill="${c}"/>`; }
+    // 가지가 아래로 처진 전나무 한 그루 (가지 윗면을 따라 눈이 쌓임). lights/star 가 있으면 가지 끝 전구/꼭대기 별
+    function _nbFir(cx, h, col, snowCol, D, lights, star) {
+        const rnd = _nbRng(Math.floor(cx) * 7 + h), base = 84, n = Math.max(4, Math.floor(h / 7.2)), top = base - h, dy = h / (n + 0.8), wm = h * 0.37, kk = Math.max(0.55, h / 58);
+        let fills = '', snows = '', lamps = '';
+        for (const sg of [1, -1]) {
+            const R = []; for (let k = 0; k < n; k++) R.push(wm * (0.22 + 0.78 * Math.pow((k + 1) / n, 0.9)) * (0.86 + rnd() * 0.28));
+            let d = `M${_f1(cx - sg * 0.8)} ${_f1(top)}`, prevT = null;
+            for (let k = 0; k < n; k++) {
+                const T = [cx + sg * R[k], top + (k + 1) * dy + dy * 0.15 * rnd()];
+                let N, ctrl;
+                if (k === 0) { N = [cx - sg * 0.8, top]; ctrl = [cx + sg * R[0] * 0.30, top + dy * 0.30]; }
+                else {
+                    N = [cx + sg * R[k - 1] * 0.30, top + k * dy + dy * 0.30];
+                    d += `Q${_f1(cx + sg * R[k - 1] * 0.52)} ${_f1(prevT[1] + dy * 0.10)} ${_f1(N[0])} ${_f1(N[1])}`;
+                    ctrl = [cx + sg * (R[k - 1] * 0.30 + (R[k] - R[k - 1] * 0.30) * 0.45), N[1] - dy * 0.02];
+                }
+                d += `Q${_f1(ctrl[0])} ${_f1(ctrl[1])} ${_f1(T[0])} ${_f1(T[1])}`;
+                if (rnd() > 0.18) {   // 눈: 가지 윗면을 따라 끝으로 갈수록 두껍게 (몇몇 가지는 눈 없음)
+                    const up = [], lo = [];
+                    for (let i = 0; i <= 6; i++) {
+                        const t = 0.12 + 0.88 * i / 6, u = 1 - t;
+                        const x = u * u * N[0] + 2 * u * t * ctrl[0] + t * t * T[0], y = u * u * N[1] + 2 * u * t * ctrl[1] + t * t * T[1];
+                        up.push([x, y]); lo.push([x - sg * 0.5 * kk, y + (0.35 + 2.0 * Math.pow(t, 1.3)) * kk * (0.7 + rnd() * 0.6)]);
+                    }
+                    let sd = `M${_f1(up[0][0])} ${_f1(up[0][1])}` + up.slice(1).map(q => `L${_f1(q[0])} ${_f1(q[1])}`).join('')
+                        + `Q${_f1(T[0] + sg * 0.9 * kk)} ${_f1(T[1] + 1.8 * kk)} ${_f1(lo[6][0])} ${_f1(lo[6][1])}`;
+                    for (let i = 6; i > 0; i--) sd += `Q${_f1((lo[i][0] + lo[i - 1][0]) / 2)} ${_f1((lo[i][1] + lo[i - 1][1]) / 2 + (0.5 + rnd() * 0.9) * kk)} ${_f1(lo[i - 1][0])} ${_f1(lo[i - 1][1])}`;
+                    snows += `<path d="${sd}Z"/>`;
+                }
+                if (lights && rnd() > 0.5) {
+                    const c = lights[(k + (sg > 0 ? 0 : 2)) % lights.length], px = T[0] - sg * 2.2, py = T[1] + 1.8;
+                    lamps += `<circle cx="${_f1(px)}" cy="${_f1(py)}" r="4.2" fill="${c}" opacity="${D.dark ? .22 : 0}"/><circle cx="${_f1(px)}" cy="${_f1(py)}" r="1.9" fill="${c}"/>`;
+                }
+                prevT = T;
+            }
+            d += `L${_f1(cx - sg * 0.8)} ${base + 2}L${_f1(cx - sg * 0.8)} ${_f1(top)}Z`;
+            fills += `<path d="${d}" fill="${col}"/>`;
+        }
+        let out = fills + `<g fill="${snowCol}" opacity=".95">${snows}</g>` + lamps;
+        if (star) out += `<circle cx="${_f1(cx)}" cy="${_f1(top - 1)}" r="${D.dark ? 9 : 6}" fill="${star}" opacity="${D.dark ? .35 : .18}"/>` + _nbStar4(cx, top - 1, 5.5, star);
+        return out;
+    }
+    function _nbBuildDecorSvg(T) {
+        const D = Object.assign({ dark: T.isDark }, T.decor), W = 900, H = 110, rnd = _nbRng(15);
+        let flakes = '';
+        for (let i = 0; i < 30; i++) flakes += `<circle cx="${Math.floor(rnd() * W)}" cy="${Math.floor(rnd() * 70)}" r="${(1 + rnd() * 1.4).toFixed(1)}" fill="${D.flake}" opacity="${D.flakeOp}"/>`;
+        let trees = '';
+        [[465, 26], [620, 28], [710, 26], [860, 26]].forEach(([x, h]) => trees += _nbFir(x, h, D.far, D.snow, D));
+        [[420, 36], [788, 36]].forEach(([x, h]) => trees += _nbFir(x, h, D.mid, D.snow, D));
+        trees += _nbFir(328, 60, D.near, D.snow, D, D.bulbs, null) + _nbFir(560, 54, D.near, D.snow, D, D.bulbs, D.bulbs[0]);
+        const yy = [24, 30, 26, 32, 26, 30, 24];
+        let bulbs = '';
+        for (let i = 0, x = 20; x < W; i++, x += 64) {
+            const y = yy[i % 7] + (i % 2 ? 4 : 0), c = D.bulbs[i % 4];
+            bulbs += `<circle cx="${x}" cy="${y + 8}" r="${D.bulbGlowR}" fill="${c}" opacity="${D.bulbGlow}"/><ellipse cx="${x}" cy="${y + 7}" rx="4.5" ry="6" fill="${c}"/><line x1="${x}" y1="${y - 4}" x2="${x}" y2="${y + 1}" stroke="${D.wire}" stroke-width="1.2"/>`;
+        }
+        return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="position:absolute; right:0; bottom:-10px; display:block;">`
+            + flakes
+            + `<path d="M${390 - D.sunGlowR} 96A${D.sunGlowR} ${D.sunGlowR} 0 0 1 ${390 + D.sunGlowR} 96Z" fill="${D.sun}" opacity=".35"/><path d="M340 96A50 50 0 0 1 440 96Z" fill="${D.sun}"/>`
+            + trees
+            + `<path d="M0 80Q140 69 300 78T590 76T900 72V110H0Z" fill="${D.ridge}"/>`
+            + `<path d="M0 14Q112 38 225 17T450 19T675 17T900 15" fill="none" stroke="${D.wire}" stroke-width="1.4" opacity=".7"/>`
+            + bulbs + `</svg>`;
+    }
+    function buildViceDecor(T) {   // 이름 유지 (호출부 호환)
+        const key = T.isDark ? 'd' : 'l';
+        if (!_nbDecorCache[key]) _nbDecorCache[key] = _nbBuildDecorSvg(T);
         const wrap = document.createElement('div');
         wrap.setAttribute('aria-hidden', 'true');
-        wrap.style.cssText = 'position:absolute; inset:0; pointer-events:none;';
-        const sun = document.createElement('div');
-        sun.style.cssText = `position:absolute; right:${VICE_SUN_RIGHT}px; bottom:-64px; width:${VICE_SUN_SIZE}px; height:${VICE_SUN_SIZE}px; border-radius:50%; opacity:.92; background:${T.sun};`;
-        wrap.appendChild(sun);
-        VICE_PALMS.forEach(o => {
-            const w = Math.round(o.h * 132 / 200);
-            const pos = (o.l != null ? `left:${o.l}px;` : `right:${o.r}px;`);
-            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-            svg.setAttribute('viewBox', '0 0 132 200');
-            svg.style.cssText = `position:absolute; ${pos} bottom:${o.b}px; height:${o.h}px; width:${w}px; opacity:${o.o}; transform-origin:50% 100%; transform:${o.f ? 'scaleX(-1) ' : ''}rotate(${o.rot || 0}deg);`;
-            svg.innerHTML = `<g fill="${T.palm}">${VICE_PALM_PATHS}</g>`;
-            wrap.appendChild(svg);
-        });
+        wrap.style.cssText = 'position:absolute; left:0; right:0; top:0; bottom:-1px; pointer-events:none; overflow:hidden;';   // 줌(0.95)으로 생기는 소수점 틈 방지
+        wrap.innerHTML = _nbDecorCache[key];
         return wrap;
     }
 
@@ -2701,15 +2761,15 @@
         const T = getNbTheme();
         dashboard.style.backgroundColor = T.bg;
         dashboard.style.color = T.text;
-        dashboard.style.backgroundImage = `linear-gradient(${T.bg}, ${T.bg}), ${RAINBOW}`;   // 팜 스트립: 두꺼운 Vice City 그라데이션 외곽선
-        dashboard.style.borderWidth = '4px';
+        dashboard.style.backgroundImage = `linear-gradient(180deg, ${T.bgTop}, ${T.bgBot}), ${CARD_LINE()}`;   // 골든아워: 위→아래 은은한 그라데이션 면 + 얇은 단색 외곽선
+        dashboard.style.borderWidth = '1px';
         dashboard.style.boxShadow = T.shadow;
         dashboard.style.borderRadius = '22px';
         
         // 헤더 컨테이너 (제목 + 성명 입력창 + X 버튼 인라인 배치)
         const headerContainer = document.createElement('div');
         // 헤더 띠: 대시보드 패딩(15px)을 상쇄해 가장자리까지 붙인 석양 하늘 + 해 + 야자수
-        headerContainer.style.cssText = `position:relative; overflow:hidden; display:flex; justify-content:space-between; align-items:center; margin:-15px -15px 10px; padding:20px 22px 18px; min-height:44px; background:${T.band};`;
+        headerContainer.style.cssText = `position:relative; overflow:hidden; display:flex; justify-content:space-between; align-items:flex-start; margin:-15px -15px 10px; padding:0 22px; height:96px; box-sizing:border-box; background:${T.band} no-repeat 0 0 / 100% calc(100% - 2px) ${T.decor.ridge};`;   // 맨 아래 2px 은 능선색으로 깔아 줌(0.95) 소수점 틈에 하늘색이 비치지 않게
         // 전역 CSS(#neubie-dashboard * { max-width:100% !important })가 음수 마진으로 넓힌 헤더 띠를 잘라내므로, 이 요소만 !important 로 예외 처리
         headerContainer.style.setProperty('max-width', 'calc(100% + 30px)', 'important');
         headerContainer.appendChild(buildViceDecor(T));
@@ -2830,7 +2890,7 @@
 
         // 이름 입력 및 닫기 버튼 영역
         const nameArea = document.createElement('div');
-        nameArea.style.cssText = `position:relative; z-index:1; display:flex; align-items:center; gap:8px; font-size:15px; color:${T.hdrText};`;
+        nameArea.style.cssText = `position:relative; z-index:1; display:flex; align-items:center; gap:8px; font-size:15px; color:${T.hdrText}; margin-top:8px;`;   // 오른쪽 전나무 위로 올려 겹치지 않게
         const currentName = localStorage.getItem('neubie_user_name') || "";
         
         nameArea.innerHTML = `
@@ -2865,7 +2925,7 @@
         };
 
         const titleWrap = document.createElement('div');
-        titleWrap.style.cssText = "position:relative; z-index:1; display:flex; align-items:center; gap:0; min-width:0;";
+        titleWrap.style.cssText = "position:relative; z-index:1; display:flex; align-items:center; gap:0; min-width:0; margin-top:46px;";   // 전구 줄 아래, 능선 위
         titleWrap.appendChild(title);
         titleWrap.appendChild(patchBtn);
         titleWrap.appendChild(themeBtn);
@@ -2954,8 +3014,8 @@
         taskCard.id = 'neubie-task-card';
         taskCard.style.cssText = `
             position:relative; box-sizing:border-box; min-width:0; height:100%;
-            padding:12px; border-radius:14px; border:2px solid transparent;
-            background:${rainbowBg(T.card)};
+            padding:12px; border-radius:18px; border:1px solid transparent;
+            background:${rainbowBg(T.card)}; box-shadow:${T.cardShadow};
             display:flex; flex-direction:column; gap:8px; overflow:hidden;
         `;
         const storedName = localStorage.getItem('neubie_user_name') || "사용자";
@@ -3258,7 +3318,7 @@
 
         // 아래 줄 좌측: 토글 카드(맵 최적화 / 다중 도우미 / 패드) + 스케줄표·좌석도 버튼
         const toggleCard = document.createElement('div');
-        toggleCard.style.cssText = `display:flex; flex-direction:column; flex:1; min-height:0; padding:4px 10px; box-sizing:border-box; border:2px solid transparent; border-radius:14px; background:${rainbowBg(T.card)};`;
+        toggleCard.style.cssText = `display:flex; flex-direction:column; flex:1; min-height:0; padding:4px 10px; box-sizing:border-box; border:1px solid transparent; border-radius:18px; background:${rainbowBg(T.card)}; box-shadow:${T.cardShadow};`;
         toggleCard.appendChild(mapToggle);
         toggleCard.appendChild(queueToggle);
         toggleCard.appendChild(gamepadBtn);
@@ -3266,7 +3326,7 @@
 
         const scheduleCard = document.createElement('button');
         scheduleCard.type = 'button';
-        scheduleCard.style.cssText = `flex:none; height:43px; display:flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; font-size:14.5px; font-weight:700; color:${T.text}; border:2px solid transparent; border-radius:12px; background:${rainbowBg(T.card)}; box-sizing:border-box; transition:box-shadow .15s;`;
+        scheduleCard.style.cssText = `flex:none; height:43px; display:flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; font-size:14.5px; font-weight:700; color:${T.text}; border:1px solid transparent; border-radius:14px; background:${rainbowBg(T.card)}; box-sizing:border-box; transition:box-shadow .15s;`;
         scheduleCard.innerHTML = `${nbIcon('calendar', 18, '#0e7490')}<span>스케줄표/좌석도</span>`;
         window._neubieScheduleCard = scheduleCard;
         scheduleCard.onmouseenter = () => { scheduleCard.style.boxShadow = '0 0 12px rgba(168,85,247,0.45)'; };
