@@ -713,19 +713,6 @@
     const battRoot = () => document.getElementById('neubie-battery-card');
 
     function buildBatteryCard(T) {
-        // 원형 게이지가 '천천히 차오르는' 효과: 등록 속성(--nb-p, 0~100)을 애니메이션한다. (작은 원 4개만 다시 그림 → 가벼움)
-        //  · 카드가 처음 그려질 때(대시보드 열 때) 0 → 현재값 (링마다 90ms 간격으로 차례로)
-        //  · 조회 결과로 값이 바뀔 때 이전값 → 새 값 (transition)
-        //  · @property 를 못 쓰는 브라우저는 애니메이션 없이 그냥 표시, '동작 줄이기' 설정이면 애니메이션 끔
-        if (!document.getElementById('nb-batt-ring-style')) {
-            const st = document.createElement('style');
-            st.id = 'nb-batt-ring-style';
-            st.textContent = `@property --nb-p { syntax:'<number>'; inherits:false; initial-value:0; }
-                @keyframes nbRingFill { from { --nb-p:0; } }
-                .nb-batt-ring { animation:nbRingFill 2s cubic-bezier(.22,.8,.3,1) backwards; transition:--nb-p 2s cubic-bezier(.22,.8,.3,1); }
-                @media (prefers-reduced-motion: reduce) { .nb-batt-ring { animation:none; transition:none; } }`;
-            document.head.appendChild(st);
-        }
         const card = document.createElement('div');
         card.id = 'neubie-battery-card';
         card.style.cssText = `box-sizing:border-box; min-width:0; min-height:0; padding:12px; display:flex; flex-direction:column; gap:8px; border:2px solid transparent; border-radius:14px; background:${rainbowBg(T.card)}; color:${T.text}; position:relative; overflow:hidden;`;
@@ -761,9 +748,10 @@
         config.batteryIds.forEach((c, i) => {
             const item = document.createElement('div');
             item.dataset.batteryId = c.id;
+            item.dataset.idx = String(i);
             item.style.cssText = `min-height:0; min-width:0; box-sizing:border-box; display:flex; align-items:center; gap:12px; padding:0 12px; border-radius:12px; background:${T.field}; border:1px solid ${T.hair};`;
             item.innerHTML = `
-                <div class="bat-ring nb-batt-ring" style="flex:none; width:60px; height:60px; border-radius:50%; display:flex; align-items:center; justify-content:center; --nb-p:0; animation-delay:${i * 90}ms; background:conic-gradient(#666 calc(var(--nb-p) * 1%), ${ringTrack} 0);">
+                <div class="bat-ring" style="flex:none; width:60px; height:60px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:conic-gradient(#666 0%, ${ringTrack} 0);">
                     <div class="bat-pct" style="width:46px; height:46px; border-radius:50%; background:${T.field}; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:${T.muted}; white-space:nowrap;">-</div>
                 </div>
                 <div style="min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:4px;">
@@ -1044,6 +1032,36 @@
         return Object.values((cache || loadBatteryCache()).rows).reduce((mx, r) => Math.max(mx, (r && r.at) || 0), 0);
     }
 
+    // ── 원형 게이지 '주르르륵' 채움 (JS 구동) ──
+    //  · CSS @property / '동작 줄이기' 설정과 무관하게 항상 동작. 링 4개의 conic-gradient 만 프레임마다 다시 그림(가벼움)
+    //  · 처음 그릴 때(대시보드 열 때) 0 → 현재값, 링마다 90ms 간격으로 차례로 / 조회 후 값이 바뀌면 이전값 → 새 값
+    //  · 값이 그대로면 아무것도 안 함. 0%(조회 전·조회 중)로 가는 건 애니메이션 없이 바로 비움
+    //  · 아래 RING_FILL_MS 한 줄로 시간 조절 (2000 = 2초)
+    const RING_FILL_MS = 2000;
+    const ringEase = t => -(Math.cos(Math.PI * t) - 1) / 2;   // easeInOutSine: 부드럽게 출발해 일정하게 흐르다 천천히 멈춤
+    function animateRing(ringEl, color, track, toPct, idx) {
+        const draw = v => { ringEl.style.background = `conic-gradient(${ringEl._color} ${v.toFixed(1)}%, ${ringEl._track} 0)`; };
+        ringEl._color = color; ringEl._track = track;
+        if (ringEl._cur == null) ringEl._cur = 0;
+        if (ringEl._to === toPct) { if (!ringEl._raf) draw(ringEl._cur); return; }   // 목표 그대로: 색만 갱신
+        if (ringEl._raf) { cancelAnimationFrame(ringEl._raf); ringEl._raf = 0; }
+        const first = ringEl._to == null;
+        ringEl._to = toPct;
+        if (toPct <= 0) { ringEl._cur = 0; draw(0); return; }
+        const from = ringEl._cur, delay = first ? idx * 90 : 0;
+        let t0 = null;
+        const step = (now) => {
+            if (!ringEl.isConnected) { ringEl._raf = 0; return; }
+            if (t0 === null) t0 = now + delay;
+            const t = Math.min(1, Math.max(0, (now - t0) / RING_FILL_MS));
+            ringEl._cur = from + (toPct - from) * ringEase(t);
+            draw(ringEl._cur);
+            if (t < 1) ringEl._raf = requestAnimationFrame(step);
+            else { ringEl._raf = 0; ringEl._cur = toPct; }
+        };
+        ringEl._raf = requestAnimationFrame(step);
+    }
+
     // 캐시(마지막으로 읽은 값)를 화면에 그리고 복사용 데이터(state.lastBatteryData)를 갱신한다. 서버 요청 없음.
     function renderBatteryRows() {
         const cache = loadBatteryCache();
@@ -1072,8 +1090,7 @@
             const paint = (pctText, pctColor, ringColor, pct, valText, chip) => {
                 nameEl.textContent = c.name;
                 pctEl.textContent = pctText; pctEl.style.color = pctColor;
-                ringEl.style.background = `conic-gradient(${ringColor} calc(var(--nb-p) * 1%), ${ringTrack} 0)`;
-                ringEl.style.setProperty('--nb-p', String(pct));   // 값이 달라질 때만 transition 이 돈다
+                animateRing(ringEl, ringColor, ringTrack, pct, Number(item.dataset.idx) || 0);
                 valEl.textContent = valText; valEl.style.background = chip.bg; valEl.style.color = chip.fg;
             };
 
