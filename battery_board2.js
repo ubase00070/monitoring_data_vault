@@ -47,14 +47,7 @@
         return { state, hidden, html, fill };
     })();
 
-    // ============================================================
-    // 배경 이미지 — 기체 카드 영역부터 하단까지만 (헤더의 3가지 테마 색은 그대로 보임)
-    //   레포 monitoring_data_vault/ego_trippin/snoopy_snow.jpg (1920×1080). 이미지를 바꿔 올렸다면 ?v= 숫자를 올리면 캐시가 갱신됨.
-    //   투명도: 0.05(거의 안 보임) ~ 0.15(또렷) — 카드·글자를 가리지 않고 '뒤에 그림이 있구나' 정도로만 보이게 하려면 0.08~0.10
-    // ============================================================
-    const BB_BG_URL = 'https://raw.githubusercontent.com/ubase00070/monitoring_data_vault/main/ego_trippin/snoopy_snow.jpg?v=1';
-    const BB_BG_OPACITY = 0.11;
-    const BB_BG_FADE_PX = 56;   // 배경 이미지 상단 경계를 부드럽게 풀어주는 구간(px). 0 이면 예전처럼 뚝 끊김, 클수록 더 길게 번짐
+    // (배경 이미지[스누피 눈 내리는 그림]는 board2 에서 제거함)
 
     // ============================================================
     // SECTION 0. 스타일
@@ -432,15 +425,6 @@
         /* ── 기체 리스트 (통합 그리드: 한 줄 = 기체 1대) ── */
         /* 본문 = 좌(기체 리스트 + 퀵바) | 우(다중 모니터링 중 기체) */
         .bb-body { display:flex; align-items:stretch; flex:1 1 auto; min-height:0; }   /* 남는 높이를 차지하고, 넘치면 카드 영역이 줄어들며 그 안에서 스크롤 */
-        /* 배경 이미지: 이 본문(기체 카드 영역 ~ 하단)에만 깔림. z-index:-1 = #bb 의 테마 색 배경 위, 모든 카드·글자 아래. 클릭은 통과 */
-        .bb-body { position:relative; }
-        .bb-body::before {
-            content:''; position:absolute; inset:0; z-index:-1; pointer-events:none;
-            background:url('${BB_BG_URL}') center / cover no-repeat; opacity:${BB_BG_OPACITY};
-            /* 상단 경계 페이드: 맨 위는 투명 → BB_BG_FADE_PX 아래부터 완전히 보임 (헤더 테마 색과 자연스럽게 섞임). ease-out 형태로 여러 단계를 줘서 띠(밴딩) 없이 부드럽게 */
-            -webkit-mask-image:linear-gradient(to bottom, transparent 0, rgba(0,0,0,.18) ${BB_BG_FADE_PX * 0.25}px, rgba(0,0,0,.5) ${BB_BG_FADE_PX * 0.55}px, rgba(0,0,0,.85) ${BB_BG_FADE_PX * 0.8}px, #000 ${BB_BG_FADE_PX}px);
-                    mask-image:linear-gradient(to bottom, transparent 0, rgba(0,0,0,.18) ${BB_BG_FADE_PX * 0.25}px, rgba(0,0,0,.5) ${BB_BG_FADE_PX * 0.55}px, rgba(0,0,0,.85) ${BB_BG_FADE_PX * 0.8}px, #000 ${BB_BG_FADE_PX}px);
-        }
         .bb-main { flex:0 0 1340px; min-width:0; min-height:0; display:flex; flex-direction:column; }   /* 1340 = 카드 318×4 + 간격 12×3 + 좌우 여백 16×2 (퀵바 내용이 길어져도 우측 영역을 밀지 않도록 고정) */
         /* 기체 카드 영역: 기체가 많아 창이 화면보다 커지면 창 전체가 아니라 이 영역 안에서만 스크롤 (스크롤바 = 다중 모니터링 영역 바로 왼쪽) */
         .bb-list-wrap {
@@ -1201,9 +1185,9 @@
         sk.id = 'bb-skin-c3';
         sk.textContent = `
         /* 색 토큰: 기본 = 다크, .bb-light = 밝은 유리.  ※ 보드 전체가 '#bb * { font-weight:450 !important }' 라서 굵기를 주려면 여기서도 !important 가 필요 */
-        #bb.bb-c3 { --c3-glass:rgba(30,33,43,.62); --c3-bd:rgba(255,255,255,.13); --c3-line:rgba(255,255,255,.10); --c3-chip:rgba(255,255,255,.09); --c3-hov:rgba(141,124,240,.13); --c3-shadow:0 22px 44px -26px rgba(0,0,0,.75);
+        #bb.bb-c3 { --c3-glass:rgba(30,33,43,.62); --c3-bd:rgba(255,255,255,.13); --c3-line:rgba(255,255,255,.10); --c3-sep:rgba(255,255,255,.26); --c3-chip:rgba(255,255,255,.09); --c3-hov:rgba(141,124,240,.13); --c3-shadow:0 22px 44px -26px rgba(0,0,0,.75);
             --c3-away:rgba(239,68,68,.24); --c3-warn:rgba(207,138,79,.28); --c3-run:rgba(255,45,146,.16); --c3-awayfg:#ff9a94; --c3-n0:rgba(255,255,255,.14); --c3-vi:#6d5bd0; --c3-vi1:#9c8ce6; --c3-vi2:#7e6ee0; }
-        #bb.bb-c3.bb-light { --c3-glass:rgba(255,255,255,.56); --c3-bd:rgba(255,255,255,.82); --c3-line:rgba(36,48,64,.10); --c3-chip:rgba(255,255,255,.72); --c3-hov:rgba(109,91,208,.08); --c3-shadow:0 22px 44px -26px rgba(60,70,120,.5);
+        #bb.bb-c3.bb-light { --c3-glass:rgba(255,255,255,.56); --c3-bd:rgba(255,255,255,.82); --c3-line:rgba(36,48,64,.10); --c3-sep:rgba(36,48,64,.30); --c3-chip:rgba(255,255,255,.72); --c3-hov:rgba(109,91,208,.08); --c3-shadow:0 22px 44px -26px rgba(60,70,120,.5);
             --c3-away:rgba(255,205,200,.92); --c3-warn:rgba(255,226,176,.92); --c3-run:rgba(255,214,230,.88); --c3-awayfg:#a3201a; --c3-n0:rgba(36,48,64,.14); }
 
         /* 패널 = 유리 카드 */
@@ -1239,23 +1223,23 @@
         #bb.bb-c3 #bb-dlog-body { padding-bottom:6px; }
 
         /* 1. 배달 로그 행 */
-        #bb.bb-c3 #bb-dlog-panel .bb-fbp-row { margin:0; padding:10px 0; gap:10px; border:0; border-bottom:1px solid var(--c3-line); border-radius:0; background:transparent; }
+        #bb.bb-c3 #bb-dlog-panel .bb-fbp-row { margin:0; padding:10px 0; gap:10px; border:0; border-bottom:1.5px solid var(--c3-sep); border-radius:0; background:transparent; }
         #bb.bb-c3 #bb-dlog-panel .bb-fbp-row:hover { background:var(--c3-hov); outline:none; }
         #bb.bb-c3 #bb-dlog-panel .bb-fbp-name { font-weight:800 !important; }
         #bb.bb-c3 #bb-dlog-panel .bb-fbp-time .v { font-size:15px; font-weight:800 !important; font-variant-numeric:tabular-nums; }
-        #bb.bb-c3 #bb-dlog-panel .bb-dlog-run { margin:0 -18px; padding-left:18px; padding-right:18px; border-style:solid; border-width:0 0 1px 0; border-color:var(--c3-line); background:linear-gradient(90deg, var(--c3-run), transparent); }
+        #bb.bb-c3 #bb-dlog-panel .bb-dlog-run { margin:0 -18px; padding-left:18px; padding-right:18px; border-style:solid; border-width:0 0 1.5px 0; border-color:var(--c3-sep); background:linear-gradient(90deg, var(--c3-run), transparent); }
         #bb.bb-c3 #bb-dlog-panel .bb-dlog-run.wait { opacity:.8; background:transparent; }
         #bb.bb-c3 .bb-dlog-grp { padding:12px 0 4px; }
 
         /* 2. 다중 모니터링 행 */
-        #bb.bb-c3 .bb-mm-card { height:64px; padding:0; gap:5px; border:0; border-bottom:1px solid var(--c3-line); border-radius:0; background:transparent; }
-        #bb.bb-c3 .bb-mm-card:hover { background:var(--c3-hov); box-shadow:none; border-color:var(--c3-line); }
-        #bb.bb-c3 .bb-mm-card.anomaly { margin:0 -18px; padding:0 18px; background:linear-gradient(90deg, var(--c3-warn), transparent); border-color:var(--c3-line); box-shadow:none; animation:bb-c3Pulse 1.4s ease-in-out infinite; }
+        #bb.bb-c3 .bb-mm-card { height:64px; padding:0; gap:5px; border:0; border-bottom:1.5px solid var(--c3-sep); border-radius:0; background:transparent; }
+        #bb.bb-c3 .bb-mm-card:hover { background:var(--c3-hov); box-shadow:none; border-color:var(--c3-sep); }
+        #bb.bb-c3 .bb-mm-card.anomaly { margin:0 -18px; padding:0 18px; background:linear-gradient(90deg, var(--c3-warn), transparent); border-color:var(--c3-sep); box-shadow:none; animation:bb-c3Pulse 1.4s ease-in-out infinite; }
         @keyframes bb-c3Pulse { 0%, 100% { opacity:1; } 50% { opacity:.55; } }
 
         /* 3. 개입 현황 행: 하루 칸(.bb-iv-seg)을 작은 막대 그래프로 */
-        #bb.bb-c3 .bb-iv-row { padding:9px 0; border:0; border-bottom:1px solid var(--c3-line); border-radius:0; background:transparent; }
-        #bb.bb-c3 .bb-iv-row:hover, #bb.bb-c3 .bb-iv-row.sel { background:var(--c3-hov); border-color:var(--c3-line); box-shadow:none; }
+        #bb.bb-c3 .bb-iv-row { padding:9px 0; border:0; border-bottom:1.5px solid var(--c3-sep); border-radius:0; background:transparent; }
+        #bb.bb-c3 .bb-iv-row:hover, #bb.bb-c3 .bb-iv-row.sel { background:var(--c3-hov); border-color:var(--c3-sep); box-shadow:none; }
         #bb.bb-c3 .bb-iv-row.brk { background:linear-gradient(90deg, rgba(233,184,36,.28), transparent); }
         #bb.bb-c3 .bb-iv-row.off { opacity:.5; }
         #bb.bb-c3 .bb-iv-nm { font-size:14.5px; }
@@ -1271,7 +1255,7 @@
 
         /* 4. 이석 현황: 카드 → 한 줄 행 (이름 · 횟수 · 총 시간 / 아래 가는 확인사항 줄) */
         #bb.bb-c3 .bb-att-body { display:flex; flex-direction:column; align-content:normal; }
-        #bb.bb-c3 .bb-att-card { flex:0 0 auto; height:auto; min-height:48px; padding:7px 0; border:0; border-bottom:1px solid var(--c3-line); border-radius:0; background:transparent;
+        #bb.bb-c3 .bb-att-card { flex:0 0 auto; height:auto; min-height:48px; padding:7px 0; border:0; border-bottom:1.5px solid var(--c3-sep); border-radius:0; background:transparent;
             display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; column-gap:12px; row-gap:6px; }
         #bb.bb-c3 .bb-att-card:hover { background:var(--c3-hov); filter:none; }
         #bb.bb-c3 .bb-att-l1 { display:contents; }
@@ -1282,8 +1266,13 @@
         #bb.bb-c3 .bb-att-card.sel { outline:0; background:var(--c3-hov); }
         #bb.bb-c3 .bb-att-card.off { background:transparent; opacity:.5; }
         #bb.bb-c3 .bb-att-card.off .bb-att-name, #bb.bb-c3 .bb-att-card.off .bb-att-cnt, #bb.bb-c3 .bb-att-card.off .bb-att-tot { color:var(--tx); }
-        #bb.bb-c3 .bb-att-card.away { margin:0 -18px; padding-left:18px; padding-right:18px; border-color:var(--c3-line); box-shadow:none; background:linear-gradient(90deg, var(--c3-away), transparent); }
+        #bb.bb-c3 .bb-att-card.away { margin:0 -18px; padding-left:18px; padding-right:18px; border-color:var(--c3-sep); box-shadow:none; background:linear-gradient(90deg, var(--c3-away), transparent); }
         #bb.bb-c3 .bb-att-card.away .bb-att-name { color:var(--c3-awayfg); }
+        /* 개입 카드 클릭 팝업(시간대별 막대) — 목록의 보라 막대와 같은 색으로 통일 (팝업은 #bb 밖이라 #bb 접두어 없이) */
+        #bb-iv-pop .bb-iv-hc div.n0 { background:rgba(36,48,64,.14); }
+        #bb-iv-pop .bb-iv-hc div.n1 { background:#9c8ce6; }
+        #bb-iv-pop .bb-iv-hc div.n2 { background:#7e6ee0; }
+        #bb-iv-pop .bb-iv-hc div.n3 { background:#6d5bd0; }
         `;
         document.head.appendChild(sk);
     }
@@ -4738,7 +4727,8 @@
             mgWrap.appendChild(b);
         });
         const r2 = $att('bb-att-r2'); r2.querySelectorAll('.bb-att-mgs').forEach(n => n.remove());
-        r2.prepend(mgWrap);   // 제목 줄은 좁아서 줄바꿈이 생기므로 2번째 줄(오늘·달력 버튼 왼쪽)에 둠
+        // board2: 안·박·신 동그라미 버튼은 더 이상 표시하지 않음 (mgWrap 은 만들기만 하고 붙이지 않음) — 되살리려면 아래 줄의 주석을 풀 것
+        // r2.prepend(mgWrap);
 
         // 2번째 줄: 이전달/이번달 버튼 (자동 반영), 과거 조회 중이면 '오늘로'
         $att('bb-att-today').classList.toggle('on', live);
@@ -5463,16 +5453,6 @@
     try { if (localStorage.getItem('bbIv') === '0') _ivOn = false; } catch (e) { /* 저장소 접근 불가 → 그대로 켜짐 */ }
     if (_ivOn && document.getElementById('bb-mm-page-multi') && document.querySelector('.bb-mm-box') && typeof attFetchJson === 'function') {
         // ▼▼▼ '설명' 버튼을 눌렀을 때 보이는 안내문. 문장 하나당 배열 한 줄로 적으면 됩니다(줄 끝에 <br>로 자동 연결). ▼▼▼
-        const IV_HELP = [
-            '개입카드 데이터 변동 시 수 분 이내로 받아옵니다.',
-            '프로그램이 GPS 조치 및 기타 사유로 인한 페이지 이탈을 명확히 구분할 수 없기 때문에 개입 건수 카운팅에서 제외했습니다.',
-            '근무자별로 할당된 다중/과학관/휴게시간이 빗금으로 표기됩니다.',
-            'NCC에 API를 전혀 호출하지 않기 때문에, 이름 성씨 및 근무표로 개입자를 추정할 수 있습니다.',
-            'NCC 개입카드 기능 자체가 이미 문제가 많은 상황입니다. 이탈 항목에서 알 수 있듯이 중복개입 또는 개입카드 점유 버그를 감안해서 카운팅 합니다.',
-            '완벽한 정합성을 갖춘 데이터가 될 수는 없습니다만, 그래도 정확도는 꽤나 높은 편입니다.',
-            '따라서 개개인의 개입카드 처리패턴 파악 용도로는 충분히 활용할 수 있지 않을까 기대해봅니다.',
-            '근무자 퇴근 시 카드가 하단으로 재정렬됩니다.'
-        ].join('<br>');
         // ▲▲▲ 여기까지 ▲▲▲
         const IV_API = ATT_API + '/intervene';
         const IV_REFRESH_MS = 30 * 1000;
@@ -5524,11 +5504,7 @@
         .bb-iv-head { flex:0 0 auto; position:relative; padding:6px 8px; background:var(--sur); border-bottom:1px solid var(--bd); display:grid; grid-template-columns:auto minmax(0,1fr) auto; column-gap:8px; row-gap:6px; align-items:center; z-index:3; }
         .bb-iv-head .bb-att-title { grid-column:2; }
         .bb-iv-head .bb-att-r2 { grid-column:2; }
-        #bb-iv-help-btn { grid-column:1; grid-row:1 / 3; align-self:stretch; height:auto; padding:0 8px; }
-        #bb-iv-stats-btn { grid-column:3; grid-row:1 / 3; align-self:stretch; height:auto; padding:0 8px; }   /* '사용 설명'(왼쪽)과 좌우 대칭으로 오른쪽 */
-        #bb-iv-help-btn.on { border-color:var(--bl); color:var(--bl); background:var(--bl2, #dbe8fd); }
-        .bb-iv-help { display:none; position:absolute; left:8px; right:8px; top:100%; margin-top:4px; max-height:60vh; overflow-y:auto; padding:12px 14px; background:var(--sur); border:1.5px solid var(--bd2); border-radius:10px; box-shadow:0 10px 28px rgba(0,0,0,.35); font-size:13px; line-height:2.1; color:var(--tx); word-break:keep-all; overflow-wrap:anywhere; }
-        .bb-iv-help.open { display:block; }
+        #bb-iv-stats-btn { grid-column:3; grid-row:1 / 3; align-self:stretch; height:auto; padding:0 8px; }   
         #bb-iv-back { grid-column:3; grid-row:1 / 3; align-self:stretch; height:auto; padding:0 7px; gap:3px; }
         .bb-iv-kpis { flex:0 0 auto; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); background:var(--sur2); border-bottom:1px solid var(--bd); }
         .bb-iv-kpi { padding:6px 8px; display:flex; flex-direction:column; gap:1px; border-left:1px solid var(--bd); }
@@ -5650,7 +5626,6 @@
         const page = ivEl('div'); page.id = 'bb-iv-page';
         page.innerHTML =
             '<div class="bb-iv-head">' +
-              '<button class="bb-mm-nav" id="bb-iv-help-btn" title="이 화면 사용 설명"><span class="tx"><span class="l1">사용</span><span class="l2">설명</span></span></button>' +
               '<div class="bb-att-title" id="bb-iv-title">개입카드 현황</div>' +
               '<div class="bb-att-r2">' +
                 '<button class="bb-mm-nav bb-att-mbtn" id="bb-iv-today">오늘</button>' +
@@ -5662,7 +5637,6 @@
               '<button class="bb-mm-nav" id="bb-iv-stats-btn" title="개인별 누적 개입 건수 (근무일수 포함)"><span class="tx"><span class="l1">누적</span><span class="l2">통계</span></span></button>' +
               '<button class="bb-mm-nav bb-att-back" id="bb-iv-back" title="다중 모니터링으로 돌아가기"><span class="tx"><span class="l1">다중</span><span class="l2">미갱신</span></span><span class="ar">»</span></button>' +
               '<div class="bb-att-cal" id="bb-iv-cal"></div>' +
-              '<div class="bb-iv-help" id="bb-iv-help"></div>' +
             '</div>' +
             '<div class="bb-iv-kpis" id="bb-iv-kpis"></div>' +
             '<div class="bb-iv-notes" id="bb-iv-notes"></div>' +
@@ -5674,7 +5648,6 @@
             '</div>';
         page.inert = true;
         box.appendChild(page);
-        $iv('bb-iv-help').innerHTML = IV_HELP;   // 직접 쓴 안내문(줄바꿈 = <br>)
 
         const pop = ivEl('div'); pop.id = 'bb-iv-pop';
         document.body.appendChild(pop);
@@ -5827,13 +5800,7 @@
         }
 
         /* ───────── 달력 (이석 화면과 같은 모양 · 로그(JSON)가 있는 날만 선택 가능) ───────── */
-        function ivCloseHelp() { $iv('bb-iv-help').classList.remove('open'); $iv('bb-iv-help-btn').classList.remove('on'); }
-        function ivToggleHelp() {
-            const h = $iv('bb-iv-help'), open = !h.classList.contains('open');
-            ivCloseCal(); ivClosePop();
-            h.classList.toggle('open', open);
-            $iv('bb-iv-help-btn').classList.toggle('on', open);
-        }
+        function ivCloseHelp() { /* board2: '사용 설명' 기능 제거 — 호출부 호환용 빈 함수 */ }
         function ivCloseCal() { _ivCalOpen = false; $iv('bb-iv-cal').classList.remove('open'); }
         async function ivOpenCal() {
             if (_ivCalOpen) { ivCloseCal(); return; }
@@ -6051,7 +6018,6 @@
         $iv('bb-iv-go').addEventListener('click', ivSafe(() => ivSetOpen(true)));
         $iv('bb-iv-back').addEventListener('click', ivSafe(() => ivSetOpen(false)));
         $iv('bb-iv-today').addEventListener('click', ivSafe(() => ivSetDate(null)));
-        $iv('bb-iv-help-btn').addEventListener('click', ivSafe(() => ivToggleHelp()));
         $iv('bb-iv-cal-btn').addEventListener('click', ivSafe(() => ivOpenCal()));
         $iv('bb-iv-cal').addEventListener('click', ivSafe(e => {
             const mv = e.target.closest('button[data-mv]');
@@ -6074,9 +6040,8 @@
         document.addEventListener('click', ivSafe(e => {   // 바깥 클릭 → 팝업/달력 닫기
             if (_ivPopKey && !e.target.closest('#bb-iv-pop') && !e.target.closest('.bb-iv-row') && !e.target.closest('.bb-iv-note') && !e.target.closest('#bb-iv-all')) ivClosePop();
             if (_ivCalOpen && !e.target.closest('#bb-iv-cal') && !e.target.closest('#bb-iv-cal-btn')) ivCloseCal();
-            if ($iv('bb-iv-help').classList.contains('open') && !e.target.closest('#bb-iv-help') && !e.target.closest('#bb-iv-help-btn')) ivCloseHelp();
         }), true);
-        document.addEventListener('keydown', ivSafe(e => { if (e.key === 'Escape') { if (_ivPopKey) ivClosePop(); else if (_ivCalOpen) ivCloseCal(); else ivCloseHelp(); } }));
+        document.addEventListener('keydown', ivSafe(e => { if (e.key === 'Escape') { if (_ivPopKey) ivClosePop(); else if (_ivCalOpen) ivCloseCal(); } }));
 
         /* ───────── 통계: 개인별 누적 개입 건수 (헤더의 '통계' 버튼 → 팝업) ─────────
            · 건수: 날짜 목록(view=dates) + 날짜별 요약(view=summary&date=…) 을 서버에서 받아 합산. 건수 = 서버가 '이름 확정'으로 센 처리 건수(p.solved)
