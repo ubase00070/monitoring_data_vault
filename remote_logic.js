@@ -713,6 +713,19 @@
     const battRoot = () => document.getElementById('neubie-battery-card');
 
     function buildBatteryCard(T) {
+        // 원형 게이지가 '천천히 차오르는' 효과: 등록 속성(--nb-p, 0~100)을 애니메이션한다. (작은 원 4개만 다시 그림 → 가벼움)
+        //  · 카드가 처음 그려질 때(대시보드 열 때) 0 → 현재값 (링마다 90ms 간격으로 차례로)
+        //  · 조회 결과로 값이 바뀔 때 이전값 → 새 값 (transition)
+        //  · @property 를 못 쓰는 브라우저는 애니메이션 없이 그냥 표시, '동작 줄이기' 설정이면 애니메이션 끔
+        if (!document.getElementById('nb-batt-ring-style')) {
+            const st = document.createElement('style');
+            st.id = 'nb-batt-ring-style';
+            st.textContent = `@property --nb-p { syntax:'<number>'; inherits:false; initial-value:0; }
+                @keyframes nbRingFill { from { --nb-p:0; } }
+                .nb-batt-ring { animation:nbRingFill 0.9s cubic-bezier(.22,.8,.3,1) backwards; transition:--nb-p 0.9s cubic-bezier(.22,.8,.3,1); }
+                @media (prefers-reduced-motion: reduce) { .nb-batt-ring { animation:none; transition:none; } }`;
+            document.head.appendChild(st);
+        }
         const card = document.createElement('div');
         card.id = 'neubie-battery-card';
         card.style.cssText = `box-sizing:border-box; min-width:0; min-height:0; padding:12px; display:flex; flex-direction:column; gap:8px; border:2px solid transparent; border-radius:14px; background:${rainbowBg(T.card)}; color:${T.text}; position:relative; overflow:hidden;`;
@@ -745,12 +758,12 @@
         // 2×2 원형 게이지 — 링(잔량 %) + 이름 + 상태 칩. 색/값은 renderBatteryRows 가 채운다.
         list.style.cssText = 'flex:1; min-height:0; display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); grid-template-rows:repeat(2, minmax(0,1fr)); gap:8px;';
         const ringTrack = T.isDark ? 'rgba(255,255,255,0.12)' : '#eadff2';
-        config.batteryIds.forEach((c) => {
+        config.batteryIds.forEach((c, i) => {
             const item = document.createElement('div');
             item.dataset.batteryId = c.id;
             item.style.cssText = `min-height:0; min-width:0; box-sizing:border-box; display:flex; align-items:center; gap:12px; padding:0 12px; border-radius:12px; background:${T.field}; border:1px solid ${T.hair};`;
             item.innerHTML = `
-                <div class="bat-ring" style="flex:none; width:60px; height:60px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:conic-gradient(#666 0%, ${ringTrack} 0); transition:background 0.3s ease;">
+                <div class="bat-ring nb-batt-ring" style="flex:none; width:60px; height:60px; border-radius:50%; display:flex; align-items:center; justify-content:center; --nb-p:0; animation-delay:${i * 90}ms; background:conic-gradient(#666 calc(var(--nb-p) * 1%), ${ringTrack} 0);">
                     <div class="bat-pct" style="width:46px; height:46px; border-radius:50%; background:${T.field}; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:${T.muted}; white-space:nowrap;">-</div>
                 </div>
                 <div style="min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:4px;">
@@ -1059,7 +1072,8 @@
             const paint = (pctText, pctColor, ringColor, pct, valText, chip) => {
                 nameEl.textContent = c.name;
                 pctEl.textContent = pctText; pctEl.style.color = pctColor;
-                ringEl.style.background = `conic-gradient(${ringColor} ${pct}%, ${ringTrack} 0)`;
+                ringEl.style.background = `conic-gradient(${ringColor} calc(var(--nb-p) * 1%), ${ringTrack} 0)`;
+                ringEl.style.setProperty('--nb-p', String(pct));   // 값이 달라질 때만 transition 이 돈다
                 valEl.textContent = valText; valEl.style.background = chip.bg; valEl.style.color = chip.fg;
             };
 
@@ -2297,11 +2311,11 @@
             const pick = active || started;
             if (!pick) {   // 오늘 임무가 아직 하나도 시작 전
                 const next = items.slice().sort((a, b) => a.s - b.s)[0];
-                return { canCopy: false, blink: false, text: `${label} (${next.hh}시)` };
+                return { canCopy: false, blink: false, text: `${label}\n(${next.hh}시)` };
             }
             const date = new Date();
             if (pick.sMin > nowMin) date.setDate(date.getDate() - 1);   // 어제 밤 임무를 자정 넘어 보는 경우
-            return { canCopy: true, blink: !!active, text: `${label} (${pick.hh}시)`, hh: pick.hh, date };
+            return { canCopy: true, blink: !!active, text: `${label}\n(${pick.hh}시)`, hh: pick.hh, date };
         }
         function computeYangwonState() { return computeMissionState(/양원\s*LH/i, '양원LH'); }
         const ywState = computeYangwonState();
@@ -2448,11 +2462,9 @@
                         <button id="btnMultiSub" class="sub-btn" style="flex:23; min-width:0; padding:0 2px; font-size:13px; border-top-left-radius:0; border-bottom-left-radius:0; margin-left:-2px;">서브</button>
                     </div>
                     <div class="nb-row" style="display:flex; gap:0; min-width:0;">
-                        <button id="btnCombined"class="sub-btn" ${isTiddiActive ? '' : 'disabled'} style="flex:1; min-width:0; padding:0 2px; font-size:13px; line-height:1.2; white-space:pre-line; border-top-right-radius:0; border-bottom-right-radius:0; ${tiddiLockStyle}">${tiddiState.text}</button>
-                        <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; margin-left:-2px;">
-                            <button id="btnYangwon" class="sub-btn nb-half${ywState.blink ? ' nb-yw-blink' : ''}" ${ywState.canCopy ? '' : 'disabled'} data-yw-key="${[ywState.canCopy, ywState.blink, ywState.text].join('|')}" style="${ywState.canCopy ? '' : NB_LOCK_CSS}">${ywState.text}</button>
-                            <button id="btnGangnam" class="sub-btn nb-half${gnState.blink ? ' nb-yw-blink' : ''}" ${gnState.canCopy ? '' : 'disabled'} data-yw-key="${[gnState.canCopy, gnState.blink, gnState.text].join('|')}" style="${gnState.canCopy ? '' : NB_LOCK_CSS}">${gnState.text}</button>
-                        </div>
+                        <button id="btnCombined" class="sub-btn" ${isTiddiActive ? '' : 'disabled'} style="flex:1; min-width:0; padding:0 2px; font-size:13px; line-height:1.2; white-space:pre-line; border-top-right-radius:0; border-bottom-right-radius:0; ${tiddiLockStyle}">${tiddiState.text}</button>
+                        <button id="btnYangwon" class="sub-btn${ywState.blink ? ' nb-yw-blink' : ''}" ${ywState.canCopy ? '' : 'disabled'} data-yw-key="${[ywState.canCopy, ywState.blink, ywState.text].join('|')}" style="flex:1; min-width:0; padding:0 2px; font-size:13px; line-height:1.2; white-space:pre-line; border-radius:0; margin-left:-2px; ${ywState.canCopy ? '' : NB_LOCK_CSS}">${ywState.text}</button>
+                        <button id="btnGangnam" class="sub-btn${gnState.blink ? ' nb-yw-blink' : ''}" ${gnState.canCopy ? '' : 'disabled'} data-yw-key="${[gnState.canCopy, gnState.blink, gnState.text].join('|')}" style="flex:1; min-width:0; padding:0 2px; font-size:13px; line-height:1.2; white-space:pre-line; border-top-left-radius:0; border-bottom-left-radius:0; margin-left:-2px; ${gnState.canCopy ? '' : NB_LOCK_CSS}">${gnState.text}</button>
                     </div>
                     <div class="nb-row" style="display:flex; gap:0; min-width:0;">
                         <button id="btnSejong2" class="sub-btn" style="flex:1; min-width:0; padding:0 2px; font-size:13px; border-top-right-radius:0; border-bottom-right-radius:0;">${SEJONG_CONFIG.units[0].label}</button>
@@ -2479,7 +2491,7 @@
             btnStyleTag.id = 'naming-btn-style';
             document.head.appendChild(btnStyleTag);
         }
-        btnStyleTag.textContent = `.sub-btn { height:43px; background:${rainbowBg(neutralBtnBg)}; color:${neutralBtnText}; border:2px solid transparent; padding:0 4px; border-radius:10px; font-size:14px; font-weight:bold; cursor:pointer; flex:1; min-width:0; box-sizing:border-box; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transition:0.2s; } .sub-btn:hover:not(:disabled) { background:${rainbowBg(subBtnHoverBg)}; color:${subBtnHoverText}; } @keyframes nbYwBlink { 0%, 100% { box-shadow:0 0 0 2px rgba(239,68,68,.95), 0 0 9px 1px rgba(239,68,68,.5); } 50% { box-shadow:0 0 0 2px rgba(239,68,68,.12), 0 0 0 0 rgba(239,68,68,0); } } .sub-btn.nb-yw-blink { position:relative; z-index:1; animation:nbYwBlink 1.5s ease-in-out infinite; } .nb-row { flex:1 1 0; min-height:36px; } .nb-row > .sub-btn { height:auto; } .sub-btn.nb-half { height:auto; flex:1 1 0; min-height:0; padding:0 1px; font-size:11px; line-height:1; letter-spacing:-0.2px; border-radius:0 7px 7px 0; }`;
+        btnStyleTag.textContent = `.sub-btn { height:43px; background:${rainbowBg(neutralBtnBg)}; color:${neutralBtnText}; border:2px solid transparent; padding:0 4px; border-radius:10px; font-size:14px; font-weight:bold; cursor:pointer; flex:1; min-width:0; box-sizing:border-box; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transition:0.2s; } .sub-btn:hover:not(:disabled) { background:${rainbowBg(subBtnHoverBg)}; color:${subBtnHoverText}; } @keyframes nbYwBlink { 0%, 100% { box-shadow:0 0 0 2px rgba(239,68,68,.95), 0 0 9px 1px rgba(239,68,68,.5); } 50% { box-shadow:0 0 0 2px rgba(239,68,68,.12), 0 0 0 0 rgba(239,68,68,0); } } .sub-btn.nb-yw-blink { position:relative; z-index:1; animation:nbYwBlink 1.5s ease-in-out infinite; } .nb-row { flex:1 1 0; min-height:36px; } .nb-row > .sub-btn { height:auto; } `;
 
         // ── 내 최근 배달 3버튼 (SECTION 6-1) — 테마 색은 다른 버튼들과 같은 값을 쓴다 ──
         let dlvStyleTag = document.getElementById('naming-dlv-style');
