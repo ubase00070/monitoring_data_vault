@@ -1041,6 +1041,10 @@
     //  · 값이 그대로면 아무것도 안 함. 0%(조회 전·조회 중)로 가는 건 애니메이션 없이 바로 비움
     //  · 아래 RING_FILL_MS 한 줄로 시간 조절 (2000 = 2초)
     const RING_FILL_MS = 2000;
+    //  · 다시 그릴 때(테마 전환 / Alt+Q 재오픈) 애니메이션은 마지막 재생 후 30초가 지나야 다시 보여준다.
+    //    쿨다운 중에는 같은 값을 애니메이션 없이 바로 채워서 그린다. 조회 후 값이 실제로 바뀌는 애니메이션은 그대로 재생.
+    const RING_REPLAY_COOLDOWN_MS = 30000;
+    let _ringPlayStamp = 0;   // 마지막으로 링 애니메이션이 시작된 시각
     const ringEase = t => -(Math.cos(Math.PI * t) - 1) / 2;   // easeInOutSine: 부드럽게 출발해 일정하게 흐르다 천천히 멈춤
     function animateRing(ringEl, color, track, toPct, idx) {
         const draw = v => { ringEl.style.background = `conic-gradient(${ringEl._color} ${v.toFixed(1)}%, ${ringEl._track} 0)`; };
@@ -1051,6 +1055,10 @@
         const first = ringEl._to == null;
         ringEl._to = toPct;
         if (toPct <= 0) { ringEl._cur = 0; draw(0); return; }
+        const now0 = Date.now(), since = now0 - _ringPlayStamp;
+        // 같은 그리기 묶음(링 4개, 500ms 이내)은 함께 재생하고, 그 뒤 30초 안의 새 링은 애니메이션 없이 바로 채움
+        if (first && since > 500 && since < RING_REPLAY_COOLDOWN_MS) { ringEl._cur = toPct; draw(toPct); return; }
+        if (!first || since >= RING_REPLAY_COOLDOWN_MS) _ringPlayStamp = now0;
         const from = ringEl._cur, delay = first ? idx * 90 : 0;
         let t0 = null;
         const step = (now) => {
@@ -1272,6 +1280,7 @@
     //   11:00~18:00        : 20분마다
     // 이름 변경·대시보드 열기처럼 사용자가 직접 일으킨 동기화(force)는 언제나 새로 받아온다.
     const TASK_SYNC_TOLERANCE_MS = 5000;            // 분 타이머의 미세한 오차로 한 주기(분)를 더 건너뛰지 않게 하는 여유
+    const TASK_OPEN_REFETCH_MIN_MS = 10000;          // Alt+Q 로 열 때 서버를 다시 받는 최소 간격 (10초)
     let _lastTaskSyncAt = 0;                        // 마지막으로 서버 조회를 시작한 시각 (0 = 곧바로 다시 시도)
     function getTaskSyncIntervalMs() {
         const d = new Date(), m = d.getHours() * 60 + d.getMinutes();
@@ -5113,7 +5122,8 @@
 			} else {
 				renderDashboard();
 				dashboard.style.display = 'block';
-				syncTasksFromServer(true);
+				// 연타 방지: 직전 서버 조회 후 10초 안에 다시 열면 네트워크 없이 받아 둔 데이터로만 그린다 (실패로 0 이 된 경우엔 바로 재시도)
+				syncTasksFromServer(Date.now() - _lastTaskSyncAt >= TASK_OPEN_REFETCH_MIN_MS);
 			}
 		}
     });
