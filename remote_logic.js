@@ -2478,13 +2478,13 @@
         card.innerHTML = `
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex:none;">
                 <span style="display:flex; align-items:center; gap:7px; font-size:15px; color:${T.text}; font-weight:800; white-space:nowrap;">${nbIcon('tag', 17, '#0e7490')}영상 파일명 생성기</span>
-                <button id="openDriveTodayBtn" style="display:inline-flex; align-items:center; gap:5px; background:${neutralBtnBg}; color:${neutralBtnText}; border:1px solid ${neutralBtnBorder}; padding:3px 8px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer; white-space:nowrap;">${nbIcon('folder', 14)}구글 영상 드라이브</button>
+                <button id="openDriveTodayBtn" style="display:inline-flex; align-items:center; gap:6px; background:${neutralBtnBg}; color:${neutralBtnText}; border:1px solid ${neutralBtnBorder}; padding:0 14px; height:32px; box-sizing:border-box; border-radius:8px; font-size:14px; font-weight:800; cursor:pointer; white-space:nowrap;">${nbIcon('folder', 17)}구글 영상 드라이브</button>
             </div>
             <div style="display:grid; grid-template-columns:150px minmax(0,1fr); gap:10px; flex:1; min-height:0;">
                 <div id="nbDlvRow">
                     ${[0, 1, 2].map(i => `<div class="nb-dlv-slot" data-slot="${i}"><button type="button" class="nb-dlv-btn empty" disabled><span class="nb-dlv-ln l1"><span class="nb-dlv-txt"></span></span><span class="nb-dlv-ln l2"><span class="nb-dlv-txt"></span></span></button><span class="nb-dlv-time" style="display:none"></span></div>`).join('')}
                 </div>
-                <div style="display:flex; flex-direction:column; gap:6px; min-width:0; min-height:0;">
+                <div style="display:flex; flex-direction:column; gap:6px; min-width:0; min-height:0; padding-top:10px; box-sizing:border-box;">
                     <div class="nb-row" style="display:flex; gap:0; min-width:0;">
                         <button id="btnMulti" class="sub-btn nb-g nb-g-lav" style="flex:77; min-width:0; border-top-right-radius:0; border-bottom-right-radius:0;">${nbTileHtml('다중 모니터링', multiHourLabel)}</button>
                         <button id="btnMultiSub" class="sub-btn nb-g nb-g-lav" style="flex:23; min-width:0; border-top-left-radius:0; border-bottom-left-radius:0; margin-left:-2px;">${nbTileHtml('서브', multiHourLabel)}</button>
@@ -2805,7 +2805,7 @@
         // ── 패치노트 NEW 뱃지 제어 ──────────────────────────────────
 		// 문자열을 넣으면 패치노트에 빨간 '`' 뱃지가 점멸하며 뜸.
 		// 빈 문자열('')로 비우면 뱃지가 사라짐.
-		const PATCH_NOTE_NEW_CONTENT = '크리스마스';
+		const PATCH_NOTE_NEW_CONTENT = '';
 
         // ── 패치노트 내용 ──────────────────────────────────────
         // 아래 patchItems 배열에 버전별 내용을 추가하세요 (버튼 라벨의 날짜도 이 배열의
@@ -2813,15 +2813,19 @@
         const patchItems = [
             {
                 version: 'v1.1',
-                date: '2026-12-02',
+                date: '2026-11-20',
                 items: [
-                    'Say Vice City Baby!',
+                    '기능 개선 및 추가 피드백 바랍니다. 코드는 멈춰있으면 죽습니다.',
 					'주차 감지 리마인더 06:05',
+					'양원LH / 강남구청 1:1관제 파일명 자동 생성',
 					'리센츠/엘스/가평자이 미순찰 리마인더',
+                    '본 스크립트는 NCC 서버에 직접 신호를 보내지 않음',
                     '성남 배터리 조회 쿨다운 2분',
                     '영상 파일명 생성기: 본인 최근 배달 3건 자동 텍스트 버튼',
                     '다중 모니터링 자동 시작 최대 12대',
                     'D-PAD UP 커스텀 핫키(원격페이지: UP 1초 홀드 시 설정창/버튼 입력 시 적용)',
+                    '서브모니터링 텍스트 버튼',
+                    '다중 및 과학관 업무 전임자/후임자 표기',
                     '다중 기체 삭제 시 기체명 표기, 모니터링 생성 모달 우측 고정',
                     '맵 최적화 속도 개선(Dot 제거, 비타겟 site 이동 반영)',
                     '다음 개입 요청 토글 자동 OFF',
