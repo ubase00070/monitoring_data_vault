@@ -84,88 +84,88 @@
     "subUser": "김도형"
   },
   {
-    "user": "강철환",
+    "user": "권재윤",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "19:00",
     "subUser": "박효빈"
   },
   {
-    "user": "김가은",
+    "user": "김도형",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "20:00",
     "subUser": "박은선"
   },
   {
-    "user": "권재윤",
+    "user": "강철환",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "21:00",
     "subUser": "최정기"
   },
   {
-    "user": "서형민",
+    "user": "김가은",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "22:00",
-    "subUser": "백진홍"
+    "subUser": "박계원"
+  },
+  {
+    "user": "서형민",
+    "type": "monitoring",
+    "content": "다중 모니터링",
+    "rawTime": "23:00",
+    "subUser": "김소연"
   },
   {
     "user": "강철환",
     "type": "monitoring",
     "content": "다중 모니터링",
-    "rawTime": "23:00",
+    "rawTime": "00:00",
     "subUser": "이준"
   },
   {
     "user": "박은선",
     "type": "monitoring",
     "content": "다중 모니터링",
-    "rawTime": "00:00",
-    "subUser": "박계원"
-  },
-  {
-    "user": "이규순",
-    "type": "monitoring",
-    "content": "다중 모니터링",
     "rawTime": "01:00",
-    "subUser": "강철환"
+    "subUser": "백진홍"
   },
   {
     "user": "최정기",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "02:00",
-    "subUser": "이지윤"
+    "subUser": "강철환"
   },
   {
     "user": "김소연",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "03:00",
-    "subUser": "이준"
+    "subUser": "박은선"
   },
   {
     "user": "안대관",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "04:00",
-    "subUser": "김소연"
+    "subUser": "최정기"
   },
   {
     "user": "이지윤",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "05:00",
-    "subUser": "안대관"
+    "subUser": "김소연"
   },
   {
     "user": "이준",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "06:00",
-    "subUser": "재배정 필요: 미배정"
+    "subUser": "안대관"
   },
   {
     "user": "이규은",
@@ -402,7 +402,7 @@
     "rawTime": "21:59"
   },
   {
-    "user": "김가은",
+    "user": "김소연",
     "type": "task",
     "content": "[22:00] 양원LH 1호기 - 첫회전 속도 1, 두번째회전 속도 2로주행",
     "rawTime": "22:00"
