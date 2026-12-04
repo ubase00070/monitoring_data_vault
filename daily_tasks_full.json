@@ -70,8 +70,8 @@
     {
       "row": 92,
       "content": "[10:30] 요기요 [송도] 뉴비 대기장소 설정 체크",
-      "fixed": true,
-      "user": "관리자"
+      "fixed": false,
+      "user": ""
     },
     {
       "row": 93,
@@ -232,8 +232,8 @@
     {
       "row": 119,
       "content": "[18:40] 수원 힐스테이트 푸르지오 (뉴비오더) 임무 OFF [주말]",
-      "fixed": true,
-      "user": "🛌휴무"
+      "fixed": false,
+      "user": ""
     },
     {
       "row": 120,
