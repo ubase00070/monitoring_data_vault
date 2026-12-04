@@ -2388,10 +2388,10 @@
           "raw": "1"
         },
         "12/12": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "12/13": {
           "status": "off",
@@ -2424,10 +2424,10 @@
           "raw": "연차"
         },
         "12/18": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "12/19": {
           "status": "work",
@@ -2720,10 +2720,10 @@
           "raw": "휴무"
         },
         "12/3": {
-          "status": "work",
+          "status": "annual",
           "working": true,
-          "present": true,
-          "raw": "1"
+          "present": false,
+          "raw": "연차"
         },
         "12/4": {
           "status": "work",
@@ -2774,10 +2774,10 @@
           "raw": "1"
         },
         "12/12": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "12/13": {
           "status": "off",
@@ -2810,10 +2810,10 @@
           "raw": "1"
         },
         "12/18": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "12/19": {
           "status": "off",
@@ -9299,6 +9299,6 @@
     "12/31"
   ],
   "mainMonth": 12,
-  "updatedAt": "2026-12-03T03:53:20.243Z",
+  "updatedAt": "2026-12-04T03:53:04.189Z",
   "sheetName": "2026년_12월 스케줄"
 }
