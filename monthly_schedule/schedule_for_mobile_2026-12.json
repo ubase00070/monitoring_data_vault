@@ -2744,16 +2744,16 @@
           "raw": "휴무"
         },
         "12/7": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
-        },
-        "12/8": {
           "status": "work",
           "working": true,
           "present": true,
           "raw": "1"
+        },
+        "12/8": {
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "12/9": {
           "status": "work",
@@ -3323,16 +3323,16 @@
           "raw": "1"
         },
         "12/7": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
-        },
-        "12/8": {
           "status": "off",
           "working": false,
           "present": false,
           "raw": "휴무"
+        },
+        "12/8": {
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "12/9": {
           "status": "off",
@@ -9299,6 +9299,6 @@
     "12/31"
   ],
   "mainMonth": 12,
-  "updatedAt": "2026-12-04T03:53:04.189Z",
+  "updatedAt": "2026-12-05T03:53:05.179Z",
   "sheetName": "2026년_12월 스케줄"
 }
