@@ -144,28 +144,28 @@
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "03:00",
-    "subUser": "김소연"
+    "subUser": "최선호"
   },
   {
     "user": "안대관",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "04:00",
-    "subUser": "최선호"
+    "subUser": "임다연"
   },
   {
     "user": "임아연",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "05:00",
-    "subUser": "임다연"
+    "subUser": "안대관"
   },
   {
     "user": "이준",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "06:00",
-    "subUser": "안대관"
+    "subUser": "후보없음"
   },
   {
     "user": "임미선",
@@ -342,7 +342,7 @@
     "rawTime": "20:00"
   },
   {
-    "user": "김소연",
+    "user": "신지섭",
     "type": "task",
     "content": "[22:00] 양원LH 1호기 - 첫회전 속도 1, 두번째회전 속도 2로주행",
     "rawTime": "22:00"
