@@ -13,7 +13,7 @@
     //  drivingStatusBar 개입카드(/remote/multiple/driving) 페이지 레이아웃 재정렬 전체 —
     //                   상태바 상단 이동, 헤더/임무바/여백 압축, '다음 개입 요청' 자동 OFF
     //  hotkeys          게임패드 커스텀 핫키 전체 — D-PAD 밝기·화질·자동정지·지도·프리셋, R3 횡단하기
-    //  dsHaptics        DualSense 햅틱 시험 모듈(WebHID) — Alt+Q 대시보드 🎮 버튼, 어댑티브 트리거·L3 진동 (사용자가 연결을 눌러야만 동작)
+    //  dsHaptics        DualSense 햅틱 모듈(WebHID) — 어댑티브 트리거·R3 진동 (설정창은 히든: '패드 키변경/테스트' 아이콘 5연타)
     // ══════════════════════════════════════════════════════════════════════════
     const FEATURE_SWITCH = Object.freeze({
         multiHelper: true,
@@ -6248,11 +6248,11 @@
 	}, 1000);
 
     /* ============================================================
-        SECTION 14. DualSense 햅틱 시험 모듈 (WebHID) — 어댑티브 트리거 + 진동
+        SECTION 14. DualSense 햅틱 모듈 (WebHID) — 어댑티브 트리거 + 진동
        ------------------------------------------------------------
         · 크롬 게임패드 API(getGamepads)에는 어댑티브 트리거/DualSense 진동 제어가 없어서,
           WebHID(navigator.hid)로 패드에 '출력 리포트'를 직접 보낸다. (DualSense 테스트 페이지와 같은 방식)
-        · USB 유선: 리포트 0x02 (패드가 선언한 길이, 보통 47바이트). 블루투스: 리포트 0x31 (77바이트, 끝에 CRC32) — 시험적.
+        · USB 유선: 리포트 0x02 (패드가 선언한 길이, 보통 47바이트). 블루투스: 리포트 0x31 (77바이트, 끝에 CRC32) — 미검증.
         · 입력(R3)은 게임패드 API(buttons[11])와 USB 입력 리포트 두 군데서 읽는다. 중복은 쿨다운으로 거른다.
         · 설정창(히든): Alt+Q 대시보드의 '패드 키변경/테스트' 줄 게임패드 아이콘을 1초 안에 5번 클릭 → 일일 업무 카드 자리에 뜬다.
         · '트리거 적용'을 누르면 설정이 이 브라우저 localStorage(neubie_ds_cfg)에 저장되고, 이후 페이지를 열거나 USB를 다시 꽂을 때 설정창 없이 자동 적용된다.
@@ -6358,7 +6358,7 @@
             const d = new Uint8Array(S.outLen || 47); d.set(common.subarray(0, d.length), 0);
             return { id: 0x02, data: d };
         }
-        window.__nbDsFrame = frame;   // 단위 시험용(읽기만)
+        window.__nbDsFrame = frame;   // 단위 테스트용(읽기만)
 
         // sendReport는 겹쳐 부르면 실패할 수 있어 한 줄로 세워서 보낸다
         function send(parts) {
@@ -6428,7 +6428,7 @@
             if (S.mode === 'bt') { try { await dev.receiveFeatureReport(0x05); } catch (e) { /* 이미 확장 모드일 수 있음 */ } }
             dev.addEventListener('inputreport', onInputReport);
             startPoll();
-            setStatus('연결됨 · ' + (S.mode === 'usb' ? 'USB (리포트 ' + (S.outLen || 47) + '바이트)' : '블루투스(시험적)') + ' · ' + (dev.productName || 'DualSense'));
+            setStatus('연결됨 · ' + (S.mode === 'usb' ? 'USB' : '블루투스(미검증)'));
             refreshUI();
         }
         // quiet=true: 신호 없이 연결만 놓는다(백그라운드 탭 전환용 — 패드에 이미 걸린 효과는 그대로 둔다)
@@ -6451,20 +6451,32 @@
             } catch (e) { setStatus('연결 실패: ' + (e && e.message || e), true); }
         }
         // 이미 허용된 패드가 있으면 설정창 없이 자동 연결 + 저장된 설정 적용. 막 꽂은 직후엔 열기가 실패할 수 있어 몇 번 재시도.
-        let reconnTimer = null;
+        let reconnTimer = null, watchTimer = null;
+        const padSeen = () => { try { return Array.from(navigator.getGamepads() || []).some(g => g && /054c|dualsense|wireless controller/i.test(g.id)); } catch (e) { return false; } };
         async function autoConnect(tries) {
             clearTimeout(reconnTimer);
             if (document.hidden || S.manualOff || (S.dev && S.dev.opened)) return;
+            const again = (why) => {
+                logTx('자동연결 ' + why + ' (남은 시도 ' + (tries - 1) + ')');
+                if (tries > 1) { reconnTimer = setTimeout(() => autoConnect(tries - 1), 700); return; }
+                if (padSeen()) setStatus('패드는 보이지만 연결 권한이 없습니다 — 「DualSense 연결」을 한 번 눌러 허용해 주세요', true);
+            };
             try {
                 const ds = await navigator.hid.getDevices();
                 const d = ds.find(x => x.vendorId === VID && PIDS.includes(x.productId));
-                if (!d) return;
-                await openDevice(d); await applySaved();
+                if (!d) return again('허용된 패드가 목록에 없음');   // 막 꽂은 직후엔 목록에 늦게 나타날 수 있어 재시도
+                await openDevice(d); await applySaved(); stopWatch(); logTx('자동연결 성공');
             } catch (e) {
-                if (tries > 1) reconnTimer = setTimeout(() => autoConnect(tries - 1), 600);
-                else setStatus('자동 연결 실패(다른 탭/프로그램이 패드를 쓰는 중일 수 있음): ' + (e && e.message || e), true);
+                if (tries > 1) again('실패: ' + errTxt(e));
+                else setStatus('자동 연결 실패(다른 탭/프로그램이 패드를 쓰는 중일 수 있음): ' + errTxt(e), true);
             }
         }
+        // 'connect' 이벤트를 놓쳐도 되도록: 패드가 빠진 뒤에는 2초마다 '허용된 패드가 다시 보이는지'를 확인(로컬 조회뿐, 최대 5분, 연결되면 즉시 중단)
+        function startWatch() {
+            stopWatch(); let n = 0;
+            watchTimer = setInterval(() => { if (++n > 150) return stopWatch(); if (!document.hidden && !S.manualOff && !(S.dev && S.dev.opened)) autoConnect(1); }, 2000);
+        }
+        function stopWatch() { clearInterval(watchTimer); watchTimer = null; }
 
         // ── R3 입력 → 진동 ──
         function onBtn() {
@@ -6502,11 +6514,16 @@
             if (e.device === S.dev) {
                 stopPoll(); clearTimeout(S.rumbleTimer);
                 try { S.dev.removeEventListener('inputreport', onInputReport); } catch (err) {}
-                S.dev = null; S.mode = null; S.trigActive = false; setStatus('연결이 끊겼습니다 — 다시 꽂으면 자동 연결됩니다'); refreshUI();
+                S.dev = null; S.mode = null; S.trigActive = false; logTx('연결 끊김(disconnect 이벤트)'); setStatus('연결 끊김 — 다시 꽂으면 자동 연결됩니다'); refreshUI();
+                startWatch();
             }
         });
         navigator.hid.addEventListener('connect', e => {
-            if (e.device && e.device.vendorId === VID && PIDS.includes(e.device.productId)) { clearTimeout(reconnTimer); reconnTimer = setTimeout(() => autoConnect(6), 400); }
+            logTx('connect 이벤트');
+            if (e.device && e.device.vendorId === VID && PIDS.includes(e.device.productId)) { clearTimeout(reconnTimer); reconnTimer = setTimeout(() => autoConnect(8), 400); }
+        });
+        window.addEventListener('gamepadconnected', e => {   // 게임패드 API가 패드를 다시 인식한 순간에도 한 번 더 시도(HID 이벤트 보강)
+            if (/054c|dualsense|wireless controller/i.test(e.gamepad && e.gamepad.id || '') && !(S.dev && S.dev.opened)) { clearTimeout(reconnTimer); reconnTimer = setTimeout(() => autoConnect(8), 600); }
         });
         // 여러 NCC 탭 중 지금 보는 탭만 패드를 잡는다(안 보이는 탭은 놓음 — 효과는 패드에 그대로 남음). 탭으로 돌아오면 다시 연결 + 재적용.
         document.addEventListener('visibilitychange', () => {
@@ -6520,10 +6537,10 @@
         S.statusText = '연결 안 됨'; S.statusBad = false;
         function paintStatus() { if (stEl) { stEl.textContent = S.statusText; stEl.style.color = S.statusBad ? '#ef4444' : (curT && curT.isDark ? '#a7f3d0' : '#047857'); } }
         function setStatus(t, bad) { S.statusText = t; S.statusBad = !!bad; paintStatus(); if (bad) console.warn('[neubie-ds] ' + t); }
-        function row(label, ...els) { const d = document.createElement('div'); d.style.cssText = 'display:flex;align-items:center;gap:6px;margin:4px 0;flex-wrap:wrap;'; if (label) { const l = document.createElement('span'); l.textContent = label; l.style.cssText = 'min-width:28px;font-weight:700;'; d.append(l); } d.append(...els); return d; }
-        function fieldCss() { return `background:${curT.field};color:${curT.text};border:1px solid ${curT.line};border-radius:6px;padding:2px 4px;font-size:12px;`; }
-        function num(init, min, max, onch) { const i = document.createElement('input'); i.type = 'number'; i.min = min; i.max = max; i.value = init; i.style.cssText = fieldCss() + 'width:54px;'; i.addEventListener('change', () => onch(clamp(+i.value || 0, min, max))); return i; }
-        function mkBtn(text, fn, color) { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.style.cssText = `background:${color || '#6b7280'};color:#fff;border:0;border-radius:7px;padding:5px 10px;cursor:pointer;font-size:12px;`; b.addEventListener('click', fn); return b; }
+        function row(label, ...els) { const d = document.createElement('div'); d.style.cssText = 'display:flex;align-items:center;gap:5px;margin:2px 0;flex-wrap:wrap;'; if (label) { const l = document.createElement('span'); l.textContent = label; l.style.cssText = 'min-width:24px;font-weight:700;'; d.append(l); } d.append(...els); return d; }
+        function fieldCss() { return `background:${curT.field};color:${curT.text};border:1px solid ${curT.line};border-radius:6px;padding:1px 3px;font-size:12px;height:22px;box-sizing:border-box;`; }
+        function num(init, min, max, onch) { const i = document.createElement('input'); i.type = 'number'; i.min = min; i.max = max; i.value = init; i.style.cssText = fieldCss() + 'width:50px;'; i.addEventListener('change', () => onch(clamp(+i.value || 0, min, max))); return i; }
+        function mkBtn(text, fn, color) { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.style.cssText = `background:${color || '#6b7280'};color:#fff;border:0;border-radius:7px;padding:0 9px;height:24px;cursor:pointer;font-size:12px;`; b.addEventListener('click', fn); return b; }
         const lab = t => { const x = document.createElement('span'); x.textContent = t; x.style.cssText = `color:${curT.muted};font-size:12px;`; return x; };
         const ctl = {};
         function buildTrigRow(k) {
@@ -6531,7 +6548,9 @@
             [['off', '끄기'], ['cont', '연속 저항'], ['section', '구간 저항(일정)'], ['ramp', '점점 진하게']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); });
             const t = S.trig[k];
             const iS = num(t.start, 0, 255, v => t.start = v), iE = num(t.end, 0, 255, v => t.end = v), iF = num(t.force, 0, 255, v => t.force = v), iF2 = num(t.force2, 0, 255, v => t.force2 = v);
-            const lf2 = lab('끝강도'); const showF2 = () => { iF2.style.display = lf2.style.display = t.type === 'ramp' ? '' : 'none'; }; showF2();
+            const lS = lab('시작'), lE = lab('끝'), lF = lab('강도'), lf2 = lab('끝강도');
+            // 점점 진하게일 때는 입력 의미가 달라지므로 라벨을 바꿔 보여준다(별도 안내 줄 없이 압축)
+            const showF2 = () => { const ramp = t.type === 'ramp'; iF2.style.display = lf2.style.display = ramp ? '' : 'none'; lS.textContent = ramp ? '시작구간' : '시작'; lE.textContent = ramp ? '끝구간' : '끝'; lF.textContent = ramp ? '시작강도' : '강도'; iS.title = iE.title = ramp ? '구간 0~9' : '0~255'; iF.title = iF2.title = ramp ? '세기 1~8' : '0~255'; }; showF2();
             sel.value = t.type;
             sel.addEventListener('change', () => {
                 t.type = sel.value;
@@ -6539,7 +6558,7 @@
                 iS.value = t.start; iE.value = t.end; iF.value = t.force; iF2.value = t.force2; showF2();
             });
             ctl[k] = { sel };
-            return row(k === 'L' ? 'L2' : 'R2', sel, lab('시작'), iS, lab('끝'), iE, lab('강도'), iF, lf2, iF2);
+            return row(k === 'L' ? 'L2' : 'R2', sel, lS, iS, lE, iE, lF, iF, lf2, iF2);
         }
         function refreshUI(force) {
             if (!panel || (!force && !panel.isConnected)) return;
@@ -6551,29 +6570,30 @@
             curT = T; Object.keys(ctl).forEach(k => delete ctl[k]);
             const box = panel = document.createElement('div');
             box.className = 'nb-ds-box';
-            box.style.cssText = `background:transparent;color:${T.text};pointer-events:auto;width:100%;box-sizing:border-box;font-size:12px;line-height:1.45;`;
+            box.style.cssText = `background:transparent;color:${T.text};pointer-events:auto;width:100%;box-sizing:border-box;font-size:12px;line-height:1.3;`;
             const x = document.createElement('button'); x.textContent = '✕';
             x.style.cssText = 'position:absolute;top:6px;right:8px;background:transparent;border:none;color:#aaa;font-size:20px;cursor:pointer;padding:4px 8px;border-radius:6px;';
             x.onmouseenter = () => { x.style.color = T.isDark ? '#fff' : '#000'; }; x.onmouseleave = () => { x.style.color = '#aaa'; };
             x.onclick = () => window.hideSharedPopup && window.hideSharedPopup();
-            const title = document.createElement('div'); title.innerHTML = nbIcon('gamepad', 17, T.accent) + '<span style="margin-left:6px;">DualSense 진동 · 어댑티브 트리거 (시험)</span>'; title.style.cssText = 'font-size:14px;font-weight:700;margin-bottom:2px;display:flex;align-items:center;';
-            title.title = 'USB 유선 연결 권장 · 「적용·저장」한 설정은 이 브라우저에 저장되어 패드를 다시 꽂거나 새로고침해도 자동 적용됩니다. 엑박패드에는 영향이 없습니다.';
-            stEl = document.createElement('div'); stEl.style.cssText = 'margin-bottom:4px;font-weight:600;font-size:12px;'; paintStatus();
+            // 1줄: 제목 + 상태
+            const head = document.createElement('div'); head.style.cssText = 'display:flex;align-items:baseline;gap:10px;margin:0 28px 3px 0;flex-wrap:wrap;';
+            const title = document.createElement('div'); title.innerHTML = nbIcon('gamepad', 16, T.accent) + '<span style="margin-left:6px;">DualSense 진동 · 어댑티브 트리거</span>'; title.style.cssText = 'font-size:14px;font-weight:700;display:flex;align-items:center;white-space:nowrap;';
+            title.title = 'USB 유선 연결 권장 · 「적용·저장」한 설정은 이 브라우저에 저장되어 패드를 다시 꽂거나 새로고침해도 자동 적용됩니다. 엑박패드에는 영향이 없습니다. 시작/끝/강도: 연속·구간은 0~255, 점점 진하게는 구간 0~9 · 세기 1~8.';
+            stEl = document.createElement('div'); stEl.style.cssText = 'font-weight:600;font-size:11.5px;'; paintStatus();
+            head.append(title, stEl);
+            // 2줄: 버튼
             const conn = mkBtn('DualSense 연결', () => { if (S.dev && S.dev.opened) { S.manualOff = true; closeDevice(false); } else pick(); }, '#0e7490'); conn.className = 'nb-ds-conn';
             const b1 = mkBtn('트리거 적용·저장', () => applyTriggers(), '#2563eb'); b1.dataset.dsNeed = '1';
             const b2 = mkBtn('트리거 끄기', () => { ctl.L.sel.value = 'off'; ctl.R.sel.value = 'off'; triggersOff(); }, '#6b7280'); b2.dataset.dsNeed = '1';
-            const bar = document.createElement('div'); bar.style.cssText = 'display:flex;gap:6px;margin:2px 0 4px;flex-wrap:wrap;'; bar.append(conn, b1, b2);
-            box.append(x, title, stEl, bar);
-            const h = (t, sub) => { const d = document.createElement('div'); d.style.cssText = `margin-top:6px;font-weight:700;color:${T.accent};`; d.textContent = t; if (sub) { const sp = document.createElement('span'); sp.textContent = '  ' + sub; sp.style.cssText = `font-weight:400;font-size:10.5px;color:${T.muted};`; d.append(sp); } return d; };
-            box.append(h('어댑티브 트리거', '연속/구간 0~255 · 점점 진하게: 시작·끝=구간 0~9, 강도 1~8'), buildTrigRow('L'), buildTrigRow('R'));
-            const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = S.rumble.onBtn; cb.addEventListener('change', () => { S.rumble.onBtn = cb.checked; saveCfg(); });
-            const lb = document.createElement('label'); lb.style.cssText = 'display:flex;align-items:center;gap:4px;cursor:pointer;'; lb.append(cb, document.createTextNode('R3 누르면 진동'));
-            const b3 = mkBtn('진동 테스트', () => rumble(S.rumble.left, S.rumble.right, S.rumble.ms), '#7c3aed'); b3.dataset.dsNeed = '1';
-            const ta = document.createElement('textarea'); ta.readOnly = true; ta.style.cssText = fieldCss() + 'display:none;width:100%;height:140px;margin-top:6px;font:11px/1.35 monospace;box-sizing:border-box;';
+            const ta = document.createElement('textarea'); ta.readOnly = true; ta.style.cssText = fieldCss() + 'display:none;width:100%;height:120px;margin-top:4px;font:11px/1.35 monospace;box-sizing:border-box;';
             const dg = mkBtn('진단', () => { const t = describeDev(S.dev); console.log('[neubie-ds] 진단\n' + t); ta.value = t; ta.style.display = 'block'; ta.select(); try { navigator.clipboard.writeText(t); } catch (e) {} }, '#4b5563');
-            box.append(h('진동 (0~255)'),
-                row('', lab('왼쪽'), num(S.rumble.left, 0, 255, v => { S.rumble.left = v; saveCfg(); }), lab('오른쪽'), num(S.rumble.right, 0, 255, v => { S.rumble.right = v; saveCfg(); }), lab('길이'), num(S.rumble.ms, 20, 3000, v => { S.rumble.ms = v; saveCfg(); }), lab('ms')),
-                row('', lb, b3, dg), ta);
+            const bar = document.createElement('div'); bar.style.cssText = 'display:flex;gap:5px;margin:2px 0 3px;flex-wrap:wrap;'; bar.append(conn, b1, b2, dg);
+            box.append(x, head, bar, buildTrigRow('L'), buildTrigRow('R'));
+            // 진동 한 줄
+            const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = S.rumble.onBtn; cb.addEventListener('change', () => { S.rumble.onBtn = cb.checked; saveCfg(); });
+            const lb = document.createElement('label'); lb.style.cssText = 'display:flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap;'; lb.append(cb, document.createTextNode('R3 진동'));
+            const b3 = mkBtn('테스트', () => rumble(S.rumble.left, S.rumble.right, S.rumble.ms), '#7c3aed'); b3.dataset.dsNeed = '1';
+            box.append(row('진동', lab('좌'), num(S.rumble.left, 0, 255, v => { S.rumble.left = v; saveCfg(); }), lab('우'), num(S.rumble.right, 0, 255, v => { S.rumble.right = v; saveCfg(); }), lab('길이'), num(S.rumble.ms, 20, 3000, v => { S.rumble.ms = v; saveCfg(); }), lab('ms'), lb, b3), ta);
             refreshUI(true);
             return box;
         }
