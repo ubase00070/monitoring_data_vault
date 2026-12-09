@@ -6259,7 +6259,7 @@
           저장된 적이 없으면(= 한 번도 '적용'을 안 눌렀으면) 패드에 아무 신호도 보내지 않는다.
         · 비상 스위치: FEATURE_SWITCH.dsHaptics = false → 이 모듈은 설치되지 않는다(버튼·이벤트·타이머 모두 없음).
         · 콘솔 도구: nbDs.trigger('R'|'L', {type:'cont'|'section'|'ramp'|'zones'|'off', start, end, force, force2, zones:[10칸 0~8]}) / nbDs.raw('R', [11바이트])
-                     nbDs.rumble(왼쪽0~255, 오른쪽0~255, ms) / nbDs.off() / nbDs.status() / nbDs.diag()
+                     nbDs.rumble(왼쪽0~255, 오른쪽0~255, ms) / nbDs.led('#ff0000') / nbDs.led({color, pattern:'solid'|'blink'|'breathe'|'alert'|'dark'|'none', speed:1|2, player:-1~5}) / nbDs.off() / nbDs.status() / nbDs.diag()
        ============================================================ */
     (function dsHaptics() {
         if (!FEATURE_SWITCH.dsHaptics) return;
@@ -6270,6 +6270,8 @@
             dev: null, mode: null, outLen: 0, probed: false, log: [], seq: 0, q: Promise.resolve(),
             trig: { L: { type: 'off', start: 0, end: 255, force: 160, force2: 8 }, R: { type: 'off', start: 0, end: 255, force: 160, force2: 8 } },
             rumble: { left: 255, right: 255, ms: 200, onBtn: true },
+            led: { pattern: 'none', color: '#00ff88', speed: 1, player: -1 },   // LED: pattern none=건드리지 않음(패드 기본), speed 1=느리게/2=빠르게, player -1=기본/0=끄기/1~5
+            ledPrimed: false,
             saved: null,      // '적용'을 눌러 저장된 트리거 설정(자동 적용 대상). 편집만 하고 적용 안 한 값은 여기에 없다.
             rumbleTimer: null, lastBtn: 0, padBtn: false, hidBtn: false, poll: null, trigActive: false, manualOff: false,
         };
@@ -6283,6 +6285,12 @@
                     ['L', 'R'].forEach(k => { const t = c.trig[k]; if (t && ['off', 'cont', 'section', 'ramp', 'zones', 'raw'].includes(t.type)) Object.assign(S.trig[k], dup(t)); });
                     S.saved = dup(S.trig);
                 }
+                if (c.led) {
+                    if (['none', 'solid', 'blink', 'breathe', 'alert', 'dark'].includes(c.led.pattern)) S.led.pattern = c.led.pattern;
+                    if (/^#[0-9a-f]{6}$/i.test(c.led.color || '')) S.led.color = c.led.color;
+                    if (c.led.speed === 1 || c.led.speed === 2) S.led.speed = c.led.speed;
+                    if (Number.isInteger(c.led.player) && c.led.player >= -1 && c.led.player <= 5) S.led.player = c.led.player;
+                }
                 if (c.rumble) {
                     ['left', 'right'].forEach(k => { if (Number.isFinite(+c.rumble[k])) S.rumble[k] = clamp(+c.rumble[k], 0, 255); });
                     if (Number.isFinite(+c.rumble.ms)) S.rumble.ms = clamp(+c.rumble.ms, 20, 3000);
@@ -6290,7 +6298,7 @@
                 }
             } catch (e) { /* 저장값이 깨졌으면 기본값 */ }
         }
-        function saveCfg() { try { localStorage.setItem(LS_KEY, JSON.stringify({ v: 1, trig: S.saved || dup(OFF_TRIG), rumble: S.rumble })); } catch (e) {} }
+        function saveCfg() { try { localStorage.setItem(LS_KEY, JSON.stringify({ v: 1, trig: S.saved || dup(OFF_TRIG), rumble: S.rumble, led: S.led })); } catch (e) {} }
 
         // ── CRC32 (블루투스 리포트용, zlib과 같은 다항식) ──
         const CRC_T = (() => { const t = new Uint32Array(256); for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[i] = c >>> 0; } return t; })();
@@ -6334,6 +6342,12 @@
                 c[2] = clamp(parts.rumble.right, 0, 255);   // 오른쪽(작은/고주파) 모터
                 c[3] = clamp(parts.rumble.left, 0, 255);    // 왼쪽(큰/저주파) 모터
             }
+            if (parts.led) {               // 라이트바(터치패드 둘레) RGB
+                c[1] |= 0x04;              // LIGHTBAR_CONTROL_ENABLE
+                c[44] = clamp(parts.led.r, 0, 255); c[45] = clamp(parts.led.g, 0, 255); c[46] = clamp(parts.led.b, 0, 255);
+            }
+            if (parts.ledSetup) { c[38] |= 0x02; c[41] = 0x02; }   // LIGHTBAR_SETUP: 기본 파란 불을 끄고 우리가 색을 잡을 수 있게(연결당 1회)
+            if (parts.player != null) { c[1] |= 0x10; c[43] = clamp(parts.player, 0, 0x1F); }   // PLAYER_INDICATOR_CONTROL_ENABLE, 5개 LED 비트
             if (parts.trig) {
                 const TG = parts.trig === true ? S.trig : parts.trig;   // true=화면 편집값, 객체=지정한 설정(저장값/전부 끄기)
                 c[0] |= 0x0C;      // RIGHT_TRIGGER_EFFECT | LEFT_TRIGGER_EFFECT
@@ -6361,17 +6375,17 @@
         window.__nbDsFrame = frame;   // 단위 테스트용(읽기만)
 
         // sendReport는 겹쳐 부르면 실패할 수 있어 한 줄로 세워서 보낸다
-        function send(parts) {
+        function send(parts, quiet) {   // quiet=true: 성공은 진단 기록에 남기지 않음(LED 패턴처럼 자주 보내는 것)
             const dev = S.dev;
             if (!dev || !dev.opened || !S.mode) return Promise.resolve(false);
-            S.q = S.q.then(() => txOnce(dev, frame(parts)));
+            S.q = S.q.then(() => txOnce(dev, frame(parts), quiet));
             return S.q;
         }
         // 전송 기록(진단용) + USB 쓰기 실패 시 리포트 길이를 바꿔가며 자동 재시도(성공한 길이는 기억)
         const errTxt = e => ((e && e.name) ? e.name + ': ' : '') + ((e && e.message) || e);
         function logTx(t) { S.log.push(new Date().toLocaleTimeString('ko-KR', { hour12: false }) + ' ' + t); if (S.log.length > 14) S.log.shift(); }
-        async function txOnce(dev, f) {
-            try { await dev.sendReport(f.id, f.data); logTx('OK  id=0x' + f.id.toString(16) + ' len=' + f.data.length); return true; }
+        async function txOnce(dev, f, quiet) {
+            try { await dev.sendReport(f.id, f.data); if (!quiet) logTx('OK  id=0x' + f.id.toString(16) + ' len=' + f.data.length); return true; }
             catch (e) {
                 logTx('FAIL id=0x' + f.id.toString(16) + ' len=' + f.data.length + ' ' + errTxt(e));
                 if (S.mode !== 'usb' || S.probed) { setStatus('전송 실패: ' + errTxt(e), true); return false; }
@@ -6401,11 +6415,50 @@
         const sleep = ms => new Promise(r => setTimeout(r, ms));
         // 저장된 설정을 패드에 다시 보낸다(연결/재연결/탭 복귀 때). 저장된 적이 없거나 전부 '끄기'면 아무 것도 보내지 않는다.
         async function applySaved() {
-            if (!S.saved || !['L', 'R'].some(k => S.saved[k] && S.saved[k].type !== 'off')) return false;
-            S.trigActive = true;
-            let ok = await send({ trig: S.saved });
-            if (!ok) { await sleep(500); S.probed = false; ok = await send({ trig: S.saved }); }   // 막 꽂은 직후엔 첫 전송이 실패할 수 있어 한 번 더
+            let ok = true;
+            if (S.saved && ['L', 'R'].some(k => S.saved[k] && S.saved[k].type !== 'off')) {
+                S.trigActive = true;
+                ok = await send({ trig: S.saved });
+                if (!ok) { await sleep(500); S.probed = false; ok = await send({ trig: S.saved }); }   // 막 꽂은 직후엔 첫 전송이 실패할 수 있어 한 번 더
+            }
+            applyLed();   // 저장된 LED 설정(없으면 아무 것도 안 보냄)
             return ok;
+        }
+        // ── LED(라이트바 색 + 플레이어 LED) ──
+        // 고정색은 1번만 보내고, 깜빡임/숨쉬기/경고는 이 탭이 보이는 동안만 작은 리포트를 주기적으로(최대 초당 10회) 보낸다. 연결이 끊기거나 탭이 숨겨지면 즉시 멈춘다.
+        let ledTimer = null, ledBusy = false;
+        const hex2rgb = h => { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h || ''); return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [0, 255, 136]; };
+        const PLAYER_MASK = [0, 0x04, 0x0A, 0x15, 0x1B, 0x1F];   // 1~5명 표시 모양
+        function setLed(part) { Object.assign(S.led, part); saveCfg(); applyLed(); }
+        function stopLed() { if (ledTimer) { clearInterval(ledTimer); ledTimer = null; } ledBusy = false; }
+        async function ledOut(r, g, b) {
+            if (ledBusy || !(S.dev && S.dev.opened && S.mode)) return;   // 이전 전송이 안 끝났으면 건너뜀(쌓이지 않게)
+            ledBusy = true;
+            try {
+                if (!S.ledPrimed) { S.ledPrimed = true; await send({ ledSetup: true }, true); }
+                await send({ led: { r, g, b } }, true);
+            } finally { ledBusy = false; }
+        }
+        function applyLed() {
+            stopLed();
+            if (!(S.dev && S.dev.opened && S.mode)) return;
+            const L = S.led;
+            if (L.player >= 0) send({ player: PLAYER_MASK[L.player] }, true);
+            if (L.pattern === 'none') return;
+            const [r, g, b] = hex2rgb(L.color), fast = L.speed === 2;
+            if (L.pattern === 'solid') ledOut(r, g, b);
+            else if (L.pattern === 'dark') ledOut(0, 0, 0);
+            else if (L.pattern === 'blink') {
+                let on = true; ledOut(r, g, b);
+                ledTimer = setInterval(() => { on = !on; on ? ledOut(r, g, b) : ledOut(0, 0, 0); }, fast ? 250 : 500);
+            } else if (L.pattern === 'breathe') {
+                const T = fast ? 1500 : 3000, t0 = Date.now();
+                const step = () => { const k = (1 - Math.cos(2 * Math.PI * ((Date.now() - t0) % T) / T)) / 2, m = 0.06 + 0.94 * k; ledOut(Math.round(r * m), Math.round(g * m), Math.round(b * m)); };
+                step(); ledTimer = setInterval(step, 100);
+            } else if (L.pattern === 'alert') {   // 두 번 짧게 깜빡 + 쉼
+                const cyc = fast ? 1000 : 1600, t0 = Date.now(); let last = null;
+                ledTimer = setInterval(() => { const ph = (Date.now() - t0) % cyc, on = ph < 150 || (ph >= 300 && ph < 450); if (on !== last) { last = on; on ? ledOut(r, g, b) : ledOut(0, 0, 0); } }, 50);
+            }
         }
         function rumble(left, right, ms) {
             clearTimeout(S.rumbleTimer);
@@ -6423,7 +6476,7 @@
                 if (r.reportId === 0x02) { let bits = 0; (r.items || []).forEach(it => { bits += (it.reportSize || 0) * (it.reportCount || 0); }); if (bits >= 8) S.outLen = bits >> 3; }
             }));
             S.mode = ids.includes(0x31) ? 'bt' : (ids.includes(0x02) ? 'usb' : null);
-            S.dev = dev; S.probed = false;
+            S.dev = dev; S.probed = false; S.ledPrimed = false;
             if (!S.mode) { setStatus('연결됨, 하지만 출력 리포트(0x02/0x31)를 찾지 못했습니다', true); return; }
             if (S.mode === 'bt') { try { await dev.receiveFeatureReport(0x05); } catch (e) { /* 이미 확장 모드일 수 있음 */ } }
             dev.addEventListener('inputreport', onInputReport);
@@ -6435,7 +6488,7 @@
         // quiet=false: 트리거 저항/진동을 먼저 끄고 놓는다(저장된 설정은 건드리지 않음)
         async function closeDevice(quiet, msg) {
             clearTimeout(S.rumbleTimer);
-            stopPoll();
+            stopPoll(); stopLed();
             const dev = S.dev;
             if (dev) {
                 try { dev.removeEventListener('inputreport', onInputReport); } catch (e) {}
@@ -6530,7 +6583,7 @@
         // USB를 뺐다 꽂기: 빠지면 정리, 다시 꽂히면(허용된 패드) 설정창 없이 자동 연결 + 저장된 설정 재적용
         navigator.hid.addEventListener('disconnect', e => {
             if (e.device === S.dev) {
-                stopPoll(); clearTimeout(S.rumbleTimer);
+                stopPoll(); stopLed(); clearTimeout(S.rumbleTimer);
                 try { S.dev.removeEventListener('inputreport', onInputReport); } catch (err) {}
                 S.dev = null; S.mode = null; S.trigActive = false; logTx('연결 끊김(disconnect 이벤트)'); setStatus('연결 끊김 — 다시 꽂으면 자동 연결됩니다'); refreshUI();
                 startWatch();
@@ -6557,7 +6610,7 @@
         function setStatus(t, bad) { S.statusText = t; S.statusBad = !!bad; paintStatus(); if (bad) console.warn('[neubie-ds] ' + t); }
         function row(label, ...els) { const d = document.createElement('div'); d.style.cssText = 'display:flex;align-items:center;gap:5px;margin:2px 0;flex-wrap:wrap;'; if (label) { const l = document.createElement('span'); l.textContent = label; l.style.cssText = 'min-width:24px;font-weight:700;'; d.append(l); } d.append(...els); return d; }
         function fieldCss() { return `background:${curT.field};color:${curT.text};border:1px solid ${curT.line};border-radius:6px;padding:1px 3px;font-size:12px;height:22px;box-sizing:border-box;`; }
-        function num(init, min, max, onch) { const i = document.createElement('input'); i.type = 'number'; i.min = min; i.max = max; i.value = init; i.style.cssText = fieldCss() + 'width:50px;'; i.addEventListener('change', () => onch(clamp(+i.value || 0, min, max))); return i; }
+        function num(init, min, max, onch) { const i = document.createElement('input'); i.type = 'number'; i.min = min; i.max = max; i.value = init; i.style.cssText = fieldCss() + 'width:46px;'; i.addEventListener('change', () => onch(clamp(+i.value || 0, min, max))); return i; }
         function mkBtn(text, fn, color) { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.style.cssText = `background:${color || '#6b7280'};color:#fff;border:0;border-radius:7px;padding:0 9px;height:24px;cursor:pointer;font-size:12px;`; b.addEventListener('click', fn); return b; }
         const lab = t => { const x = document.createElement('span'); x.textContent = t; x.style.cssText = `color:${curT.muted};font-size:12px;`; return x; };
         const ctl = {};
@@ -6567,8 +6620,8 @@
             const t = S.trig[k];
             const iS = num(t.start, 0, 255, v => t.start = v), iE = num(t.end, 0, 255, v => t.end = v), iF = num(t.force, 0, 255, v => t.force = v), iF2 = num(t.force2, 0, 255, v => t.force2 = v);
             const lS = lab('시작'), lE = lab('끝'), lF = lab('강도'), lf2 = lab('끝강도');
-            // 점점 진하게일 때는 입력 의미가 달라지므로 라벨을 바꿔 보여준다(별도 안내 줄 없이 압축)
-            const showF2 = () => { const ramp = t.type === 'ramp'; iF2.style.display = lf2.style.display = ramp ? '' : 'none'; lS.textContent = ramp ? '시작구간' : '시작'; lE.textContent = ramp ? '끝구간' : '끝'; lF.textContent = ramp ? '시작강도' : '강도'; iS.title = iE.title = ramp ? '구간 0~9' : '0~255'; iF.title = iF2.title = ramp ? '세기 1~8' : '0~255'; }; showF2();
+            // 점점 진하게일 때는 입력 의미가 달라지므로 라벨을 바꿔 보여준다: 구간 [시작]~[끝] 강도 [시작]→[끝] (한 줄에 들어가도록 짧게)
+            const showF2 = () => { const ramp = t.type === 'ramp'; iF2.style.display = lf2.style.display = ramp ? '' : 'none'; lS.textContent = ramp ? '구간' : '시작'; lE.textContent = ramp ? '~' : '끝'; lF.textContent = ramp ? '강도' : '강도'; lf2.textContent = ramp ? '→' : '끝강도'; lS.title = lE.title = ramp ? '시작 구간 ~ 끝 구간 (0~9)' : ''; lF.title = lf2.title = ramp ? '시작 세기 → 끝 세기 (1~8)' : ''; iS.title = iE.title = ramp ? '구간 0~9' : '0~255'; iF.title = iF2.title = ramp ? '세기 1~8' : '0~255'; }; showF2();
             sel.value = t.type;
             sel.addEventListener('change', () => {
                 t.type = sel.value;
@@ -6611,7 +6664,22 @@
             const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = S.rumble.onBtn; cb.addEventListener('change', () => { S.rumble.onBtn = cb.checked; saveCfg(); });
             const lb = document.createElement('label'); lb.style.cssText = 'display:flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap;'; lb.append(cb, document.createTextNode('R3 진동'));
             const b3 = mkBtn('테스트', () => rumble(S.rumble.left, S.rumble.right, S.rumble.ms), '#7c3aed'); b3.dataset.dsNeed = '1';
-            box.append(row('진동', lab('좌'), num(S.rumble.left, 0, 255, v => { S.rumble.left = v; saveCfg(); }), lab('우'), num(S.rumble.right, 0, 255, v => { S.rumble.right = v; saveCfg(); }), lab('길이'), num(S.rumble.ms, 20, 3000, v => { S.rumble.ms = v; saveCfg(); }), lab('ms'), lb, b3), ta);
+            box.append(row('진동', lab('좌'), num(S.rumble.left, 0, 255, v => { S.rumble.left = v; saveCfg(); }), lab('우'), num(S.rumble.right, 0, 255, v => { S.rumble.right = v; saveCfg(); }), lab('길이'), num(S.rumble.ms, 20, 3000, v => { S.rumble.ms = v; saveCfg(); }), lab('ms'), lb, b3));
+            // LED 한 줄: 색을 고르면 바로 반영(드래그 중에도 ~0.08초 간격으로 따라감), 패턴/속도/플레이어 LED
+            const mkSel = (opts, val, onch) => { const e = document.createElement('select'); e.style.cssText = fieldCss(); opts.forEach(([v, t]) => { const o = document.createElement('option'); o.value = String(v); o.textContent = t; e.appendChild(o); }); e.value = String(val); e.addEventListener('change', () => onch(e.value)); return e; };
+            const col = document.createElement('input'); col.type = 'color'; col.value = S.led.color; col.title = 'LED 색'; col.style.cssText = 'width:34px;height:22px;padding:0;border:1px solid ' + T.line + ';border-radius:6px;background:transparent;cursor:pointer;';
+            const patSel = mkSel([['none', '설정 안 함'], ['solid', '고정'], ['blink', '깜빡임'], ['breathe', '숨쉬기'], ['alert', '경고(두 번씩)'], ['dark', '소등']], S.led.pattern, v => { setLed({ pattern: v }); syncSpd(); });
+            const spdSel = mkSel([[1, '느리게'], [2, '빠르게']], S.led.speed, v => setLed({ speed: +v }));
+            const syncSpd = () => { const on = ['blink', 'breathe', 'alert'].includes(S.led.pattern); spdSel.disabled = !on; spdSel.style.opacity = on ? '1' : '.4'; }; syncSpd();
+            const plySel = mkSel([[-1, '기본'], [0, '끄기'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']], S.led.player, v => setLed({ player: +v }));
+            let colTimer = null, colDirty = false;
+            col.addEventListener('input', () => {
+                S.led.color = col.value; if (S.led.pattern === 'none') { S.led.pattern = 'solid'; patSel.value = 'solid'; syncSpd(); }
+                if (colTimer) { colDirty = true; return; }
+                applyLed(); colTimer = setTimeout(() => { colTimer = null; if (colDirty) { colDirty = false; applyLed(); } }, 80);
+            });
+            col.addEventListener('change', () => { saveCfg(); applyLed(); });
+            box.append(row('LED', col, patSel, spdSel, lab('플레이어'), plySel), ta);
             refreshUI(true);
             return box;
         }
@@ -6624,6 +6692,7 @@
             raw(side, bytes) { const k = (String(side).toUpperCase() === 'L') ? 'L' : 'R'; S.trig[k] = { type: 'raw', bytes: Array.from(bytes || []), start: 0, end: 255, force: 0 }; return applyTriggers(); },
             rumble(l, r, ms) { return rumble(l == null ? 200 : l, r == null ? 120 : r, ms); },
             off() { if (ctl.L) { ctl.L.sel.value = 'off'; ctl.R.sel.value = 'off'; } return triggersOff(); },
+            led(o) { if (typeof o === 'string') o = { color: o, pattern: 'solid' }; setLed(o || {}); return Object.assign({}, S.led); },
             diag() { return describeDev(S.dev); },
             status() { return { connected: !!(S.dev && S.dev.opened), transport: S.mode, trig: JSON.parse(JSON.stringify(S.trig)), rumble: Object.assign({}, S.rumble) }; },
         };
