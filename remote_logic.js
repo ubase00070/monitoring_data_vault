@@ -2314,12 +2314,6 @@
         //  · 번호를 못 찾으면 번호 없이 복사한다.
         const GANGNAM_CONFIG = { site: '강남구 영동대로', unit: '#324' };
 
-        // ── 세종 스마트시티 2호기 / 3호기 버튼 (임무 연동 없이 항상 복사 가능) ──
-        //  파일명: 20261128_12_세종 스마트시티 2호기_#343_홍길동
-        const SEJONG_CONFIG = {
-            site: '세종 스마트시티',
-            units: [ { name: '2호기', label: '세종 2호기', no: '#343' }, { name: '3호기', label: '세종 3호기', no: '#344' } ]
-        };
         const GN_TASK_RE = /강남구청|강남구\s*영동대로/;
         const GN_TASK_URLS = [
             'https://raw.githubusercontent.com/ubase00070/monitoring_data_vault/main/gangnam_task.json',
@@ -2435,8 +2429,8 @@
                         <button id="btnGangnam" class="sub-btn nb-g nb-g-mint${gnState.blink ? ' nb-yw-blink' : ''}" ${gnState.canCopy ? '' : 'disabled'} data-yw-key="${missionKey(gnState)}" style="flex:1; min-width:0; border-top-left-radius:0; border-bottom-left-radius:0; margin-left:-2px;">${nbTileHtml(gnState.name, gnState.sub)}</button>
                     </div>
                     <div class="nb-row" style="display:flex; gap:0; min-width:0;">
-                        <button id="btnSejong2" class="sub-btn nb-g nb-g-peach" style="flex:1; min-width:0; border-top-right-radius:0; border-bottom-right-radius:0;">${nbTileHtml(SEJONG_CONFIG.units[0].label, SEJONG_CONFIG.units[0].no)}</button>
-                        <button id="btnSejong3" class="sub-btn nb-g nb-g-peach" style="flex:1; min-width:0; border-top-left-radius:0; border-bottom-left-radius:0; margin-left:-2px;">${nbTileHtml(SEJONG_CONFIG.units[1].label, SEJONG_CONFIG.units[1].no)}</button>
+                        <button id="btnEmpty1" class="sub-btn nb-g nb-g-mint" disabled style="flex:1; min-width:0; border-top-right-radius:0; border-bottom-right-radius:0;">${nbTileHtml(' - ', '')}</button>
+                        <button id="btnEmpty2" class="sub-btn nb-g nb-g-mint" disabled style="flex:1; min-width:0; border-top-left-radius:0; border-bottom-left-radius:0; margin-left:-2px;">${nbTileHtml(' - ', '')}</button>
                     </div>
                     <div style="height:1px; background:${T.border}; flex:none; margin:1px 0;"></div>
                     <div style="display:flex; gap:5px; min-width:0; flex:none; height:32px;">
@@ -2459,16 +2453,14 @@
             btnStyleTag.id = 'naming-btn-style';
             document.head.appendChild(btnStyleTag);
         }
-        // 생성기 버튼 그룹색: 다중/서브=보라, 과학관·강남구청=민트, 세종=살구, 잠금(:disabled)=회색 — 왼쪽 색 띠 + 이름(크게)/보조줄(작게)
+        // 생성기 버튼 그룹색: 다중/서브=보라, 과학관·강남구청=민트, 잠금/빈 버튼(:disabled)=회색 — 왼쪽 색 띠 + 이름(크게)/보조줄(작게)
         const NBG = T.isDark ? {
             lav:   { bg: 'rgba(180,140,255,0.17)', bd: '#6f4fb0', n: '#eadfff', s: '#bfa6f0', bar: '#a47cf0' },
             mint:  { bg: 'rgba(74,222,128,0.14)',  bd: '#2f8f58', n: '#cdf6dd', s: '#88dba8', bar: '#4ade80' },
-            peach: { bg: 'rgba(255,100,120,0.17)', bd: '#b24b5a', n: '#ffdbe0', s: '#f4a6b0', bar: '#f0586a' },
             lock:  { bg: '#2e2342',                bd: '#45356a', n: '#bcb0cc', s: '#9d90b0', bar: '#5a4a7c' },
         } : {
             lav:   { bg: '#ece0f7', bd: '#bea3df', n: '#3a1f66', s: '#5e4590', bar: '#8a64cf' },
             mint:  { bg: '#dcefdd', bd: '#8cc79a', n: '#12401f', s: '#2f6a40', bar: '#3a9a5a' },
-            peach: { bg: '#fbdbdf', bd: '#ee9aa5', n: '#74141f', s: '#923040', bar: '#c93a4b' },
             lock:  { bg: '#eee6df', bd: '#d6c9be', n: '#5a4f58', s: '#685c66', bar: '#b9aeb4' },
         };
         const nbTileCss = Object.keys(NBG).filter(k => k !== 'lock').map(k => `.sub-btn.nb-g-${k} { --g-bg:${NBG[k].bg}; --g-bd:${NBG[k].bd}; --g-n:${NBG[k].n}; --g-s:${NBG[k].s}; --g-bar:${NBG[k].bar}; }`).join(' ')
@@ -2599,19 +2591,6 @@
                 };
             }
 
-            // 세종 스마트시티 2호기 / 3호기 버튼 — 20261128_12_세종 스마트시티 2호기_#343_홍길동
-            //  (시각은 과학관·다중 모니터링과 같은 getCalculatedTime(10) 보정)
-            [['btnSejong2', SEJONG_CONFIG.units[0]], ['btnSejong3', SEJONG_CONFIG.units[1]]].forEach(([id, u]) => {
-                const sjBtn = card.querySelector('#' + id);
-                if (!sjBtn) return;
-                sjBtn.onclick = (e) => {
-                    const time = getCalculatedTime(10);
-                    const myName = localStorage.getItem('neubie_user_name') || '';
-                    const finalName = `${getFormattedDate(time)}_${getFormattedHour(time)}_${SEJONG_CONFIG.site} ${u.name}_${u.no}${myName ? '_' + myName : ''}`;
-                    navigator.clipboard.writeText(finalName);
-                    applyCopyEffect(e.target, '', '');
-                };
-            });
 
         }, 10);
 
