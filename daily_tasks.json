@@ -123,21 +123,21 @@
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "00:00",
-    "subUser": "박은선"
+    "subUser": "안대관"
   },
   {
     "user": "강철환",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "01:00",
-    "subUser": "임아연"
+    "subUser": "김소연"
   },
   {
     "user": "박계원",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "02:00",
-    "subUser": "이지윤"
+    "subUser": "임아연"
   },
   {
     "user": "최정기",
@@ -151,21 +151,21 @@
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "04:00",
-    "subUser": "최정기"
+    "subUser": ""
   },
   {
     "user": "안대관",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "05:00",
-    "subUser": "백진홍"
+    "subUser": ""
   },
   {
     "user": "이지윤",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "06:00",
-    "subUser": "안대관"
+    "subUser": ""
   },
   {
     "user": "김경환",
