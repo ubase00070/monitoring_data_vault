@@ -2853,25 +2853,6 @@
         titleWrap.appendChild(patchBtn);
         titleWrap.appendChild(themeBtn);
 
-        // ── DualSense 진동·어댑티브 트리거 설정 (다크/라이트 토글 오른쪽) — 모듈이 꺼져 있으면(비상 스위치/WebHID 미지원) 버튼 자체를 만들지 않음 ──
-        if (window.nbDsPanel) {
-            const dsBtn = document.createElement('button');
-            dsBtn.innerHTML = nbIcon('gamepad', 18, T.text);
-            dsBtn.title = 'DualSense 진동 · 어댑티브 트리거 설정';
-            dsBtn.setAttribute('aria-label', 'DualSense 설정');
-            dsBtn.style.cssText = `
-                background:${T.isDark ? 'rgba(255,255,255,0.16)' : '#ffffff'}; border:1.5px solid ${_tgBorder}; color:${T.text};
-                border-radius:9px; padding:0 7px; height:28px; box-sizing:border-box; cursor:pointer; flex-shrink:0; display:inline-flex; align-items:center;
-                margin-left:6px; vertical-align:middle; box-shadow:0 1px 3px rgba(0,0,0,0.25); transition:all 0.2s;
-            `;
-            dsBtn.onmouseenter = () => { dsBtn.style.borderColor = GREEN_HOVER; };
-            dsBtn.onmouseleave = () => { dsBtn.style.borderColor = _tgBorder; };
-            dsBtn.onclick = () => {
-                if (isSharedPopupOpen('ds-haptics')) { hideSharedPopup(); return; }
-                showSharedPopup('ds-haptics', window.nbDsPanel.build(T));
-            };
-            titleWrap.appendChild(dsBtn);
-        }
 
         const gamepadToggleUI = createToggleRow(nbIcon('gamepad', 19, '#0e7490'), FEATURE_SWITCH.hotkeys ? '패드 키변경/테스트' : '패드 키변경/테스트 (관리자 잠금)', !isDpadBindingOff(),
             (on) => {
@@ -2886,6 +2867,23 @@
             }
         );
         const gamepadBtn = gamepadToggleUI.row;
+        // 히든 진입: '패드 키변경/테스트' 줄의 게임패드 아이콘을 1초 안에 5번 클릭 → DualSense 설정창(일일 업무 카드 자리). 평소 UI에는 아무 표시도 없다.
+        {
+            const iconEl = gamepadBtn.querySelector('.nb-toggle-label > span');
+            if (iconEl && window.nbDsPanel) {
+                iconEl.dataset.nbDsSecret = '1';
+                let clicks = [];
+                iconEl.addEventListener('click', (e) => {
+                    const now = Date.now();
+                    clicks = clicks.filter(t => now - t < 1000); clicks.push(now);
+                    if (clicks.length >= 5) {
+                        clicks = [];
+                        e.stopPropagation();   // 5번째 클릭은 기존 '패드 메뉴 열기/닫기'로 넘기지 않는다
+                        if (isSharedPopupOpen('ds-haptics')) hideSharedPopup(); else showSharedPopup('ds-haptics', window.nbDsPanel.build(T));
+                    }
+                }, true);
+            }
+        }
         if (!FEATURE_SWITCH.hotkeys) {   // 비상 스위치 OFF → 다중 도우미 토글과 같은 회색 잠금 표시
             gamepadToggleUI.input.disabled = true;
             gamepadBtn.style.opacity = '0.45'; gamepadBtn.style.filter = 'grayscale(1)'; gamepadBtn.style.cursor = 'not-allowed';
@@ -6255,11 +6253,13 @@
         · 크롬 게임패드 API(getGamepads)에는 어댑티브 트리거/DualSense 진동 제어가 없어서,
           WebHID(navigator.hid)로 패드에 '출력 리포트'를 직접 보낸다. (DualSense 테스트 페이지와 같은 방식)
         · USB 유선: 리포트 0x02 (패드가 선언한 길이, 보통 47바이트). 블루투스: 리포트 0x31 (77바이트, 끝에 CRC32) — 시험적.
-        · 입력(L3)은 게임패드 API(buttons[10])와 USB 입력 리포트 두 군데서 읽는다. 중복은 쿨다운으로 거른다.
-        · Alt+Q 대시보드의 다크/라이트 토글 오른쪽 🎮(게임패드) 버튼 → 일일 업무 카드 크기의 설정창. 연결/적용은 사용자가 직접 눌러야 하며, 누르기 전에는 패드에 아무 것도 보내지 않는다.
+        · 입력(R3)은 게임패드 API(buttons[11])와 USB 입력 리포트 두 군데서 읽는다. 중복은 쿨다운으로 거른다.
+        · 설정창(히든): Alt+Q 대시보드의 '패드 키변경/테스트' 줄 게임패드 아이콘을 1초 안에 5번 클릭 → 일일 업무 카드 자리에 뜬다.
+        · '트리거 적용'을 누르면 설정이 이 브라우저 localStorage(neubie_ds_cfg)에 저장되고, 이후 페이지를 열거나 USB를 다시 꽂을 때 설정창 없이 자동 적용된다.
+          저장된 적이 없으면(= 한 번도 '적용'을 안 눌렀으면) 패드에 아무 신호도 보내지 않는다.
         · 비상 스위치: FEATURE_SWITCH.dsHaptics = false → 이 모듈은 설치되지 않는다(버튼·이벤트·타이머 모두 없음).
         · 콘솔 도구: nbDs.trigger('R'|'L', {type:'cont'|'section'|'ramp'|'zones'|'off', start, end, force, force2, zones:[10칸 0~8]}) / nbDs.raw('R', [11바이트])
-                     nbDs.rumble(왼쪽0~255, 오른쪽0~255, ms) / nbDs.off() / nbDs.status()
+                     nbDs.rumble(왼쪽0~255, 오른쪽0~255, ms) / nbDs.off() / nbDs.status() / nbDs.diag()
        ============================================================ */
     (function dsHaptics() {
         if (!FEATURE_SWITCH.dsHaptics) return;
@@ -6269,9 +6269,28 @@
         const S = {
             dev: null, mode: null, outLen: 0, probed: false, log: [], seq: 0, q: Promise.resolve(),
             trig: { L: { type: 'off', start: 0, end: 255, force: 160, force2: 8 }, R: { type: 'off', start: 0, end: 255, force: 160, force2: 8 } },
-            rumble: { left: 200, right: 120, ms: 200, onL3: true },
-            rumbleTimer: null, lastL3: 0, padL3: false, hidL3: false, poll: null, trigActive: false,
+            rumble: { left: 255, right: 255, ms: 200, onBtn: true },
+            saved: null,      // '적용'을 눌러 저장된 트리거 설정(자동 적용 대상). 편집만 하고 적용 안 한 값은 여기에 없다.
+            rumbleTimer: null, lastBtn: 0, padBtn: false, hidBtn: false, poll: null, trigActive: false, manualOff: false,
         };
+        const OFF_TRIG = Object.freeze({ L: { type: 'off' }, R: { type: 'off' } });
+        const LS_KEY = 'neubie_ds_cfg';
+        const dup = o => JSON.parse(JSON.stringify(o));
+        function loadCfg() {
+            try {
+                const c = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); if (!c || typeof c !== 'object') return;
+                if (c.trig) {
+                    ['L', 'R'].forEach(k => { const t = c.trig[k]; if (t && ['off', 'cont', 'section', 'ramp', 'zones', 'raw'].includes(t.type)) Object.assign(S.trig[k], dup(t)); });
+                    S.saved = dup(S.trig);
+                }
+                if (c.rumble) {
+                    ['left', 'right'].forEach(k => { if (Number.isFinite(+c.rumble[k])) S.rumble[k] = clamp(+c.rumble[k], 0, 255); });
+                    if (Number.isFinite(+c.rumble.ms)) S.rumble.ms = clamp(+c.rumble.ms, 20, 3000);
+                    if (typeof c.rumble.onBtn === 'boolean') S.rumble.onBtn = c.rumble.onBtn;
+                }
+            } catch (e) { /* 저장값이 깨졌으면 기본값 */ }
+        }
+        function saveCfg() { try { localStorage.setItem(LS_KEY, JSON.stringify({ v: 1, trig: S.saved || dup(OFF_TRIG), rumble: S.rumble })); } catch (e) {} }
 
         // ── CRC32 (블루투스 리포트용, zlib과 같은 다항식) ──
         const CRC_T = (() => { const t = new Uint32Array(256); for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[i] = c >>> 0; } return t; })();
@@ -6282,6 +6301,7 @@
         }
 
         const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v | 0));
+        loadCfg();
         // 트리거 효과 11바이트(모드 1 + 파라미터 10). type: off / cont(연속 저항) / section(구간 저항)
         function effectBytes(e) {
             const b = new Uint8Array(11);
@@ -6315,9 +6335,10 @@
                 c[3] = clamp(parts.rumble.left, 0, 255);    // 왼쪽(큰/저주파) 모터
             }
             if (parts.trig) {
+                const TG = parts.trig === true ? S.trig : parts.trig;   // true=화면 편집값, 객체=지정한 설정(저장값/전부 끄기)
                 c[0] |= 0x0C;      // RIGHT_TRIGGER_EFFECT | LEFT_TRIGGER_EFFECT
-                c.set(effectBytes(S.trig.R), 10);
-                c.set(effectBytes(S.trig.L), 21);
+                c.set(effectBytes(TG.R), 10);
+                c.set(effectBytes(TG.L), 21);
             }
             return c;
         }
@@ -6374,8 +6395,18 @@
                 '컬렉션:'].concat(cols, ['최근 전송 기록:'], S.log.map(x => '  ' + x), ['UA: ' + navigator.userAgent]).join('\n');
         }
 
-        function applyTriggers() { S.trigActive = ['L', 'R'].some(k => S.trig[k].type !== 'off'); return send({ trig: true }); }
-        function triggersOff() { S.trig.L.type = 'off'; S.trig.R.type = 'off'; S.trigActive = false; return send({ trig: true }); }
+        // '적용'/'끄기'는 패드에 보내는 동시에 이 브라우저에 저장한다 → 이후 자동 적용 대상
+        function applyTriggers() { S.saved = dup(S.trig); saveCfg(); S.trigActive = ['L', 'R'].some(k => S.trig[k].type !== 'off'); return send({ trig: true }); }
+        function triggersOff() { S.trig.L.type = 'off'; S.trig.R.type = 'off'; S.saved = dup(S.trig); saveCfg(); S.trigActive = false; return send({ trig: true }); }
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+        // 저장된 설정을 패드에 다시 보낸다(연결/재연결/탭 복귀 때). 저장된 적이 없거나 전부 '끄기'면 아무 것도 보내지 않는다.
+        async function applySaved() {
+            if (!S.saved || !['L', 'R'].some(k => S.saved[k] && S.saved[k].type !== 'off')) return false;
+            S.trigActive = true;
+            let ok = await send({ trig: S.saved });
+            if (!ok) { await sleep(500); S.probed = false; ok = await send({ trig: S.saved }); }   // 막 꽂은 직후엔 첫 전송이 실패할 수 있어 한 번 더
+            return ok;
+        }
         function rumble(left, right, ms) {
             clearTimeout(S.rumbleTimer);
             send({ rumble: { left, right } });
@@ -6400,36 +6431,53 @@
             setStatus('연결됨 · ' + (S.mode === 'usb' ? 'USB (리포트 ' + (S.outLen || 47) + '바이트)' : '블루투스(시험적)') + ' · ' + (dev.productName || 'DualSense'));
             refreshUI();
         }
-        async function closeDevice() {
+        // quiet=true: 신호 없이 연결만 놓는다(백그라운드 탭 전환용 — 패드에 이미 걸린 효과는 그대로 둔다)
+        // quiet=false: 트리거 저항/진동을 먼저 끄고 놓는다(저장된 설정은 건드리지 않음)
+        async function closeDevice(quiet, msg) {
             clearTimeout(S.rumbleTimer);
             stopPoll();
             const dev = S.dev;
             if (dev) {
                 try { dev.removeEventListener('inputreport', onInputReport); } catch (e) {}
-                try { if (dev.opened) { if (S.trigActive) { S.trig.L.type = 'off'; S.trig.R.type = 'off'; await send({ trig: true }); } await send({ rumble: { left: 0, right: 0 } }); await dev.close(); } } catch (e) {}
+                try { if (dev.opened) { if (!quiet) { if (S.trigActive) await send({ trig: OFF_TRIG }); await send({ rumble: { left: 0, right: 0 } }); } await dev.close(); } } catch (e) {}
             }
-            S.dev = null; S.mode = null; S.trigActive = false;
-            setStatus('연결 안 됨'); refreshUI();
+            S.dev = null; S.mode = null; if (!quiet) S.trigActive = false;
+            setStatus(msg || '연결 안 됨'); refreshUI();
         }
         async function pick() {
             try {
                 const ds = await navigator.hid.requestDevice({ filters: PIDS.map(p => ({ vendorId: VID, productId: p })) });
-                if (ds && ds[0]) await openDevice(ds[0]);
+                if (ds && ds[0]) { S.manualOff = false; await openDevice(ds[0]); await applySaved(); }
             } catch (e) { setStatus('연결 실패: ' + (e && e.message || e), true); }
         }
-
-        // ── L3 입력 → 진동 ──
-        function onL3() {
-            const now = Date.now();
-            if (now - S.lastL3 < 300) return;   // 두 입력원(게임패드 API / HID 리포트)이 같은 클릭을 두 번 알려도 한 번만
-            S.lastL3 = now;
-            if (S.rumble.onL3) rumble(S.rumble.left, S.rumble.right, S.rumble.ms);
+        // 이미 허용된 패드가 있으면 설정창 없이 자동 연결 + 저장된 설정 적용. 막 꽂은 직후엔 열기가 실패할 수 있어 몇 번 재시도.
+        let reconnTimer = null;
+        async function autoConnect(tries) {
+            clearTimeout(reconnTimer);
+            if (document.hidden || S.manualOff || (S.dev && S.dev.opened)) return;
+            try {
+                const ds = await navigator.hid.getDevices();
+                const d = ds.find(x => x.vendorId === VID && PIDS.includes(x.productId));
+                if (!d) return;
+                await openDevice(d); await applySaved();
+            } catch (e) {
+                if (tries > 1) reconnTimer = setTimeout(() => autoConnect(tries - 1), 600);
+                else setStatus('자동 연결 실패(다른 탭/프로그램이 패드를 쓰는 중일 수 있음): ' + (e && e.message || e), true);
+            }
         }
-        function onInputReport(e) {   // USB 입력 리포트 0x01: data[8] bit6 = L3
+
+        // ── R3 입력 → 진동 ──
+        function onBtn() {
+            const now = Date.now();
+            if (now - S.lastBtn < 300) return;   // 두 입력원(게임패드 API / HID 리포트)이 같은 클릭을 두 번 알려도 한 번만
+            S.lastBtn = now;
+            if (S.rumble.onBtn) rumble(S.rumble.left, S.rumble.right, S.rumble.ms);
+        }
+        function onInputReport(e) {   // USB 입력 리포트 0x01: data[8] bit7 = R3 (bit6 = L3)
             if (e.reportId !== 0x01 || S.mode !== 'usb' || e.data.byteLength < 9) return;
-            const down = (e.data.getUint8(8) & 0x40) !== 0;
-            if (down && !S.hidL3) onL3();
-            S.hidL3 = down;
+            const down = (e.data.getUint8(8) & 0x80) !== 0;
+            if (down && !S.hidBtn) onBtn();
+            S.hidBtn = down;
         }
         function startPoll() {
             if (S.poll) return;
@@ -6438,22 +6486,34 @@
                 const ps = (navigator.getGamepads && navigator.getGamepads()) || [];
                 for (const p of ps) {
                     if (p && /054c|dualsense|wireless controller/i.test(p.id)) {
-                        const down = !!(p.buttons[10] && p.buttons[10].pressed);   // L3
-                        if (down && !S.padL3) onL3();
-                        S.padL3 = down;
+                        const down = !!(p.buttons[11] && p.buttons[11].pressed);   // R3
+                        if (down && !S.padBtn) onBtn();
+                        S.padBtn = down;
                         return;
                     }
                 }
-                S.padL3 = false;
+                S.padBtn = false;
             }, 40);
         }
-        function stopPoll() { if (S.poll) { clearInterval(S.poll); S.poll = null; } S.padL3 = S.hidL3 = false; }
+        function stopPoll() { if (S.poll) { clearInterval(S.poll); S.poll = null; } S.padBtn = S.hidBtn = false; }
 
-        navigator.hid.addEventListener('disconnect', e => { if (e.device === S.dev) { stopPoll(); S.dev = null; S.mode = null; S.trigActive = false; setStatus('연결이 끊겼습니다'); refreshUI(); } });
-        navigator.hid.addEventListener('connect', async e => {   // 이미 허용된 패드가 다시 꽂히면 자동 연결(효과는 적용하지 않음)
-            if (!S.dev && e.device && e.device.vendorId === VID && PIDS.includes(e.device.productId)) { try { await openDevice(e.device); } catch (err) { setStatus('연결 실패: ' + err.message, true); } }
+        // USB를 뺐다 꽂기: 빠지면 정리, 다시 꽂히면(허용된 패드) 설정창 없이 자동 연결 + 저장된 설정 재적용
+        navigator.hid.addEventListener('disconnect', e => {
+            if (e.device === S.dev) {
+                stopPoll(); clearTimeout(S.rumbleTimer);
+                try { S.dev.removeEventListener('inputreport', onInputReport); } catch (err) {}
+                S.dev = null; S.mode = null; S.trigActive = false; setStatus('연결이 끊겼습니다 — 다시 꽂으면 자동 연결됩니다'); refreshUI();
+            }
         });
-        window.addEventListener('pagehide', () => { if (S.dev && S.dev.opened && S.trigActive) { S.trig.L.type = 'off'; S.trig.R.type = 'off'; send({ trig: true }); send({ rumble: { left: 0, right: 0 } }); } });   // 새로고침/닫기 때 저항이 남지 않게(최선)
+        navigator.hid.addEventListener('connect', e => {
+            if (e.device && e.device.vendorId === VID && PIDS.includes(e.device.productId)) { clearTimeout(reconnTimer); reconnTimer = setTimeout(() => autoConnect(6), 400); }
+        });
+        // 여러 NCC 탭 중 지금 보는 탭만 패드를 잡는다(안 보이는 탭은 놓음 — 효과는 패드에 그대로 남음). 탭으로 돌아오면 다시 연결 + 재적용.
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) { clearTimeout(reconnTimer); if (S.dev && S.dev.opened) closeDevice(true, '백그라운드 탭 — 패드 연결을 잠시 놓음'); }
+            else autoConnect(4);
+        });
+        window.addEventListener('pagehide', () => { if (S.dev && S.dev.opened && S.trigActive) { send({ trig: OFF_TRIG }); send({ rumble: { left: 0, right: 0 } }); } });   // 새로고침/닫기 때 저항이 남지 않게(최선) — 새 페이지가 열리면 저장된 설정을 다시 적용
 
         // ── UI ── (Alt+Q 대시보드 테마/일일 업무 카드 크기에 맞는 '공유 창'으로 뜬다. 대시보드 쪽 🎮 버튼이 nbDsPanel.build(T)를 호출)
         let panel = null, stEl = null, curT = null;
@@ -6497,32 +6557,27 @@
             x.onmouseenter = () => { x.style.color = T.isDark ? '#fff' : '#000'; }; x.onmouseleave = () => { x.style.color = '#aaa'; };
             x.onclick = () => window.hideSharedPopup && window.hideSharedPopup();
             const title = document.createElement('div'); title.innerHTML = nbIcon('gamepad', 17, T.accent) + '<span style="margin-left:6px;">DualSense 진동 · 어댑티브 트리거 (시험)</span>'; title.style.cssText = 'font-size:14px;font-weight:700;margin-bottom:2px;display:flex;align-items:center;';
-            title.title = 'USB 유선 연결 권장 · 연결/적용 버튼을 누르기 전에는 패드에 아무 것도 보내지 않으며, 엑박패드에는 영향이 없습니다.';
+            title.title = 'USB 유선 연결 권장 · 「적용·저장」한 설정은 이 브라우저에 저장되어 패드를 다시 꽂거나 새로고침해도 자동 적용됩니다. 엑박패드에는 영향이 없습니다.';
             stEl = document.createElement('div'); stEl.style.cssText = 'margin-bottom:4px;font-weight:600;font-size:12px;'; paintStatus();
-            const conn = mkBtn('DualSense 연결', () => { (S.dev && S.dev.opened) ? closeDevice() : pick(); }, '#0e7490'); conn.className = 'nb-ds-conn';
-            const b1 = mkBtn('트리거 적용', () => applyTriggers(), '#2563eb'); b1.dataset.dsNeed = '1';
-            const b2 = mkBtn('트리거 끄기', () => { ctl.L.sel.value = 'off'; ctl.R.sel.value = 'off'; S.trig.L.type = 'off'; S.trig.R.type = 'off'; triggersOff(); }, '#6b7280'); b2.dataset.dsNeed = '1';
+            const conn = mkBtn('DualSense 연결', () => { if (S.dev && S.dev.opened) { S.manualOff = true; closeDevice(false); } else pick(); }, '#0e7490'); conn.className = 'nb-ds-conn';
+            const b1 = mkBtn('트리거 적용·저장', () => applyTriggers(), '#2563eb'); b1.dataset.dsNeed = '1';
+            const b2 = mkBtn('트리거 끄기', () => { ctl.L.sel.value = 'off'; ctl.R.sel.value = 'off'; triggersOff(); }, '#6b7280'); b2.dataset.dsNeed = '1';
             const bar = document.createElement('div'); bar.style.cssText = 'display:flex;gap:6px;margin:2px 0 4px;flex-wrap:wrap;'; bar.append(conn, b1, b2);
             box.append(x, title, stEl, bar);
             const h = (t, sub) => { const d = document.createElement('div'); d.style.cssText = `margin-top:6px;font-weight:700;color:${T.accent};`; d.textContent = t; if (sub) { const sp = document.createElement('span'); sp.textContent = '  ' + sub; sp.style.cssText = `font-weight:400;font-size:10.5px;color:${T.muted};`; d.append(sp); } return d; };
             box.append(h('어댑티브 트리거', '연속/구간 0~255 · 점점 진하게: 시작·끝=구간 0~9, 강도 1~8'), buildTrigRow('L'), buildTrigRow('R'));
-            const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = S.rumble.onL3; cb.addEventListener('change', () => { S.rumble.onL3 = cb.checked; });
-            const lb = document.createElement('label'); lb.style.cssText = 'display:flex;align-items:center;gap:4px;cursor:pointer;'; lb.append(cb, document.createTextNode('L3 누르면 진동'));
+            const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = S.rumble.onBtn; cb.addEventListener('change', () => { S.rumble.onBtn = cb.checked; saveCfg(); });
+            const lb = document.createElement('label'); lb.style.cssText = 'display:flex;align-items:center;gap:4px;cursor:pointer;'; lb.append(cb, document.createTextNode('R3 누르면 진동'));
             const b3 = mkBtn('진동 테스트', () => rumble(S.rumble.left, S.rumble.right, S.rumble.ms), '#7c3aed'); b3.dataset.dsNeed = '1';
             const ta = document.createElement('textarea'); ta.readOnly = true; ta.style.cssText = fieldCss() + 'display:none;width:100%;height:140px;margin-top:6px;font:11px/1.35 monospace;box-sizing:border-box;';
             const dg = mkBtn('진단', () => { const t = describeDev(S.dev); console.log('[neubie-ds] 진단\n' + t); ta.value = t; ta.style.display = 'block'; ta.select(); try { navigator.clipboard.writeText(t); } catch (e) {} }, '#4b5563');
             box.append(h('진동 (0~255)'),
-                row('', lab('왼쪽'), num(S.rumble.left, 0, 255, v => S.rumble.left = v), lab('오른쪽'), num(S.rumble.right, 0, 255, v => S.rumble.right = v), lab('길이'), num(S.rumble.ms, 20, 3000, v => S.rumble.ms = v), lab('ms')),
+                row('', lab('왼쪽'), num(S.rumble.left, 0, 255, v => { S.rumble.left = v; saveCfg(); }), lab('오른쪽'), num(S.rumble.right, 0, 255, v => { S.rumble.right = v; saveCfg(); }), lab('길이'), num(S.rumble.ms, 20, 3000, v => { S.rumble.ms = v; saveCfg(); }), lab('ms')),
                 row('', lb, b3, dg), ta);
             refreshUI(true);
             return box;
         }
-        function init() {
-            navigator.hid.getDevices().then(ds => {   // 이미 허용된 패드가 있으면 자동 연결(효과 적용은 안 함)
-                const d = ds.find(x => x.vendorId === VID && PIDS.includes(x.productId));
-                if (d) openDevice(d).catch(e => setStatus('자동 연결 실패(다른 탭/프로그램이 패드를 쓰는 중일 수 있음): ' + (e && e.message || e), true));
-            }).catch(() => {});
-        }
+        function init() { autoConnect(6); }
         init();
         window.nbDsPanel = { build: buildBox };   // 대시보드(Alt+Q)의 🎮 버튼이 사용
 
