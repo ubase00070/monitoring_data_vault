@@ -13,7 +13,7 @@
     //  drivingStatusBar 개입카드(/remote/multiple/driving) 페이지 레이아웃 재정렬 전체 —
     //                   상태바 상단 이동, 헤더/임무바/여백 압축, '다음 개입 요청' 자동 OFF
     //  hotkeys          게임패드 커스텀 핫키 전체 — D-PAD 밝기·화질·자동정지·지도·프리셋, R3 횡단하기
-    //  dsHaptics        DualSense 햅틱 시험 모듈(WebHID) — 🎮 버튼, 어댑티브 트리거·L3 진동 (사용자가 연결을 눌러야만 동작)
+    //  dsHaptics        DualSense 햅틱 시험 모듈(WebHID) — Alt+Q 대시보드 🎮 버튼, 어댑티브 트리거·L3 진동 (사용자가 연결을 눌러야만 동작)
     // ══════════════════════════════════════════════════════════════════════════
     const FEATURE_SWITCH = Object.freeze({
         multiHelper: true,
@@ -2852,6 +2852,26 @@
         titleWrap.appendChild(title);
         titleWrap.appendChild(patchBtn);
         titleWrap.appendChild(themeBtn);
+
+        // ── DualSense 진동·어댑티브 트리거 설정 (다크/라이트 토글 오른쪽) — 모듈이 꺼져 있으면(비상 스위치/WebHID 미지원) 버튼 자체를 만들지 않음 ──
+        if (window.nbDsPanel) {
+            const dsBtn = document.createElement('button');
+            dsBtn.innerHTML = nbIcon('gamepad', 18, T.text);
+            dsBtn.title = 'DualSense 진동 · 어댑티브 트리거 설정';
+            dsBtn.setAttribute('aria-label', 'DualSense 설정');
+            dsBtn.style.cssText = `
+                background:${T.isDark ? 'rgba(255,255,255,0.16)' : '#ffffff'}; border:1.5px solid ${_tgBorder}; color:${T.text};
+                border-radius:9px; padding:0 7px; height:28px; box-sizing:border-box; cursor:pointer; flex-shrink:0; display:inline-flex; align-items:center;
+                margin-left:6px; vertical-align:middle; box-shadow:0 1px 3px rgba(0,0,0,0.25); transition:all 0.2s;
+            `;
+            dsBtn.onmouseenter = () => { dsBtn.style.borderColor = GREEN_HOVER; };
+            dsBtn.onmouseleave = () => { dsBtn.style.borderColor = _tgBorder; };
+            dsBtn.onclick = () => {
+                if (isSharedPopupOpen('ds-haptics')) { hideSharedPopup(); return; }
+                showSharedPopup('ds-haptics', window.nbDsPanel.build(T));
+            };
+            titleWrap.appendChild(dsBtn);
+        }
 
         const gamepadToggleUI = createToggleRow(nbIcon('gamepad', 19, '#0e7490'), FEATURE_SWITCH.hotkeys ? '패드 키변경/테스트' : '패드 키변경/테스트 (관리자 잠금)', !isDpadBindingOff(),
             (on) => {
@@ -6236,9 +6256,9 @@
           WebHID(navigator.hid)로 패드에 '출력 리포트'를 직접 보낸다. (DualSense 테스트 페이지와 같은 방식)
         · USB 유선: 리포트 0x02 (패드가 선언한 길이, 보통 47바이트). 블루투스: 리포트 0x31 (77바이트, 끝에 CRC32) — 시험적.
         · 입력(L3)은 게임패드 API(buttons[10])와 USB 입력 리포트 두 군데서 읽는다. 중복은 쿨다운으로 거른다.
-        · 화면 왼쪽 아래 작은 🎮 버튼 → 패널. 연결/적용은 사용자가 직접 눌러야 하며, 누르기 전에는 패드에 아무 것도 보내지 않는다.
+        · Alt+Q 대시보드의 다크/라이트 토글 오른쪽 🎮(게임패드) 버튼 → 일일 업무 카드 크기의 설정창. 연결/적용은 사용자가 직접 눌러야 하며, 누르기 전에는 패드에 아무 것도 보내지 않는다.
         · 비상 스위치: FEATURE_SWITCH.dsHaptics = false → 이 모듈은 설치되지 않는다(버튼·이벤트·타이머 모두 없음).
-        · 콘솔 도구: nbDs.trigger('R'|'L', {type:'cont'|'section'|'off', start, end, force}) / nbDs.raw('R', [11바이트])
+        · 콘솔 도구: nbDs.trigger('R'|'L', {type:'cont'|'section'|'ramp'|'zones'|'off', start, end, force, force2, zones:[10칸 0~8]}) / nbDs.raw('R', [11바이트])
                      nbDs.rumble(왼쪽0~255, 오른쪽0~255, ms) / nbDs.off() / nbDs.status()
        ============================================================ */
     (function dsHaptics() {
@@ -6247,8 +6267,8 @@
 
         const VID = 0x054C, PIDS = [0x0CE6, 0x0DF2];   // DualSense, DualSense Edge
         const S = {
-            dev: null, mode: null, outLen: 0, seq: 0, q: Promise.resolve(),
-            trig: { L: { type: 'off', start: 0, end: 255, force: 160 }, R: { type: 'off', start: 0, end: 255, force: 160 } },
+            dev: null, mode: null, outLen: 0, probed: false, log: [], seq: 0, q: Promise.resolve(),
+            trig: { L: { type: 'off', start: 0, end: 255, force: 160, force2: 8 }, R: { type: 'off', start: 0, end: 255, force: 160, force2: 8 } },
             rumble: { left: 200, right: 120, ms: 200, onL3: true },
             rumbleTimer: null, lastL3: 0, padL3: false, hidL3: false, poll: null, trigActive: false,
         };
@@ -6267,6 +6287,20 @@
             const b = new Uint8Array(11);
             if (e.type === 'cont') { b[0] = 0x01; b[1] = clamp(e.start, 0, 255); b[2] = clamp(e.force, 0, 255); }
             else if (e.type === 'section') { b[0] = 0x02; b[1] = clamp(e.start, 0, 255); b[2] = clamp(e.end, 0, 255); b[3] = clamp(e.force, 0, 255); }
+            else if (e.type === 'ramp' || e.type === 'zones') {
+                // 모드 0x21(구간별 세기): 트리거 행정을 10구간(0=손 뗀 상태 쪽 ~ 9=끝까지)으로 나눠 구간마다 세기 0~8을 따로 준다.
+                // ramp: 시작구간~끝구간 사이를 시작세기→끝세기로 직선 증가, 끝구간 이후는 끝세기 유지. zones: 10개 배열을 그대로 사용.
+                const z = new Array(10).fill(0);
+                if (e.type === 'zones') { for (let i = 0; i < 10; i++) z[i] = clamp((e.zones || [])[i] || 0, 0, 8); }
+                else {
+                    const a = clamp(e.start, 0, 9), c = clamp(e.end, 0, 9), s0 = clamp(e.force, 1, 8), s1 = clamp(e.force2 == null ? 8 : e.force2, 1, 8), hi = Math.max(a, c);
+                    for (let i = a; i < 10; i++) z[i] = i >= hi ? s1 : Math.round(s0 + (s1 - s0) * (i - a) / Math.max(1, hi - a));
+                }
+                let mask = 0, str = 0;
+                for (let i = 0; i < 10; i++) if (z[i] > 0) { mask |= (1 << i); str |= ((z[i] - 1) & 7) << (3 * i); }
+                b[0] = 0x21; b[1] = mask & 0xFF; b[2] = (mask >> 8) & 0xFF;
+                b[3] = str & 0xFF; b[4] = (str >>> 8) & 0xFF; b[5] = (str >>> 16) & 0xFF; b[6] = (str >>> 24) & 0xFF;
+            }
             else if (e.type === 'raw') { for (let i = 0; i < 11; i++) b[i] = clamp(e.bytes[i] || 0, 0, 255); }
             return b;
         }
@@ -6309,9 +6343,35 @@
         function send(parts) {
             const dev = S.dev;
             if (!dev || !dev.opened || !S.mode) return Promise.resolve(false);
-            const f = frame(parts);
-            S.q = S.q.then(() => dev.sendReport(f.id, f.data)).then(() => true).catch(e => { setStatus('전송 실패: ' + (e && e.message || e), true); return false; });
+            S.q = S.q.then(() => txOnce(dev, frame(parts)));
             return S.q;
+        }
+        // 전송 기록(진단용) + USB 쓰기 실패 시 리포트 길이를 바꿔가며 자동 재시도(성공한 길이는 기억)
+        const errTxt = e => ((e && e.name) ? e.name + ': ' : '') + ((e && e.message) || e);
+        function logTx(t) { S.log.push(new Date().toLocaleTimeString('ko-KR', { hour12: false }) + ' ' + t); if (S.log.length > 14) S.log.shift(); }
+        async function txOnce(dev, f) {
+            try { await dev.sendReport(f.id, f.data); logTx('OK  id=0x' + f.id.toString(16) + ' len=' + f.data.length); return true; }
+            catch (e) {
+                logTx('FAIL id=0x' + f.id.toString(16) + ' len=' + f.data.length + ' ' + errTxt(e));
+                if (S.mode !== 'usb' || S.probed) { setStatus('전송 실패: ' + errTxt(e), true); return false; }
+                S.probed = true;   // 연결당 한 번만 탐색
+                const tried = [f.data.length];
+                for (const L of [47, 63, 62, 48, 64, 32]) {
+                    if (tried.includes(L)) continue; tried.push(L);
+                    const d = new Uint8Array(L); d.set(f.data.subarray(0, Math.min(L, f.data.length)));
+                    try { await dev.sendReport(0x02, d); S.outLen = L; logTx('OK  (길이 보정) id=0x2 len=' + L); setStatus('연결됨 · USB · 리포트 길이를 ' + L + '바이트로 자동 보정함'); return true; }
+                    catch (e2) { logTx('FAIL (재시도) len=' + L + ' ' + errTxt(e2)); }
+                }
+                setStatus('전송 실패(길이 ' + tried.join('/') + ' 모두): ' + errTxt(e) + ' — 「진단」 내용을 알려주세요', true);
+                return false;
+            }
+        }
+        function describeDev(dev) {
+            const sum = rs => (rs || []).map(r => '0x' + r.reportId.toString(16) + '=' + ((r.items || []).reduce((a, it) => a + (it.reportSize || 0) * (it.reportCount || 0), 0) >> 3) + 'B').join(' ');
+            const cols = (dev && dev.collections || []).map((c, i) => `  #${i} usagePage=0x${(c.usagePage || 0).toString(16)} usage=0x${(c.usage || 0).toString(16)} 입력[${sum(c.inputReports)}] 출력[${sum(c.outputReports)}] 피처[${sum(c.featureReports)}]`);
+            return ['제품: ' + (dev ? (dev.productName + ' vid=0x' + dev.vendorId.toString(16) + ' pid=0x' + dev.productId.toString(16) + ' opened=' + dev.opened) : '연결 없음'),
+                '모드: ' + S.mode + ' / 사용 길이: ' + (S.outLen || '(미확인→47)') + ' / 자동보정 시도: ' + S.probed,
+                '컬렉션:'].concat(cols, ['최근 전송 기록:'], S.log.map(x => '  ' + x), ['UA: ' + navigator.userAgent]).join('\n');
         }
 
         function applyTriggers() { S.trigActive = ['L', 'R'].some(k => S.trig[k].type !== 'off'); return send({ trig: true }); }
@@ -6332,7 +6392,7 @@
                 if (r.reportId === 0x02) { let bits = 0; (r.items || []).forEach(it => { bits += (it.reportSize || 0) * (it.reportCount || 0); }); if (bits >= 8) S.outLen = bits >> 3; }
             }));
             S.mode = ids.includes(0x31) ? 'bt' : (ids.includes(0x02) ? 'usb' : null);
-            S.dev = dev;
+            S.dev = dev; S.probed = false;
             if (!S.mode) { setStatus('연결됨, 하지만 출력 리포트(0x02/0x31)를 찾지 못했습니다', true); return; }
             if (S.mode === 'bt') { try { await dev.receiveFeatureReport(0x05); } catch (e) { /* 이미 확장 모드일 수 있음 */ } }
             dev.addEventListener('inputreport', onInputReport);
@@ -6395,73 +6455,83 @@
         });
         window.addEventListener('pagehide', () => { if (S.dev && S.dev.opened && S.trigActive) { S.trig.L.type = 'off'; S.trig.R.type = 'off'; send({ trig: true }); send({ rumble: { left: 0, right: 0 } }); } });   // 새로고침/닫기 때 저항이 남지 않게(최선)
 
-        // ── UI ──
-        let panel = null, btn = null, stEl = null;
-        function setStatus(t, bad) { if (stEl) { stEl.textContent = t; stEl.style.color = bad ? '#fca5a5' : '#a7f3d0'; } if (bad) console.warn('[neubie-ds] ' + t); }
-        const css = 'font:12px/1.4 Pretendard,system-ui,sans-serif;color:#e5e7eb;';
-        function row(label, ...els) { const d = document.createElement('div'); d.style.cssText = 'display:flex;align-items:center;gap:6px;margin:4px 0;flex-wrap:wrap;'; const l = document.createElement('span'); l.textContent = label; l.style.cssText = 'min-width:44px;color:#9ca3af;'; d.append(l, ...els); return d; }
-        function num(init, min, max, onch) { const i = document.createElement('input'); i.type = 'number'; i.min = min; i.max = max; i.value = init; i.style.cssText = 'width:58px;background:#111827;color:#fff;border:1px solid #374151;border-radius:4px;padding:2px 4px;'; i.addEventListener('change', () => onch(clamp(+i.value || 0, min, max))); return i; }
-        function mkBtn(text, fn, color) { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.style.cssText = `background:${color || '#374151'};color:#fff;border:0;border-radius:6px;padding:4px 9px;cursor:pointer;font-size:12px;`; b.addEventListener('click', fn); return b; }
+        // ── UI ── (Alt+Q 대시보드 테마/일일 업무 카드 크기에 맞는 '공유 창'으로 뜬다. 대시보드 쪽 🎮 버튼이 nbDsPanel.build(T)를 호출)
+        let panel = null, stEl = null, curT = null;
+        S.statusText = '연결 안 됨'; S.statusBad = false;
+        function paintStatus() { if (stEl) { stEl.textContent = S.statusText; stEl.style.color = S.statusBad ? '#ef4444' : (curT && curT.isDark ? '#a7f3d0' : '#047857'); } }
+        function setStatus(t, bad) { S.statusText = t; S.statusBad = !!bad; paintStatus(); if (bad) console.warn('[neubie-ds] ' + t); }
+        function row(label, ...els) { const d = document.createElement('div'); d.style.cssText = 'display:flex;align-items:center;gap:6px;margin:4px 0;flex-wrap:wrap;'; if (label) { const l = document.createElement('span'); l.textContent = label; l.style.cssText = 'min-width:28px;font-weight:700;'; d.append(l); } d.append(...els); return d; }
+        function fieldCss() { return `background:${curT.field};color:${curT.text};border:1px solid ${curT.line};border-radius:6px;padding:2px 4px;font-size:12px;`; }
+        function num(init, min, max, onch) { const i = document.createElement('input'); i.type = 'number'; i.min = min; i.max = max; i.value = init; i.style.cssText = fieldCss() + 'width:54px;'; i.addEventListener('change', () => onch(clamp(+i.value || 0, min, max))); return i; }
+        function mkBtn(text, fn, color) { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.style.cssText = `background:${color || '#6b7280'};color:#fff;border:0;border-radius:7px;padding:5px 10px;cursor:pointer;font-size:12px;`; b.addEventListener('click', fn); return b; }
+        const lab = t => { const x = document.createElement('span'); x.textContent = t; x.style.cssText = `color:${curT.muted};font-size:12px;`; return x; };
         const ctl = {};
         function buildTrigRow(k) {
-            const sel = document.createElement('select'); sel.style.cssText = 'background:#111827;color:#fff;border:1px solid #374151;border-radius:4px;padding:2px;';
-            [['off', '끄기'], ['cont', '연속 저항'], ['section', '구간 저항']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); });
-            sel.value = S.trig[k].type; sel.addEventListener('change', () => { S.trig[k].type = sel.value; });
+            const sel = document.createElement('select'); sel.style.cssText = fieldCss();
+            [['off', '끄기'], ['cont', '연속 저항'], ['section', '구간 저항(일정)'], ['ramp', '점점 진하게']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); });
+            const t = S.trig[k];
+            const iS = num(t.start, 0, 255, v => t.start = v), iE = num(t.end, 0, 255, v => t.end = v), iF = num(t.force, 0, 255, v => t.force = v), iF2 = num(t.force2, 0, 255, v => t.force2 = v);
+            const lf2 = lab('끝강도'); const showF2 = () => { iF2.style.display = lf2.style.display = t.type === 'ramp' ? '' : 'none'; }; showF2();
+            sel.value = t.type;
+            sel.addEventListener('change', () => {
+                t.type = sel.value;
+                if (t.type === 'ramp') { t.start = 0; t.end = 9; t.force = 1; t.force2 = 8; } else if (t.type === 'cont' || t.type === 'section') { t.start = 0; t.end = 255; t.force = 160; }
+                iS.value = t.start; iE.value = t.end; iF.value = t.force; iF2.value = t.force2; showF2();
+            });
             ctl[k] = { sel };
-            return row(k === 'L' ? 'L2' : 'R2', sel, document.createTextNode('시작'), num(S.trig[k].start, 0, 255, v => S.trig[k].start = v), document.createTextNode('끝'), num(S.trig[k].end, 0, 255, v => S.trig[k].end = v), document.createTextNode('강도'), num(S.trig[k].force, 0, 255, v => S.trig[k].force = v));
+            return row(k === 'L' ? 'L2' : 'R2', sel, lab('시작'), iS, lab('끝'), iE, lab('강도'), iF, lf2, iF2);
         }
-        function refreshUI() {
-            if (!panel) return;
+        function refreshUI(force) {
+            if (!panel || (!force && !panel.isConnected)) return;
             const on = !!(S.dev && S.dev.opened && S.mode);
             panel.querySelectorAll('[data-ds-need]').forEach(b => { b.disabled = !on; b.style.opacity = on ? '1' : '.4'; });
-            if (btn) btn.style.outline = on ? '2px solid #34d399' : 'none';
-            const c = panel.querySelector('#nb-ds-conn'); if (c) c.textContent = on ? '연결 해제' : 'DualSense 연결';
+            const c = panel.querySelector('.nb-ds-conn'); if (c) c.textContent = on ? '연결 해제' : 'DualSense 연결';
         }
-        function build() {
-            btn = document.createElement('button');
-            btn.id = 'nb-ds-btn'; btn.type = 'button'; btn.textContent = '🎮'; btn.title = 'DualSense 햅틱 시험';
-            btn.style.cssText = 'position:fixed;left:12px;bottom:60px;z-index:2147483600;width:34px;height:34px;border-radius:50%;border:1px solid #475569;background:#1f2937;color:#fff;font-size:16px;cursor:pointer;opacity:.85;';
-            panel = document.createElement('div');
-            panel.id = 'nb-ds-panel';
-            panel.style.cssText = css + 'position:fixed;left:12px;bottom:102px;z-index:2147483601;width:340px;background:#111827;border:1px solid #475569;border-radius:10px;padding:10px 12px;box-shadow:0 8px 30px rgba(0,0,0,.6);display:none;';
-            const title = document.createElement('div'); title.textContent = 'DualSense 햅틱 시험'; title.style.cssText = 'font-weight:700;margin-bottom:4px;';
-            stEl = document.createElement('div'); stEl.style.cssText = 'margin-bottom:6px;color:#a7f3d0;'; stEl.textContent = '연결 안 됨';
-            const conn = mkBtn('DualSense 연결', () => { (S.dev && S.dev.opened) ? closeDevice() : pick(); }, '#0e7490'); conn.id = 'nb-ds-conn';
-            panel.append(title, stEl, conn);
-            const t1 = document.createElement('div'); t1.textContent = '어댑티브 트리거 (0~255)'; t1.style.cssText = 'margin-top:8px;color:#93c5fd;';
-            panel.append(t1, buildTrigRow('L'), buildTrigRow('R'));
+        function buildBox(T) {
+            curT = T; Object.keys(ctl).forEach(k => delete ctl[k]);
+            const box = panel = document.createElement('div');
+            box.className = 'nb-ds-box';
+            box.style.cssText = `background:transparent;color:${T.text};pointer-events:auto;width:100%;box-sizing:border-box;font-size:12px;line-height:1.45;`;
+            const x = document.createElement('button'); x.textContent = '✕';
+            x.style.cssText = 'position:absolute;top:6px;right:8px;background:transparent;border:none;color:#aaa;font-size:20px;cursor:pointer;padding:4px 8px;border-radius:6px;';
+            x.onmouseenter = () => { x.style.color = T.isDark ? '#fff' : '#000'; }; x.onmouseleave = () => { x.style.color = '#aaa'; };
+            x.onclick = () => window.hideSharedPopup && window.hideSharedPopup();
+            const title = document.createElement('div'); title.innerHTML = nbIcon('gamepad', 17, T.accent) + '<span style="margin-left:6px;">DualSense 진동 · 어댑티브 트리거 (시험)</span>'; title.style.cssText = 'font-size:14px;font-weight:700;margin-bottom:2px;display:flex;align-items:center;';
+            title.title = 'USB 유선 연결 권장 · 연결/적용 버튼을 누르기 전에는 패드에 아무 것도 보내지 않으며, 엑박패드에는 영향이 없습니다.';
+            stEl = document.createElement('div'); stEl.style.cssText = 'margin-bottom:4px;font-weight:600;font-size:12px;'; paintStatus();
+            const conn = mkBtn('DualSense 연결', () => { (S.dev && S.dev.opened) ? closeDevice() : pick(); }, '#0e7490'); conn.className = 'nb-ds-conn';
             const b1 = mkBtn('트리거 적용', () => applyTriggers(), '#2563eb'); b1.dataset.dsNeed = '1';
-            const b2 = mkBtn('트리거 끄기', () => { ctl.L.sel.value = 'off'; ctl.R.sel.value = 'off'; triggersOff(); }, '#6b7280'); b2.dataset.dsNeed = '1';
-            const bar = document.createElement('div'); bar.style.cssText = 'display:flex;gap:6px;margin:6px 0;'; bar.append(b1, b2); panel.append(bar);
-            const t2 = document.createElement('div'); t2.textContent = '진동 (0~255)'; t2.style.cssText = 'margin-top:8px;color:#93c5fd;';
+            const b2 = mkBtn('트리거 끄기', () => { ctl.L.sel.value = 'off'; ctl.R.sel.value = 'off'; S.trig.L.type = 'off'; S.trig.R.type = 'off'; triggersOff(); }, '#6b7280'); b2.dataset.dsNeed = '1';
+            const bar = document.createElement('div'); bar.style.cssText = 'display:flex;gap:6px;margin:2px 0 4px;flex-wrap:wrap;'; bar.append(conn, b1, b2);
+            box.append(x, title, stEl, bar);
+            const h = (t, sub) => { const d = document.createElement('div'); d.style.cssText = `margin-top:6px;font-weight:700;color:${T.accent};`; d.textContent = t; if (sub) { const sp = document.createElement('span'); sp.textContent = '  ' + sub; sp.style.cssText = `font-weight:400;font-size:10.5px;color:${T.muted};`; d.append(sp); } return d; };
+            box.append(h('어댑티브 트리거', '연속/구간 0~255 · 점점 진하게: 시작·끝=구간 0~9, 강도 1~8'), buildTrigRow('L'), buildTrigRow('R'));
             const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = S.rumble.onL3; cb.addEventListener('change', () => { S.rumble.onL3 = cb.checked; });
             const lb = document.createElement('label'); lb.style.cssText = 'display:flex;align-items:center;gap:4px;cursor:pointer;'; lb.append(cb, document.createTextNode('L3 누르면 진동'));
             const b3 = mkBtn('진동 테스트', () => rumble(S.rumble.left, S.rumble.right, S.rumble.ms), '#7c3aed'); b3.dataset.dsNeed = '1';
-            panel.append(t2,
-                row('세기', document.createTextNode('왼쪽'), num(S.rumble.left, 0, 255, v => S.rumble.left = v), document.createTextNode('오른쪽'), num(S.rumble.right, 0, 255, v => S.rumble.right = v)),
-                row('길이', num(S.rumble.ms, 20, 3000, v => S.rumble.ms = v), document.createTextNode('ms')),
-                row('', lb, b3));
-            const note = document.createElement('div'); note.style.cssText = 'margin-top:8px;color:#6b7280;font-size:11px;'; note.textContent = '연결·적용 버튼을 누르기 전에는 패드에 아무 것도 보내지 않습니다. 저항이 불편하면 "트리거 끄기".';
-            panel.append(note);
-            btn.addEventListener('click', () => { panel.style.display = panel.style.display === 'none' ? 'block' : 'none'; });
-            document.body.append(btn, panel);
-            refreshUI();
+            const ta = document.createElement('textarea'); ta.readOnly = true; ta.style.cssText = fieldCss() + 'display:none;width:100%;height:140px;margin-top:6px;font:11px/1.35 monospace;box-sizing:border-box;';
+            const dg = mkBtn('진단', () => { const t = describeDev(S.dev); console.log('[neubie-ds] 진단\n' + t); ta.value = t; ta.style.display = 'block'; ta.select(); try { navigator.clipboard.writeText(t); } catch (e) {} }, '#4b5563');
+            box.append(h('진동 (0~255)'),
+                row('', lab('왼쪽'), num(S.rumble.left, 0, 255, v => S.rumble.left = v), lab('오른쪽'), num(S.rumble.right, 0, 255, v => S.rumble.right = v), lab('길이'), num(S.rumble.ms, 20, 3000, v => S.rumble.ms = v), lab('ms')),
+                row('', lb, b3, dg), ta);
+            refreshUI(true);
+            return box;
         }
         function init() {
-            if (document.getElementById('nb-ds-btn')) return;
-            build();
             navigator.hid.getDevices().then(ds => {   // 이미 허용된 패드가 있으면 자동 연결(효과 적용은 안 함)
                 const d = ds.find(x => x.vendorId === VID && PIDS.includes(x.productId));
                 if (d) openDevice(d).catch(e => setStatus('자동 연결 실패(다른 탭/프로그램이 패드를 쓰는 중일 수 있음): ' + (e && e.message || e), true));
             }).catch(() => {});
         }
-        if (document.body) init(); else document.addEventListener('DOMContentLoaded', init, { once: true });
+        init();
+        window.nbDsPanel = { build: buildBox };   // 대시보드(Alt+Q)의 🎮 버튼이 사용
 
         window.nbDs = {
             trigger(side, e) { const k = (String(side).toUpperCase() === 'L') ? 'L' : 'R'; Object.assign(S.trig[k], { type: 'cont' }, e || {}); if (ctl[k]) ctl[k].sel.value = S.trig[k].type; return applyTriggers(); },
             raw(side, bytes) { const k = (String(side).toUpperCase() === 'L') ? 'L' : 'R'; S.trig[k] = { type: 'raw', bytes: Array.from(bytes || []), start: 0, end: 255, force: 0 }; return applyTriggers(); },
             rumble(l, r, ms) { return rumble(l == null ? 200 : l, r == null ? 120 : r, ms); },
             off() { if (ctl.L) { ctl.L.sel.value = 'off'; ctl.R.sel.value = 'off'; } return triggersOff(); },
+            diag() { return describeDev(S.dev); },
             status() { return { connected: !!(S.dev && S.dev.opened), transport: S.mode, trig: JSON.parse(JSON.stringify(S.trig)), rumble: Object.assign({}, S.rumble) }; },
         };
     })();
