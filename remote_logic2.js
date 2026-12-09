@@ -6234,7 +6234,7 @@
        ------------------------------------------------------------
         · 크롬 게임패드 API(getGamepads)에는 어댑티브 트리거/DualSense 진동 제어가 없어서,
           WebHID(navigator.hid)로 패드에 '출력 리포트'를 직접 보낸다. (DualSense 테스트 페이지와 같은 방식)
-        · USB 유선: 리포트 0x02 (62바이트). 블루투스: 리포트 0x31 (77바이트, 끝에 CRC32) — 시험적.
+        · USB 유선: 리포트 0x02 (패드가 선언한 길이, 보통 47바이트). 블루투스: 리포트 0x31 (77바이트, 끝에 CRC32) — 시험적.
         · 입력(L3)은 게임패드 API(buttons[10])와 USB 입력 리포트 두 군데서 읽는다. 중복은 쿨다운으로 거른다.
         · 화면 왼쪽 아래 작은 🎮 버튼 → 패널. 연결/적용은 사용자가 직접 눌러야 하며, 누르기 전에는 패드에 아무 것도 보내지 않는다.
         · 비상 스위치: FEATURE_SWITCH.dsHaptics = false → 이 모듈은 설치되지 않는다(버튼·이벤트·타이머 모두 없음).
@@ -6247,7 +6247,7 @@
 
         const VID = 0x054C, PIDS = [0x0CE6, 0x0DF2];   // DualSense, DualSense Edge
         const S = {
-            dev: null, mode: null, seq: 0, q: Promise.resolve(),
+            dev: null, mode: null, outLen: 0, seq: 0, q: Promise.resolve(),
             trig: { L: { type: 'off', start: 0, end: 255, force: 160 }, R: { type: 'off', start: 0, end: 255, force: 160 } },
             rumble: { left: 200, right: 120, ms: 200, onL3: true },
             rumbleTimer: null, lastL3: 0, padL3: false, hidL3: false, poll: null, trigActive: false,
@@ -6299,7 +6299,8 @@
                 d[73] = crc & 0xFF; d[74] = (crc >>> 8) & 0xFF; d[75] = (crc >>> 16) & 0xFF; d[76] = (crc >>> 24) & 0xFF;
                 return { id: 0x31, data: d };
             }
-            const d = new Uint8Array(62); d.set(common, 0);
+            // USB: 길이는 패드가 선언한 값에 정확히 맞춘다(윈도우 크롬은 다르면 'Failed to write the report'). 선언을 못 읽으면 47.
+            const d = new Uint8Array(S.outLen || 47); d.set(common.subarray(0, d.length), 0);
             return { id: 0x02, data: d };
         }
         window.__nbDsFrame = frame;   // 단위 시험용(읽기만)
@@ -6325,14 +6326,18 @@
         async function openDevice(dev) {
             if (S.dev && S.dev !== dev) await closeDevice();
             if (!dev.opened) await dev.open();
-            const ids = []; (dev.collections || []).forEach(c => (c.outputReports || []).forEach(r => ids.push(r.reportId)));
+            const ids = []; S.outLen = 0;
+            (dev.collections || []).forEach(c => (c.outputReports || []).forEach(r => {
+                ids.push(r.reportId);
+                if (r.reportId === 0x02) { let bits = 0; (r.items || []).forEach(it => { bits += (it.reportSize || 0) * (it.reportCount || 0); }); if (bits >= 8) S.outLen = bits >> 3; }
+            }));
             S.mode = ids.includes(0x31) ? 'bt' : (ids.includes(0x02) ? 'usb' : null);
             S.dev = dev;
             if (!S.mode) { setStatus('연결됨, 하지만 출력 리포트(0x02/0x31)를 찾지 못했습니다', true); return; }
             if (S.mode === 'bt') { try { await dev.receiveFeatureReport(0x05); } catch (e) { /* 이미 확장 모드일 수 있음 */ } }
             dev.addEventListener('inputreport', onInputReport);
             startPoll();
-            setStatus('연결됨 · ' + (S.mode === 'usb' ? 'USB' : '블루투스(시험적)') + ' · ' + (dev.productName || 'DualSense'));
+            setStatus('연결됨 · ' + (S.mode === 'usb' ? 'USB (리포트 ' + (S.outLen || 47) + '바이트)' : '블루투스(시험적)') + ' · ' + (dev.productName || 'DualSense'));
             refreshUI();
         }
         async function closeDevice() {
