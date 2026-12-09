@@ -4,49 +4,49 @@
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "07:00",
-    "subUser": "안대관"
+    "subUser": "박효빈"
   },
   {
     "user": "오정훈",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "08:00",
-    "subUser": "조천호"
+    "subUser": "김가은"
   },
   {
     "user": "박효선",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "09:00",
-    "subUser": "김경환"
+    "subUser": "김도형"
   },
   {
     "user": "최윤혁",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "10:00",
-    "subUser": "이현경"
+    "subUser": "백진홍"
   },
   {
     "user": "석승찬",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "11:00",
-    "subUser": "박효선"
+    "subUser": "안대관"
   },
   {
     "user": "신은정",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "12:00",
-    "subUser": "이민수"
+    "subUser": "조천호"
   },
   {
     "user": "이현경",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "13:00",
-    "subUser": "오정훈"
+    "subUser": "김경환"
   },
   {
     "user": "김경환",
@@ -224,53 +224,35 @@
   {
     "user": "한승완",
     "type": "task",
-    "content": "[11:00~12:00] 부산국립과학관 170,171호기 임무 [화,수,목,금,토,일]",
-    "rawTime": "11:00"
-  },
-  {
-    "user": "안혜림",
-    "type": "task",
     "content": "[11:55~12:00] 파주LGD / 수원 힐스 푸르지오(뉴비오더) 임무받기 OFF",
     "rawTime": "11:55"
   },
   {
-    "user": "김동진",
-    "type": "task",
-    "content": "[12:00~13:00] 부산국립과학관 170,171호기 임무 [화,수,목,금,토,일]",
-    "rawTime": "12:00"
-  },
-  {
-    "user": "송태영",
+    "user": "안혜림",
     "type": "task",
     "content": "[13:00~14:00] 강남구 영동대로 ( 강남구청 1호기 ) - 1:1 관제 주행 [매일]",
     "rawTime": "13:00"
   },
   {
-    "user": "김미소",
+    "user": "김동진",
     "type": "task",
     "content": "[13:00~14:00] 부산국립과학관 170,171호기 임무 [화,수,목,금,토,일]",
     "rawTime": "13:00"
   },
   {
-    "user": "오정훈",
-    "type": "task",
-    "content": "[13:00] 무선충전 기체 주차 상태 (충전중⚡) 확인 및 무선충전기체 자비에 재시작",
-    "rawTime": "13:00"
-  },
-  {
-    "user": "석승찬",
+    "user": "송태영",
     "type": "task",
     "content": "[13:00~13:05] 수원 힐스 푸르지오(뉴비오더) / 파주 LGD 임무 ON",
     "rawTime": "13:00"
   },
   {
-    "user": "이민수",
+    "user": "김미소",
     "type": "task",
     "content": "[14:00~15:00] 강남구 영동대로 ( 강남구청 1호기 ) - 1:1 관제 주행 [매일]",
     "rawTime": "14:00"
   },
   {
-    "user": "최윤혁",
+    "user": "오정훈",
     "type": "task",
     "content": "[14:00~15:00] 부산국립과학관 170,171호기 임무  [화,수,목,금,토,일]",
     "rawTime": "14:00"
