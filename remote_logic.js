@@ -1376,7 +1376,6 @@
 
         renderTaskList(myTasks);
         if (typeof window.syncTiddiButtonState === 'function') window.syncTiddiButtonState();
-        if (typeof window.syncYangwonButtonState === 'function') window.syncYangwonButtonState();
         if (typeof window.syncGangnamButtonState === 'function') window.syncGangnamButtonState();
     }
 
@@ -2273,47 +2272,7 @@
         const setTile = (btn, name, sub) => { btn.innerHTML = nbTileHtml(name, sub); };
         const missionKey = st => [st.canCopy, st.blink, st.name, st.sub].join('|');
 
-        // ── 서울 양원LH 임무 버튼 ──
-        // 담당 임무는 각자의 일일 업무(window.currentMyTasks)에 '[09:00~10:00] 양원LH 1호기 - 관제 주행' 식으로 들어온다.
-        //  · 내 업무에 양원LH가 있고 '현재 그 시간대'일 때만 버튼 테두리가 1.5초 주기로 점멸
-        //  · 임무 시간이 지나면 점멸만 멈추고, 복사는 그 업무가 목록에서 사라질 때까지(=다음 업무일 갱신 시) 계속 가능
-        //  · 아직 시작 전이거나 내 양원LH 업무가 없으면 잠금
-        const YANGWON_CONFIG = { site: '서울 양원LH', unit: '#325' };
-        // [양원LH 태스크 번호] Worker 가 슬랙 배정 메시지에서 뽑아 레포(yangwon_task.json)에 올려 둔 번호를 읽어 복사 텍스트에 끼워 넣는다.
-        //  · 키: 날짜_시(예: 20261104_12). 레포에서 못 찾으면 Worker 주소(/yangwon)로 한 번 더 찾고, 그래도 없으면 예전처럼 번호 없이 복사한다.
-        //  · 복사 순간에 기다리지 않도록 카드가 그려질 때·버튼에 마우스를 올릴 때 미리 받아 두고, 못 받은 채 눌렀을 때만 최대 2.5초 기다린다.
-        const YW_TASK_URLS = [
-            'https://raw.githubusercontent.com/ubase00070/monitoring_data_vault/main/yangwon_task.json',
-            'https://patrol-watch-worker.ubase00070.workers.dev/yangwon'
-        ];
-        window.__ywNo = window.__ywNo || {};   // { 키: { no, at } }
-        function ywCachedNo(key) {
-            const c = window.__ywNo[key];
-            return (c && c.no && Date.now() - c.at < 30 * 60 * 1000) ? c.no : '';
-        }
-        async function ywFetchNo(key) {
-            for (const url of YW_TASK_URLS) {
-                const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 2000);
-                try {
-                    const r = await fetch(url + '?t=' + Date.now(), { cache: 'no-store', signal: ctrl.signal });
-                    if (!r.ok) continue;
-                    const j = await r.json();
-                    const no = j && j.tasks && j.tasks[key] && j.tasks[key].task_no;
-                    if (no) { window.__ywNo[key] = { no: String(no), at: Date.now() }; return String(no); }
-                } catch (e) { /* 다음 주소로 */ }
-                finally { clearTimeout(to); }
-            }
-            return '';
-        }
-        function ywPrefetch() {
-            try {
-                const s = computeYangwonState();
-                if (!s.canCopy) return;
-                const key = `${getFormattedDate(s.date)}_${s.hh}`;
-                if (!ywCachedNo(key)) ywFetchNo(key);
-            } catch (e) { /* 미리 받기 실패는 무시 */ }
-        }
-        // 내 일일 업무에서 content 가 re 에 맞는 임무를 찾아 버튼 상태(복사 가능/점멸/라벨)를 계산한다 — 양원LH · 강남구청 공용.
+        // 내 일일 업무에서 content 가 re 에 맞는 임무를 찾아 버튼 상태(복사 가능/점멸/라벨)를 계산한다.
         function computeMissionState(re, label) {
             const mine = (window.currentMyTasks || []).filter(t => t && re.test(String(t.content || '')));
             if (!mine.length) return { canCopy: false, blink: false, name: label, sub: '임무 없음' };
@@ -2348,14 +2307,11 @@
             if (pick.sMin > nowMin) date.setDate(date.getDate() - 1);   // 어제 밤 임무를 자정 넘어 보는 경우
             return { canCopy: true, blink: !!active, name: label, sub: `${pick.hh}시 임무`, hh: pick.hh, date };
         }
-        function computeYangwonState() { return computeMissionState(/양원\s*LH/i, '양원LH'); }
-        const ywState = computeYangwonState();
-
         // ── 강남구청 1호기 임무 버튼 ──
-        // 양원LH 와 같은 방식: 내 일일 업무에 '14:00~15:00 강남구 영동대로 (강남구청 1호기) - 1:1 관제 주행' 이 있을 때만 활성, 현재 시간대면 점멸.
+        // 내 일일 업무에 '14:00~15:00 강남구 영동대로 (강남구청 1호기) - 1:1 관제 주행' 이 있을 때만 활성, 현재 시간대면 점멸.
         //  · 다른 점: 임무가 '1+1=2시간' 단위로 배정돼 번호가 2시간 이어진다. Worker 는 시작 시각(08·13·17시) 키 하나에만 번호를 올리므로
         //    내 시각이 둘째 시간(09·14·18시)이면 한 시간 앞 키를 찾아 같은 번호를 쓴다. (파일명의 시각은 내 업무 시각 그대로)
-        //  · 번호를 못 찾으면 양원LH 처럼 번호 없이 복사한다.
+        //  · 번호를 못 찾으면 번호 없이 복사한다.
         const GANGNAM_CONFIG = { site: '강남구 영동대로', unit: '#324' };
 
         // ── 세종 스마트시티 2호기 / 3호기 버튼 (임무 연동 없이 항상 복사 가능) ──
@@ -2445,7 +2401,7 @@
         };
 
         // 매분 업무 동기화 때 같이 호출 — 임무 시작/종료 경계에서 점멸/잠금/라벨을 갱신 (변화 없으면 DOM 안 건드림)
-        function syncMissionButton(id, compute) {   // 양원LH · 강남구청 공용
+        function syncMissionButton(id, compute) {
             const btn = document.getElementById(id);
             if (!btn) return;
             if (btn.dataset.copyEffectActive === 'true') return;   // '복사됨' 표시 중엔 다음 틱에
@@ -2458,7 +2414,6 @@
             btn.classList.toggle('nb-yw-blink', s.blink);
             setTile(btn, s.name, s.sub);
         }
-        window.syncYangwonButtonState = function() { syncMissionButton('btnYangwon', computeYangwonState); };
         window.syncGangnamButtonState = function() { syncMissionButton('btnGangnam', computeGangnamState); };
 
         card.innerHTML = `
@@ -2477,7 +2432,6 @@
                     </div>
                     <div class="nb-row" style="display:flex; gap:0; min-width:0;">
                         <button id="btnCombined" class="sub-btn nb-g nb-g-mint" ${isTiddiActive ? '' : 'disabled'} style="flex:1; min-width:0; border-top-right-radius:0; border-bottom-right-radius:0;">${nbTileHtml(tiddiState.name, tiddiState.sub)}</button>
-                        <button id="btnYangwon" class="sub-btn nb-g nb-g-mint${ywState.blink ? ' nb-yw-blink' : ''}" ${ywState.canCopy ? '' : 'disabled'} data-yw-key="${missionKey(ywState)}" style="flex:1; min-width:0; border-radius:0; margin-left:-2px;">${nbTileHtml(ywState.name, ywState.sub)}</button>
                         <button id="btnGangnam" class="sub-btn nb-g nb-g-mint${gnState.blink ? ' nb-yw-blink' : ''}" ${gnState.canCopy ? '' : 'disabled'} data-yw-key="${missionKey(gnState)}" style="flex:1; min-width:0; border-top-left-radius:0; border-bottom-left-radius:0; margin-left:-2px;">${nbTileHtml(gnState.name, gnState.sub)}</button>
                     </div>
                     <div class="nb-row" style="display:flex; gap:0; min-width:0;">
@@ -2505,7 +2459,7 @@
             btnStyleTag.id = 'naming-btn-style';
             document.head.appendChild(btnStyleTag);
         }
-        // 생성기 버튼 그룹색: 다중/서브=보라, 과학관·양원LH·강남구청=민트, 세종=살구, 잠금(:disabled)=회색 — 왼쪽 색 띠 + 이름(크게)/보조줄(작게)
+        // 생성기 버튼 그룹색: 다중/서브=보라, 과학관·강남구청=민트, 세종=살구, 잠금(:disabled)=회색 — 왼쪽 색 띠 + 이름(크게)/보조줄(작게)
         const NBG = T.isDark ? {
             lav:   { bg: 'rgba(180,140,255,0.17)', bd: '#6f4fb0', n: '#eadfff', s: '#bfa6f0', bar: '#a47cf0' },
             mint:  { bg: 'rgba(74,222,128,0.14)',  bd: '#2f8f58', n: '#cdf6dd', s: '#88dba8', bar: '#4ade80' },
@@ -2623,26 +2577,6 @@
 				navigator.clipboard.writeText(finalName);
 				applyCopyEffect(e.target, '', '');
 			};
-
-            // 양원LH 버튼 — 내 양원LH 임무 시각 기준: 20261104_09_서울 양원LH_#333_홍길동
-            const ywBtn = card.querySelector('#btnYangwon');
-            if (ywBtn) {
-                ywBtn.onmouseenter = ywPrefetch;
-                ywPrefetch();   // 카드가 그려질 때 미리 받아 둠 (복사 순간엔 보통 이미 있음)
-                ywBtn.onclick = async (e) => {
-                    const s = computeYangwonState();   // 클릭 시점 기준으로 다시 계산
-                    if (!s.canCopy) return;
-                    const myName = localStorage.getItem('neubie_user_name') || '';
-                    const key = `${getFormattedDate(s.date)}_${s.hh}`;
-                    let no = ywCachedNo(key);
-                    if (!no) {   // 아직 못 받았으면 최대 2.5초만 기다림(복사 권한이 유지되는 시간 안) — 못 찾으면 번호 없이 복사
-                        try { no = await Promise.race([ywFetchNo(key), new Promise(r => setTimeout(() => r(''), 2500))]); } catch (err) { no = ''; }
-                    }
-                    const finalName = `${key}_${YANGWON_CONFIG.site}_${YANGWON_CONFIG.unit}${no ? '_#' + no : ''}${myName ? '_' + myName : ''}`;
-                    navigator.clipboard.writeText(finalName);
-                    applyCopyEffect(e.target, '', '');
-                };
-            }
 
             // 강남구청 버튼 — 내 강남구청 임무 시각 기준: 20261120_08_강남구 영동대로_#324_#123456_홍길동
             //  (번호는 2시간 임무의 시작 시각 키에서 가져온다 — gnKeys 참고)
@@ -2803,7 +2737,7 @@
                 items: [
                     '기능 개선 및 추가 피드백 바랍니다. 코드는 멈춰있으면 죽습니다.',
 					'주차 감지 리마인더 06:05',
-					'양원LH / 강남구청 1:1관제 파일명 자동 생성',
+					'강남구청 1:1관제 파일명 자동 생성',
 					'리센츠/엘스/가평자이 미순찰 리마인더',
                     '본 스크립트는 NCC 서버에 직접 신호를 보내지 않음',
                     '성남 배터리 조회 쿨다운 2분',
