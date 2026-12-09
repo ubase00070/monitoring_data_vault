@@ -6505,7 +6505,7 @@
                     }
                 }
                 S.padBtn = false;
-            }, 40);
+            }, 100);   // R3 확인 주기 0.1초(눌림 감지 지연 최대 0.1초 — 체감 거의 없음, 부하 최소)
         }
         function stopPoll() { if (S.poll) { clearInterval(S.poll); S.poll = null; } S.padBtn = S.hidBtn = false; }
 
