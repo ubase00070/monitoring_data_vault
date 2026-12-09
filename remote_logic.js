@@ -4056,13 +4056,13 @@
 		return NEUBIE_HOSTS.some(h => location.href.includes(`${h}/ko/remote/multiple/monitoring`));
 	}
 
-    // 게임패드 커스텀 바인딩 — 명시적으로 켜거나 끈 적이 없으면 이름으로 기본값 결정 ('오정훈'만 기본 OFF)
+    // 게임패드 커스텀 바인딩 — 명시적으로 켜거나 끈 적이 없으면 기본 ON
 	function isDpadBindingOff() {
 		if (!FEATURE_SWITCH.hotkeys) return true;   // 비상 스위치 OFF: 개인 설정과 무관하게 항상 OFF
 		const stored = localStorage.getItem('neubie_dpad_binding');
 		if (stored === 'off') return true;
 		if (stored === 'on') return false;
-		return (localStorage.getItem('neubie_user_name') || '') === '오정훈';
+		return false;
 	}
 
     /* ============================================================
