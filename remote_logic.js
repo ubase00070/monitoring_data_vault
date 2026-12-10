@@ -13,13 +13,14 @@
     //  drivingStatusBar 개입카드(/remote/multiple/driving) 페이지 레이아웃 재정렬 전체 —
     //                   상태바 상단 이동, 헤더/임무바/여백 압축, '다음 개입 요청' 자동 OFF
     //  hotkeys          게임패드 커스텀 핫키 전체 — D-PAD 밝기·화질·자동정지·지도·프리셋, R3 횡단하기
-    //  dsHaptics        DualSense 햅틱 모듈(WebHID) — 어댑티브 트리거·R3 진동 (설정창은 히든: '패드 키변경/테스트' 아이콘 5연타)
+    //  dsHaptics        DualSense 햅틱 모듈(WebHID) — 어댑티브 트리거·R3 진동·라이트바 네온 보라 고정 (설정창은 히든: '패드 키변경/테스트' 아이콘 5연타)
     // ══════════════════════════════════════════════════════════════════════════
     const FEATURE_SWITCH = Object.freeze({
         multiHelper: true,
         drivingStatusBar: true,
         hotkeys: true,
         dsHaptics: true,
+        dsLed: true,          // 패드 연결 시 라이트바를 네온 보라색 고정으로(연결당 1회만 전송, 패턴/타이머 없음). false면 LED는 전혀 건드리지 않음
     });
     window.nbSwitch = FEATURE_SWITCH;   // 콘솔 확인용(읽기 전용): nbSwitch
 
@@ -6345,6 +6346,11 @@
                 c[2] = clamp(parts.rumble.right, 0, 255);   // 오른쪽(작은/고주파) 모터
                 c[3] = clamp(parts.rumble.left, 0, 255);    // 왼쪽(큰/저주파) 모터
             }
+            if (parts.led) {               // 라이트바(터치패드 둘레) RGB — 고정색 1회 전송용
+                c[1] |= 0x04;              // LIGHTBAR_CONTROL_ENABLE
+                c[44] = clamp(parts.led.r, 0, 255); c[45] = clamp(parts.led.g, 0, 255); c[46] = clamp(parts.led.b, 0, 255);
+            }
+            if (parts.ledSetup) { c[38] |= 0x02; c[41] = 0x02; }   // LIGHTBAR_SETUP(기본 파란 불 끄기) — 색과 같은 리포트로 함께 보낸다
             if (parts.trig) {
                 const TG = parts.trig === true ? S.trig : parts.trig;   // true=화면 편집값, 객체=지정한 설정(저장값/전부 끄기)
                 c[0] |= 0x0C;      // RIGHT_TRIGGER_EFFECT | LEFT_TRIGGER_EFFECT
@@ -6415,8 +6421,15 @@
         function triggersOff() { S.trig.L.type = 'off'; S.trig.R.type = 'off'; S.saved = dup(S.trig); saveCfg(); S.trigActive = false; return send({ trig: true }); }
         const sleep = ms => new Promise(r => setTimeout(r, ms));
         // 저장된 설정을 패드에 다시 보낸다(연결/재연결/탭 복귀 때). 저장된 적이 없거나 전부 '끄기'면 아무 것도 보내지 않는다.
+        // 라이트바 고정색(네온 보라). 물리적으로 연결될 때마다 딱 1번만 보낸다(포커스 전환/재연결 때는 다시 보내지 않음 — 색은 패드에 그대로 남음).
+        const LED_RGB = [176, 38, 255];
+        async function applyLedOnce() {
+            if (!FEATURE_SWITCH.dsLed || S.ledSent) return;
+            if (await send({ ledSetup: true, led: { r: LED_RGB[0], g: LED_RGB[1], b: LED_RGB[2] } }, true)) S.ledSent = true;
+        }
         async function applySaved() {
             let ok = true;
+            await applyLedOnce();
             if (S.saved && ['L', 'R'].some(k => S.saved[k] && S.saved[k].type !== 'off')) {
                 S.trigActive = true;
                 ok = await send({ trig: S.saved });
@@ -6561,7 +6574,7 @@
             if (e.device === S.dev) {
                 ST.hidDisc++; stopPoll(); clearTimeout(S.rumbleTimer);
                 try { S.dev.removeEventListener('inputreport', onInputReport); } catch (err) {}
-                S.dev = null; S.mode = null; S.trigActive = false; logTx('연결 끊김(disconnect 이벤트)'); setStatus('연결 끊김 — 다시 꽂으면 자동 연결됩니다'); refreshUI();
+                S.dev = null; S.mode = null; S.trigActive = false; S.ledSent = false; logTx('연결 끊김(disconnect 이벤트)'); setStatus('연결 끊김 — 다시 꽂으면 자동 연결됩니다'); refreshUI();
                 startWatch();
             }
         });
