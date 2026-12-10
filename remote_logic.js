@@ -6259,7 +6259,7 @@
           저장된 적이 없으면(= 한 번도 '적용'을 안 눌렀으면) 패드에 아무 신호도 보내지 않는다.
         · 비상 스위치: FEATURE_SWITCH.dsHaptics = false → 이 모듈은 설치되지 않는다(버튼·이벤트·타이머 모두 없음).
         · 콘솔 도구: nbDs.trigger('R'|'L', {type:'cont'|'section'|'ramp'|'zones'|'off', start, end, force, force2, zones:[10칸 0~8]}) / nbDs.raw('R', [11바이트])
-                     nbDs.rumble(왼쪽0~255, 오른쪽0~255, ms) / nbDs.led('#ff0000') / nbDs.led({color, pattern:'solid'|'blink'|'breathe'|'alert'|'dark'|'none', speed:1|2, player:-1~5}) / nbDs.off() / nbDs.status() / nbDs.diag()
+                     nbDs.rumble(왼쪽0~255, 오른쪽0~255, ms) / nbDs.led('#ff0000') / nbDs.rumbleMode('both'|'v1'|'v2'|'chrome') / nbDs.led({color, pattern:'solid'|'blink'|'breathe'|'alert'|'dark'|'none', speed:1|2, player:-1~5}) / nbDs.off() / nbDs.status() / nbDs.diag()
        ============================================================ */
     (function dsHaptics() {
         if (!FEATURE_SWITCH.dsHaptics) return;
@@ -6269,7 +6269,7 @@
         const S = {
             dev: null, mode: null, outLen: 0, probed: false, log: [], seq: 0, q: Promise.resolve(),
             trig: { L: { type: 'off', start: 0, end: 255, force: 160, force2: 8 }, R: { type: 'off', start: 0, end: 255, force: 160, force2: 8 } },
-            rumble: { left: 255, right: 255, ms: 200, onBtn: true },
+            rumble: { left: 255, right: 255, ms: 300, onBtn: true, mode: 'both' },   // mode: both(호환 v1+v2)/v1/v2/chrome(크롬 표준 진동)
             led: { pattern: 'none', color: '#00ff88', speed: 1, player: -1 },   // LED: pattern none=건드리지 않음(패드 기본), speed 1=느리게/2=빠르게, player -1=기본/0=끄기/1~5
             ledPrimed: false,
             saved: null,      // '적용'을 눌러 저장된 트리거 설정(자동 적용 대상). 편집만 하고 적용 안 한 값은 여기에 없다.
@@ -6295,6 +6295,7 @@
                     ['left', 'right'].forEach(k => { if (Number.isFinite(+c.rumble[k])) S.rumble[k] = clamp(+c.rumble[k], 0, 255); });
                     if (Number.isFinite(+c.rumble.ms)) S.rumble.ms = clamp(+c.rumble.ms, 20, 3000);
                     if (typeof c.rumble.onBtn === 'boolean') S.rumble.onBtn = c.rumble.onBtn;
+                    if (['both', 'v1', 'v2', 'chrome'].includes(c.rumble.mode)) S.rumble.mode = c.rumble.mode;
                 }
             } catch (e) { /* 저장값이 깨졌으면 기본값 */ }
         }
@@ -6337,8 +6338,12 @@
         function buildCommon(parts) {
             const c = new Uint8Array(47);
             if (parts.rumble) {
-                c[0] |= 0x03;      // COMPATIBLE_VIBRATION | HAPTICS_SELECT
-                c[38] |= 0x04;     // COMPATIBLE_VIBRATION2 (신형 펌웨어)
+                // 펌웨어마다 진동 명령 형식이 달라 세 가지를 지원한다(약하게 느껴지면 설정창 '방식'을 바꿔 비교).
+                //  both: 호환 진동 v1+v2 비트를 모두 켬 · v1: 구형 방식(비트0+1) · v2: 신형 펌웨어 방식(햅틱 선택 + flag2 비트2)
+                const m = S.rumble.mode;
+                if (m !== 'v2') c[0] |= 0x01;   // COMPATIBLE_VIBRATION
+                c[0] |= 0x02;                   // HAPTICS_SELECT
+                if (m !== 'v1') c[38] |= 0x04;  // COMPATIBLE_VIBRATION2 (신형 펌웨어)
                 c[2] = clamp(parts.rumble.right, 0, 255);   // 오른쪽(작은/고주파) 모터
                 c[3] = clamp(parts.rumble.left, 0, 255);    // 왼쪽(큰/저주파) 모터
             }
@@ -6462,8 +6467,17 @@
         }
         function rumble(left, right, ms) {
             clearTimeout(S.rumbleTimer);
+            const dur = clamp(ms || S.rumble.ms, 20, 3000);
+            if (S.rumble.mode === 'chrome') {   // 크롬이 직접 지원하는 표준 진동(vibrationActuator) — HID로 직접 보내지 않는다
+                try {
+                    const g = Array.from(navigator.getGamepads() || []).find(x => x && /054c|dualsense|wireless controller/i.test(x.id));
+                    if (g && g.vibrationActuator && g.vibrationActuator.playEffect) g.vibrationActuator.playEffect('dual-rumble', { startDelay: 0, duration: dur, weakMagnitude: clamp(right, 0, 255) / 255, strongMagnitude: clamp(left, 0, 255) / 255 });
+                    else logTx('크롬 표준 진동 사용 불가(vibrationActuator 없음)');
+                } catch (e) { logTx('크롬 표준 진동 실패 ' + errTxt(e)); }
+                return;
+            }
             send({ rumble: { left, right } });
-            S.rumbleTimer = setTimeout(() => send({ rumble: { left: 0, right: 0 } }), clamp(ms || S.rumble.ms, 20, 3000));
+            S.rumbleTimer = setTimeout(() => send({ rumble: { left: 0, right: 0 } }), dur);
         }
 
         // ── 연결 ──
@@ -6665,6 +6679,7 @@
             const lb = document.createElement('label'); lb.style.cssText = 'display:flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap;'; lb.append(cb, document.createTextNode('R3 진동'));
             const b3 = mkBtn('테스트', () => rumble(S.rumble.left, S.rumble.right, S.rumble.ms), '#7c3aed'); b3.dataset.dsNeed = '1';
             box.append(row('진동', lab('좌'), num(S.rumble.left, 0, 255, v => { S.rumble.left = v; saveCfg(); }), lab('우'), num(S.rumble.right, 0, 255, v => { S.rumble.right = v; saveCfg(); }), lab('길이'), num(S.rumble.ms, 20, 3000, v => { S.rumble.ms = v; saveCfg(); }), lab('ms'), lb, b3));
+            box.append(row('', lab('진동 방식'), (() => { const e = document.createElement('select'); e.style.cssText = fieldCss(); [['both', '기본(v1+v2)'], ['v2', 'v2(신형 펌웨어)'], ['v1', 'v1(구형)'], ['chrome', '크롬 표준']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; e.appendChild(o); }); e.value = S.rumble.mode; e.title = '진동이 약하면 방식을 바꿔 "테스트"로 비교해 보세요'; e.addEventListener('change', () => { S.rumble.mode = e.value; saveCfg(); }); return e; })(), lab('약하면 바꿔서 테스트')));
             // LED 한 줄: 색을 고르면 바로 반영(드래그 중에도 ~0.08초 간격으로 따라감), 패턴/속도/플레이어 LED
             const mkSel = (opts, val, onch) => { const e = document.createElement('select'); e.style.cssText = fieldCss(); opts.forEach(([v, t]) => { const o = document.createElement('option'); o.value = String(v); o.textContent = t; e.appendChild(o); }); e.value = String(val); e.addEventListener('change', () => onch(e.value)); return e; };
             const col = document.createElement('input'); col.type = 'color'; col.value = S.led.color; col.title = 'LED 색'; col.style.cssText = 'width:34px;height:22px;padding:0;border:1px solid ' + T.line + ';border-radius:6px;background:transparent;cursor:pointer;';
@@ -6692,6 +6707,7 @@
             raw(side, bytes) { const k = (String(side).toUpperCase() === 'L') ? 'L' : 'R'; S.trig[k] = { type: 'raw', bytes: Array.from(bytes || []), start: 0, end: 255, force: 0 }; return applyTriggers(); },
             rumble(l, r, ms) { return rumble(l == null ? 200 : l, r == null ? 120 : r, ms); },
             off() { if (ctl.L) { ctl.L.sel.value = 'off'; ctl.R.sel.value = 'off'; } return triggersOff(); },
+            rumbleMode(m) { if (['both', 'v1', 'v2', 'chrome'].includes(m)) { S.rumble.mode = m; saveCfg(); } return S.rumble.mode; },
             led(o) { if (typeof o === 'string') o = { color: o, pattern: 'solid' }; setLed(o || {}); return Object.assign({}, S.led); },
             diag() { return describeDev(S.dev); },
             status() { return { connected: !!(S.dev && S.dev.opened), transport: S.mode, trig: JSON.parse(JSON.stringify(S.trig)), rumble: Object.assign({}, S.rumble) }; },
