@@ -6263,6 +6263,7 @@
        ============================================================ */
     (function dsHaptics() {
         if (!FEATURE_SWITCH.dsHaptics) return;
+        if (window.top !== window) return;   // iframe 안에서는 동작하지 않는다(같은 패드를 여러 곳에서 동시에 제어하지 않도록)
         if (!navigator.hid) { console.info('[neubie-ds] 이 브라우저는 WebHID를 지원하지 않아 DualSense 햅틱을 쓰지 않습니다'); return; }
 
         const VID = 0x054C, PIDS = [0x0CE6, 0x0DF2];   // DualSense, DualSense Edge
@@ -6490,7 +6491,7 @@
                 if (r.reportId === 0x02) { let bits = 0; (r.items || []).forEach(it => { bits += (it.reportSize || 0) * (it.reportCount || 0); }); if (bits >= 8) S.outLen = bits >> 3; }
             }));
             S.mode = ids.includes(0x31) ? 'bt' : (ids.includes(0x02) ? 'usb' : null);
-            S.dev = dev; S.probed = false; S.ledPrimed = false;
+            S.dev = dev; S.probed = false;
             if (!S.mode) { setStatus('연결됨, 하지만 출력 리포트(0x02/0x31)를 찾지 못했습니다', true); return; }
             if (S.mode === 'bt') { try { await dev.receiveFeatureReport(0x05); } catch (e) { /* 이미 확장 모드일 수 있음 */ } }
             dev.addEventListener('inputreport', onInputReport);
@@ -6518,6 +6519,8 @@
             } catch (e) { setStatus('연결 실패: ' + (e && e.message || e), true); }
         }
         // 이미 허용된 패드가 있으면 설정창 없이 자동 연결 + 저장된 설정 적용. 막 꽂은 직후엔 열기가 실패할 수 있어 몇 번 재시도.
+        // 지금 이 창이 '사용자가 보고 있는(포커스된) 창'인가 — 다중 모니터링처럼 NCC 창이 여러 개 보여도 패드/LED는 포커스된 창 하나만 제어한다
+        const isActive = () => !document.hidden && document.hasFocus();
         let reconnTimer = null, watchTimer = null, toastDismissed = false;
         // 패드는 꽂혀 있는데(게임패드 API가 봄) 크롬이 이 사이트의 패드 접근 허용을 잊은 경우: 사용자 클릭이 있어야만 허용 창을 띄울 수 있으므로,
         // 설정창을 열 필요 없이 한 번 클릭으로 허용 창을 띄우는 작은 안내를 화면 왼쪽 아래에 띄운다(저장된 설정이 있을 때만).
@@ -6538,6 +6541,7 @@
         async function autoConnect(tries) {
             clearTimeout(reconnTimer);
             if (document.hidden || S.manualOff || (S.dev && S.dev.opened)) return;
+            if (!document.hasFocus()) { if (tries > 1) reconnTimer = setTimeout(() => autoConnect(tries - 1), 700); return; }   // 포커스가 없으면(다른 창) 잡지 않는다 — 막 로드된 직후엔 포커스 판정이 늦을 수 있어 몇 번 재확인
             const again = (why) => {
                 logTx('자동연결 ' + why + ' (남은 시도 ' + (tries - 1) + ')');
                 if (tries > 1) { reconnTimer = setTimeout(() => autoConnect(tries - 1), 700); return; }
@@ -6559,7 +6563,7 @@
         // 'connect' 이벤트를 놓쳐도 되도록: 패드가 빠진 뒤에는 2초마다 '허용된 패드가 다시 보이는지'를 확인(로컬 조회뿐, 최대 5분, 연결되면 즉시 중단)
         function startWatch() {
             stopWatch(); let n = 0;
-            watchTimer = setInterval(() => { if (++n > 150) return stopWatch(); if (!padSeen()) hideReconnectToast(); if (!document.hidden && !S.manualOff && !(S.dev && S.dev.opened)) autoConnect(1); }, 2000);
+            watchTimer = setInterval(() => { if (++n > 150) return stopWatch(); if (!padSeen()) hideReconnectToast(); if (isActive() && !S.manualOff && !(S.dev && S.dev.opened)) autoConnect(1); }, 2000);
         }
         function stopWatch() { clearInterval(watchTimer); watchTimer = null; }
 
@@ -6599,7 +6603,7 @@
             if (e.device === S.dev) {
                 stopPoll(); stopLed(); clearTimeout(S.rumbleTimer);
                 try { S.dev.removeEventListener('inputreport', onInputReport); } catch (err) {}
-                S.dev = null; S.mode = null; S.trigActive = false; logTx('연결 끊김(disconnect 이벤트)'); setStatus('연결 끊김 — 다시 꽂으면 자동 연결됩니다'); refreshUI();
+                S.dev = null; S.mode = null; S.trigActive = false; S.ledPrimed = false; logTx('연결 끊김(disconnect 이벤트)'); setStatus('연결 끊김 — 다시 꽂으면 자동 연결됩니다'); refreshUI();
                 startWatch();
             }
         });
@@ -6611,10 +6615,22 @@
             if (/054c|dualsense|wireless controller/i.test(e.gamepad && e.gamepad.id || '') && !(S.dev && S.dev.opened)) { clearTimeout(reconnTimer); reconnTimer = setTimeout(() => autoConnect(8), 600); }
         });
         // 여러 NCC 탭 중 지금 보는 탭만 패드를 잡는다(안 보이는 탭은 놓음 — 효과는 패드에 그대로 남음). 탭으로 돌아오면 다시 연결 + 재적용.
+        // 놓을 때 깜빡임/숨쉬기/경고 패턴이 '꺼진 순간'에 멈추지 않도록 고정색으로 마무리한다.
+        async function releaseQuiet(msg) {
+            clearTimeout(reconnTimer);
+            if (!(S.dev && S.dev.opened)) return;
+            const L = S.led;
+            if (['blink', 'breathe', 'alert'].includes(L.pattern)) { stopLed(); const [r, g, b] = hex2rgb(L.color); try { await send({ led: { r, g, b } }, true); } catch (e) {} }
+            await closeDevice(true, msg);
+        }
         document.addEventListener('visibilitychange', () => {
-            if (document.hidden) { clearTimeout(reconnTimer); if (S.dev && S.dev.opened) closeDevice(true, '백그라운드 탭 — 패드 연결을 잠시 놓음'); }
+            if (document.hidden) releaseQuiet('백그라운드 탭 — 패드 연결을 잠시 놓음');
             else autoConnect(4);
         });
+        // 다른 창으로 포커스가 옮겨가면 놓고, 돌아오면 다시 잡는다. (iframe 클릭처럼 잠깐 blur만 되는 경우는 거른다)
+        let blurTimer = null;
+        window.addEventListener('blur', () => { clearTimeout(blurTimer); blurTimer = setTimeout(() => { if (!document.hasFocus()) releaseQuiet('다른 창 사용 중 — 패드 연결을 잠시 놓음'); }, 250); });
+        window.addEventListener('focus', () => { clearTimeout(blurTimer); autoConnect(4); });
         window.addEventListener('pagehide', () => { if (S.dev && S.dev.opened && S.trigActive) { send({ trig: OFF_TRIG }); send({ rumble: { left: 0, right: 0 } }); } });   // 새로고침/닫기 때 저항이 남지 않게(최선) — 새 페이지가 열리면 저장된 설정을 다시 적용
 
         // ── UI ── (Alt+Q 대시보드 테마/일일 업무 카드 크기에 맞는 '공유 창'으로 뜬다. 대시보드 쪽 🎮 버튼이 nbDsPanel.build(T)를 호출)
@@ -6624,12 +6640,12 @@
         function setStatus(t, bad) { S.statusText = t; S.statusBad = !!bad; paintStatus(); if (bad) console.warn('[neubie-ds] ' + t); }
         function row(label, ...els) { const d = document.createElement('div'); d.style.cssText = 'display:flex;align-items:center;gap:5px;margin:2px 0;flex-wrap:wrap;'; if (label) { const l = document.createElement('span'); l.textContent = label; l.style.cssText = 'min-width:24px;font-weight:700;'; d.append(l); } d.append(...els); return d; }
         function fieldCss() { return `background:${curT.field};color:${curT.text};border:1px solid ${curT.line};border-radius:6px;padding:1px 3px;font-size:12px;height:22px;box-sizing:border-box;`; }
-        function num(init, min, max, onch) { const i = document.createElement('input'); i.type = 'number'; i.min = min; i.max = max; i.value = init; i.style.cssText = fieldCss() + 'width:46px;'; i.addEventListener('change', () => onch(clamp(+i.value || 0, min, max))); return i; }
+        function num(init, min, max, onch) { const i = document.createElement('input'); i.type = 'number'; i.min = min; i.max = max; i.value = init; i.style.cssText = fieldCss() + 'width:42px;'; i.addEventListener('change', () => onch(clamp(+i.value || 0, min, max))); return i; }
         function mkBtn(text, fn, color) { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.style.cssText = `background:${color || '#6b7280'};color:#fff;border:0;border-radius:7px;padding:0 9px;height:24px;cursor:pointer;font-size:12px;`; b.addEventListener('click', fn); return b; }
         const lab = t => { const x = document.createElement('span'); x.textContent = t; x.style.cssText = `color:${curT.muted};font-size:12px;`; return x; };
         const ctl = {};
         function buildTrigRow(k) {
-            const sel = document.createElement('select'); sel.style.cssText = fieldCss();
+            const sel = document.createElement('select'); sel.style.cssText = fieldCss() + 'width:104px;';
             [['off', '끄기'], ['cont', '연속 저항'], ['section', '구간 저항(일정)'], ['ramp', '점점 진하게']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); });
             const t = S.trig[k];
             const iS = num(t.start, 0, 255, v => t.start = v), iE = num(t.end, 0, 255, v => t.end = v), iF = num(t.force, 0, 255, v => t.force = v), iF2 = num(t.force2, 0, 255, v => t.force2 = v);
