@@ -6263,7 +6263,8 @@
         · 실행: 듀얼센스 터치패드 '우측 1/3'을 눌렀을 때(USB, DualSense 모듈에서 호출) 또는 콘솔 nbCopy.copy().
         · 완료/실패는 화면 상단 중앙에 2초간 토스트로 알린다.
         · 비상 스위치: FEATURE_SWITCH.copyInfo = false
-        · 기체명만 굵게: text/html(<b>기체명</b>)과 text/plain을 함께 복사한다. 서식을 지원하는 곳(슬랙 등)엔 굵게, 아닌 곳엔 일반 글자로 붙는다.
+        · 기체명만 굵게 + 이름표는 슬랙 멘션 링크: text/html(<b>기체명</b>, <a href="https://slack.com/team/슬랙ID">@이름…</a>)과 text/plain을 함께 복사한다.
+          슬랙에 붙여넣으면 기체명은 굵게, 이름표는 엔터 없이 바로 태그가 된다. 서식을 모르는 곳엔 일반 글자(@이름(시간)(U))로 붙는다.
         · 콘솔: nbCopy.copy() / nbCopy.text()·nbCopy.html()(복사 없이 결과만 확인) / nbCopy.tagMode('name'|'id')
        ============================================================ */
     const NB_PERSONNEL = [
@@ -6324,10 +6325,14 @@
         function build() {
             const robot = robotName(), names = currentNames();
             const cc = names && names.length ? 'cc. ' + names.map(tag).join(' ') + ' ' : '';
-            const esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            // 서식(html)쪽 이름표는 슬랙 멘션 링크(https://slack.com/team/슬랙ID)로 만든다 → 슬랙에 붙여넣으면 자동완성 목록·엔터 없이 바로 태그가 된다.
+            // (명단에 슬랙ID가 없는 이름은 링크 없이 @이름 글자만)
+            const mention = n => { const p = PMAP.get(n); return p ? '<a href="https://slack.com/team/' + esc(p[2]) + '" data-link-type="mention" data-slack-id="' + esc(p[2]) + '">@' + esc(p[0] + p[1]) + '</a>' : esc('@' + n); };
+            const ccHtml = names && names.length ? 'cc. ' + names.map(mention).join(' ') + ' ' : '';
             // 일반 텍스트(text/plain) + 서식 텍스트(text/html: 기체명만 굵게). 붙여넣는 곳이 서식을 지원하면(슬랙 등) 기체명만 굵게 들어간다.
             return { robot, names, text: robot ? robot + '\n\n' + BODY + (cc ? '\n\n' + cc : '') : '',
-                html: robot ? '<b>' + esc(robot) + '</b><br><br>' + esc(BODY) + (cc ? '<br><br>' + esc(cc) : '') : '' };
+                html: robot ? '<p><b>' + esc(robot) + '</b></p><p><br></p><p>' + esc(BODY) + '</p>' + (ccHtml ? '<p><br></p><p>' + ccHtml + '</p>' : '') : '' };
         }
         function toast(msg, bad) {
             try {
