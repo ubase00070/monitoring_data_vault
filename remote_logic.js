@@ -20,6 +20,7 @@
         drivingStatusBar: true,
         hotkeys: true,
         dsHaptics: true,
+        copyInfo: true,       // 슬랙 보고용 '기체명 + 현시각 모니터링 요원 태그' 복사 (터치패드 우측 클릭 / 콘솔 nbCopy.copy())
         dsLed: true,          // 패드 연결 시 라이트바를 네온 보라색 고정으로(연결당 1회만 전송, 패턴/타이머 없음). false면 LED는 전혀 건드리지 않음
     });
     window.nbSwitch = FEATURE_SWITCH;   // 콘솔 확인용(읽기 전용): nbSwitch
@@ -6249,6 +6250,126 @@
 	}, 1000);
 
     /* ============================================================
+        SECTION 13-3. 기체 정보 복사 (슬랙 보고용)
+       ------------------------------------------------------------
+        · 일반 접속 페이지(…/remote/robot/번호)의 기체명(헤더의 큰 글씨)을 읽어 다음 형태로 클립보드에 복사한다.
+              부산 EDC 호반써밋 1호기
+              (빈 줄)
+              123
+              (빈 줄)
+              cc. @이규은(0700-1600)(U)
+          · 맨 위 = 지금 보고 있는 기체명, 123 = 붙여넣은 뒤 직접 고칠 자리, cc. = 현시각 모니터링 요원 이름표(N시 담당 = (N-1):50 ~ N:50).
+          · 이름표는 근무자 명단(NB_PERSONNEL)의 '이름 + 근무시간'으로 만든다. 명단에 없으면 '@이름'만 붙인다.
+        · 실행: 듀얼센스 터치패드 '우측 1/3'을 눌렀을 때(USB, DualSense 모듈에서 호출) 또는 콘솔 nbCopy.copy().
+        · 완료/실패는 화면 상단 중앙에 2초간 토스트로 알린다.
+        · 비상 스위치: FEATURE_SWITCH.copyInfo = false
+        · 기체명만 굵게: text/html(<b>기체명</b>)과 text/plain을 함께 복사한다. 서식을 지원하는 곳(슬랙 등)엔 굵게, 아닌 곳엔 일반 글자로 붙는다.
+        · 콘솔: nbCopy.copy() / nbCopy.text()·nbCopy.html()(복사 없이 결과만 확인) / nbCopy.tagMode('name'|'id')
+       ============================================================ */
+    const NB_PERSONNEL = [
+        ['김지훈', '(0700-1600)(U)', 'U07LD5HA6KC'], ['오정훈', '(0700-1600)(U)', 'U081BN7R3FX'], ['호덕진', '(0700-1600)(U)', 'U0AQ3C9SC2J'],
+        ['이기완', '(0700-1600)(U)', 'U0ARS0PD2AW'], ['김경환', '(0800-1700)(U)', 'U0837ER4DH7'], ['박효선', '(0800-1700)(U)', 'U07PFT5K2GN'],
+        ['안혜림', '(0900-1800)(U)', 'U07SD6LAGFJ'], ['최윤혁', '(0900-1800)(U)', 'U09LVJW0LTD'], ['신현철', '(0900-1800)(U)', 'U09N857TDQU'],
+        ['이민수', '(0900-1800)(U)', 'U0B7A5G2Z0W'], ['김한석', '(0900-1800)(U)', 'U0BTYEVB2GN'], ['김미소', '(0900-1800)(U)', 'U0C0CB5JZ7S'],
+        ['이규은', '(0900-1800)(U)', 'U0C0CB4SZCG'], ['조천호', '(0900-1800)(U)', 'U0BUW1ZM5JS'], ['이수성', '(0900-1800)(U)', 'U0BVDCNHGCA'],
+        ['김지영', '(0900-1800)(U)', 'U0C0TPXJPL0'], ['임미선', '(0900-1800)(U)', 'U0C14DUBVT9'], ['이현경', '(0900-1800)(U)', 'U0C320QEG03'],
+        ['석승찬', '(1000-1900)(U)', 'U0ARNJ37WBF'], ['한승완', '(1000-1900)(U)', 'U0AS4T1N4MP'], ['김동진', '(1100-2000)(U)', 'U0A75MK1TND'],
+        ['송주현', '(1100-2000)(U)', 'U0833HRE3QD'], ['송태영', '(1100-2000)(U)', 'U0AJ44Z38F4'], ['신은정', '(1100-2000)(U)', 'U0A4XRZG3BQ'],
+        ['장재원', '(1100-2000)(U)', 'U0876898WG6'], ['박효빈', '(1400-2300)(U)', 'U0A32RYP77F'], ['권재윤', '(1400-2300)(U)', 'U0ARAGTJD9D'],
+        ['김가은', '(1500-2400)(U)', 'U0A152QPH16'], ['서형민', '(1500-2400)(U)', 'U0A0ANUTX5G'], ['김도형', '(1500-2400)(U)', 'U0B9Q6RQRFG'],
+        ['최성환', '(1500-2400)(U)', 'U07FBS6APHA'], ['이규순', '(1800-0300)(U)', 'U081BN70T0D'], ['강철환', '(1800-0300)(U)', 'U0854PMM3B3'],
+        ['박수연', '(1800-0300)(U)', 'U07E7AMFUQ2'], ['신지섭', '(1800-0300)(U)', 'U07KCEM6DU7'], ['박은선', '(1900-0400)(U)', 'U07L9T58G3E'],
+        ['박계원', '(1900-0400)(U)', 'U07RUM3AMCP'], ['최선호', '(2000-0500)(U)', 'U07EL0TSG0H'], ['최정기', '(2000-0500)(U)', 'U07EW4HTGCQ'],
+        ['이지윤', '(2200-0700)(U)', 'U07E77CTBU3'], ['이준', '(2200-0700)(U)', 'U0ARPU34Z9C'], ['백진홍', '(2200-0700)(U)', 'U0BVBEXR9F0'],
+        ['김소연', '(2200-0700)(U)', 'U08552CSB3K'], ['임다연', '(2200-0700)(U)', 'U07MBG99B1S'], ['임아연', '(2200-0700)(U)', 'U07MMMNQZ1P'],
+        ['안대관', '(2330-0830)(U)', 'U07E4DMLYR3'],
+    ];
+    const nbCopyInfo = (() => {
+        const BODY = '123';                                   // 붙여넣은 뒤 직접 바꿀 자리
+        const KEY = 'neubie_copy_cfg';
+        let tagMode = 'name';                                 // 'name' → @이름(시간)(U) · 'id' → <@슬랙ID> (슬랙에서 태그로 바뀌는지 시험용)
+        try { const c = JSON.parse(localStorage.getItem(KEY) || 'null'); if (c && (c.tagMode === 'name' || c.tagMode === 'id')) tagMode = c.tagMode; } catch (e) {}
+        const PMAP = new Map(NB_PERSONNEL.map(x => [x[0], x]));
+        let toastEl = null, toastTimer = 0, lastAt = 0;
+        function robotName() {
+            for (const sel of ['header span.font-size-24.font-bold', 'span.font-size-24.font-bold', 'header span.font-size-24', 'header span.font-bold']) {   // 일반 접속 / 개입카드 페이지 공통 헤더의 기체명 (뒤쪽은 클래스가 조금 달라졌을 때의 예비)
+                const el = document.querySelector(sel);
+                const t = el && String(el.textContent || '').replace(/\s+/g, ' ').trim();
+                if (t) return t;
+            }
+            return '';
+        }
+        // 현시각 모니터링 요원: N시 담당 = (N-1):50 ~ N:50. 예) 14시 담당은 13:50~14:50 → 13:55에도 14시 담당이 이미 근무 중.
+        // 즉 분이 50 이상이면 '다음 시'의 슬롯, 아니면 '현재 시'의 슬롯. 한 칸에 '이름/이름'처럼 여럿이면 모두.
+        // 반환: 이름 배열 / 확인 불가면 null.
+        function currentNames() {
+            const sch = state.monitorSchedule && state.monitorSchedule.schedule;
+            if (!sch) return null;
+            const k = getKSTDate(), hh = k.getHours(), slot = k.getMinutes() >= 50 ? (hh + 1) % 24 : hh;
+            let v;
+            if (slot === 7 && hh === 6) {
+                // 06:50~06:59의 '07시 담당'은 내일 로테이션의 첫 순번이라 schedule['07:00'](오늘 07시)이 아니다 → GAS가 만든 인계 스냅샷으로 찾는다.
+                // (06시 담당자를 전임자로 가진 next_0700_handover 의 selfUser). 못 찾으면 틀린 사람을 태그하지 않도록 '확인 불가'로 둔다.
+                const prev = sch['06:00'], snap = (window.currentAllTasks || []).find(t => t && t.type === 'next_0700_handover' && t.prevUser === prev);
+                if (!snap || !snap.selfUser) return null;
+                v = snap.selfUser;
+            } else v = sch[String(slot).padStart(2, '0') + ':00'];
+            return String(v || '').split('/').map(x => x.trim()).filter(Boolean);
+        }
+        function tag(name) {
+            const p = PMAP.get(name);
+            if (!p) return '@' + name;
+            return tagMode === 'id' ? '<@' + p[2] + '>' : '@' + p[0] + p[1];
+        }
+        function build() {
+            const robot = robotName(), names = currentNames();
+            const cc = names && names.length ? 'cc. ' + names.map(tag).join(' ') + ' ' : '';
+            const esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            // 일반 텍스트(text/plain) + 서식 텍스트(text/html: 기체명만 굵게). 붙여넣는 곳이 서식을 지원하면(슬랙 등) 기체명만 굵게 들어간다.
+            return { robot, names, text: robot ? robot + '\n\n' + BODY + (cc ? '\n\n' + cc : '') : '',
+                html: robot ? '<b>' + esc(robot) + '</b><br><br>' + esc(BODY) + (cc ? '<br><br>' + esc(cc) : '') : '' };
+        }
+        function toast(msg, bad) {
+            try {
+                if (!toastEl || !toastEl.isConnected) {
+                    toastEl = document.createElement('div'); toastEl.id = 'nb-copy-toast';
+                    toastEl.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483647;padding:7px 16px;border-radius:999px;font:600 13px/1.2 system-ui,-apple-system,"Malgun Gothic",sans-serif;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none;transition:opacity .2s;';
+                    (document.body || document.documentElement).appendChild(toastEl);
+                }
+                toastEl.textContent = msg; toastEl.style.background = bad ? '#b91c1c' : '#16a34a'; toastEl.style.opacity = '1';
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => { if (toastEl) { toastEl.style.opacity = '0'; setTimeout(() => { if (toastEl && toastEl.style.opacity === '0') toastEl.remove(); }, 250); } }, 2000);
+            } catch (e) {}
+        }
+        async function write(text, html) {   // 반환: 'rich'(굵은 글씨 포함) | 'plain'(서식 없이) | ''(실패)
+            try {
+                if (html && navigator.clipboard.write && typeof ClipboardItem !== 'undefined') {
+                    await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]);
+                    return 'rich';
+                }
+            } catch (e) { /* 서식 복사가 막히면 일반 텍스트로 */ }
+            try { await navigator.clipboard.writeText(text); return 'plain'; } catch (e) { /* 아래 폴백 */ }
+            try {   // 폴백: 임시 입력칸 + execCommand (사용자 동작 직후가 아니면 막힐 수 있음)
+                const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+                document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok ? 'plain' : '';
+            } catch (e) { return ''; }
+        }
+        async function copy() {
+            const now = Date.now(); if (now - lastAt < 400) return false; lastAt = now;   // 연속 입력 방지
+            const b = build();
+            if (!b.robot) { toast('⚠️ 기체명을 찾지 못했어요 (일반 접속 페이지에서 사용)', true); return false; }
+            const ok = await write(b.text, b.html);
+            if (!ok) { toast('⚠️ 복사 실패 — 화면을 한 번 클릭하고 다시 눌러 주세요', true); return false; }
+            toast('✅ 복사 완료!' + (b.names === null ? ' (근무자 확인 안 됨 — 이름표 없이 복사)' : !b.names.length ? ' (현시각 근무자 없음)' : '') + (ok === 'plain' ? ' (서식 없이)' : ''));
+            return true;
+        }
+        return {
+            copy, text: () => build().text, html: () => build().html, tagMode(m) { if (m === 'name' || m === 'id') { tagMode = m; try { localStorage.setItem(KEY, JSON.stringify({ tagMode: m })); } catch (e) {} } return tagMode; },
+        };
+    })();
+    if (FEATURE_SWITCH.copyInfo) window.nbCopy = nbCopyInfo;
+
+    /* ============================================================
         SECTION 14. DualSense 햅틱 모듈 (WebHID) — 어댑티브 트리거 + 진동
        ------------------------------------------------------------
         · 크롬 게임패드 API(getGamepads)에는 어댑티브 트리거/DualSense 진동 제어가 없어서,
@@ -6415,7 +6536,7 @@
         }
         function statLine() {
             const now = Date.now();
-            return '통계: 열기 ' + ST.opens + ' 닫기 ' + ST.closes + ' · HID connect ' + ST.hidConn + ' disconnect ' + ST.hidDisc + ' · 창 focus ' + ST.focusEv + ' blur ' + ST.blurEv + ' · hasFocus=' + document.hasFocus() + ' hidden=' + document.hidden + ' · 인스턴스 ' + INST + (DE.getAttribute('data-nb-ds-dup') ? ' (중복 사본 감지됨!)' : '') + ' · ' + location.host + ' · 경과 ' + Math.round((now - ST.t0) / 1000) + '초';
+            return '통계: 열기 ' + ST.opens + ' 닫기 ' + ST.closes + ' · HID connect ' + ST.hidConn + ' disconnect ' + ST.hidDisc + ' · 터치패드 x=' + TP.x + ' y=' + TP.y + ' 클릭 ' + TP.n + '회(' + (TP.zone || '-') + ')' + ' · 창 focus ' + ST.focusEv + ' blur ' + ST.blurEv + ' · hasFocus=' + document.hasFocus() + ' hidden=' + document.hidden + ' · 인스턴스 ' + INST + (DE.getAttribute('data-nb-ds-dup') ? ' (중복 사본 감지됨!)' : '') + ' · ' + location.host + ' · 경과 ' + Math.round((now - ST.t0) / 1000) + '초';
         }
         function describeDev(dev) {
             const sum = rs => (rs || []).map(r => '0x' + r.reportId.toString(16) + '=' + ((r.items || []).reduce((a, it) => a + (it.reportSize || 0) * (it.reportCount || 0), 0) >> 3) + 'B').join(' ');
@@ -6568,8 +6689,35 @@
             const V = which === 'L3' ? S.l3 : S.rumble;
             if (V.onBtn) rumble(V.left, V.right, V.ms, V.pat);
         }
+        // ── 터치패드(USB 입력 리포트): 손가락 좌표 + 클릭 → 구역(좌/중앙/우) ──
+        // 입력 리포트(리포트ID 제외) 구조: [9] 버튼2(bit1 = 터치패드 클릭), [32..35] 손가락1, [36..39] 손가락2.
+        // 손가락 4바이트: [0] bit7=1이면 접촉 없음(하위 7비트=ID) · x = [1] | ([2]&0x0F)<<8 (0~1919) · y = [2]>>4 | [3]<<4 (0~1079)
+        // 우측 1/3(x ≥ 1280)을 클릭하면 기체 정보 복사. 좌/중앙은 지금은 동작 없음(나중에 단축키 등에 쓸 자리).
+        const TP = { click: false, x: -1, y: -1, lastAt: 0, n: 0, zone: '' };
+        const TP_ZONES = [[640, 'left'], [1280, 'center'], [1921, 'right']];
+        function tpScan(d) {
+            if (d.byteLength < 40) return;
+            let ax = -1, ay = -1;
+            for (let i = 0; i < 2; i++) {
+                const o = 32 + i * 4;
+                if (d.getUint8(o) & 0x80) continue;   // 접촉 없음
+                ax = d.getUint8(o + 1) | ((d.getUint8(o + 2) & 0x0F) << 8); ay = (d.getUint8(o + 2) >> 4) | (d.getUint8(o + 3) << 4); break;
+            }
+            if (ax >= 0) { TP.x = ax; TP.y = ay; TP.lastAt = Date.now(); }
+            const click = (d.getUint8(9) & 0x02) !== 0;
+            if (click && !TP.click) {
+                const x = ax >= 0 ? ax : (Date.now() - TP.lastAt < 500 ? TP.x : -1);   // 클릭 순간 접촉이 안 읽히면 직전 좌표(0.5초 이내)
+                if (x >= 0) {
+                    const z = (TP_ZONES.find(([lim]) => x < lim) || [0, 'right'])[1];
+                    TP.n++; TP.zone = z;
+                    if (z === 'right' && FEATURE_SWITCH.copyInfo) nbCopyInfo.copy();
+                }
+            }
+            TP.click = click;
+        }
         function onInputReport(e) {   // USB 입력 리포트 0x01: data[8] bit7 = R3, bit6 = L3
             if (e.reportId !== 0x01 || S.mode !== 'usb' || e.data.byteLength < 9) return;
+            if (FEATURE_SWITCH.copyInfo) tpScan(e.data);
             const b8 = e.data.getUint8(8);
             [['R3', 0x80], ['L3', 0x40]].forEach(([k, m]) => { const down = (b8 & m) !== 0; if (down && !S.hidBtn[k]) onBtn(k); S.hidBtn[k] = down; });
         }
