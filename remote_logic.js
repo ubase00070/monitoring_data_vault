@@ -6254,7 +6254,7 @@
         · 크롬 게임패드 API(getGamepads)에는 어댑티브 트리거/DualSense 진동 제어가 없어서,
           WebHID(navigator.hid)로 패드에 '출력 리포트'를 직접 보낸다. (DualSense 테스트 페이지와 같은 방식)
         · USB 유선: 리포트 0x02 (패드가 선언한 길이, 보통 47바이트). 블루투스: 리포트 0x31 (77바이트, 끝에 CRC32) — 미검증.
-        · 입력(R3)은 게임패드 API(buttons[11])와 USB 입력 리포트 두 군데서 읽는다. 중복은 쿨다운으로 거른다.
+        · 입력(R3/L3)은 게임패드 API(buttons[11]/[10])와 USB 입력 리포트 두 군데서 읽는다. 중복은 쿨다운으로 거른다.
         · 설정창(히든): Alt+Q 대시보드의 '패드 키변경/테스트' 줄 게임패드 아이콘을 1초 안에 5번 클릭 → 일일 업무 카드 자리에 뜬다.
         · '트리거 적용'을 누르면 설정이 이 브라우저 localStorage(neubie_ds_cfg)에 저장되고, 이후 페이지를 열거나 USB를 다시 꽂을 때 설정창 없이 자동 적용된다.
           저장된 적이 없으면(= 한 번도 '적용'을 안 눌렀으면) 패드에 아무 신호도 보내지 않는다.
@@ -6276,13 +6276,15 @@
         const S = {
             dev: null, mode: null, outLen: 0, probed: false, log: [], seq: 0, q: Promise.resolve(),
             trig: { L: { type: 'off', start: 0, end: 255, force: 160, force2: 8 }, R: { type: 'off', start: 0, end: 255, force: 160, force2: 8 } },
-            rumble: { left: 255, right: 255, ms: 300, onBtn: true, mode: 'both' },   // mode: both(호환 v1+v2)/v1/v2/chrome(크롬 표준 진동)
+            rumble: { left: 255, right: 255, ms: 300, onBtn: true, pat: 'simple', mode: 'both' },   // R3 진동 설정(+ 공통 mode). pat: simple/heart/rattle/taps · mode: both(호환 v1+v2)/v1/v2/chrome(크롬 표준 진동)
             saved: null,      // '적용'을 눌러 저장된 트리거 설정(자동 적용 대상). 편집만 하고 적용 안 한 값은 여기에 없다.
-            rumbleTimer: null, lastBtn: 0, padBtn: false, hidBtn: false, poll: null, trigActive: false, manualOff: false,
+            l3: { left: 255, right: 255, ms: 300, onBtn: false, pat: 'simple' },   // L3 진동 설정(기본 꺼짐 — 설정창에서 '사용'을 켜면 동작)
+            rumbleTimers: [], lastBtn: { L3: 0, R3: 0 }, padBtn: { L3: false, R3: false }, hidBtn: { L3: false, R3: false }, poll: null, trigActive: false, manualOff: false,
         };
         const OFF_TRIG = Object.freeze({ L: { type: 'off' }, R: { type: 'off' } });
         const LS_KEY = 'neubie_ds_cfg';
         const dup = o => JSON.parse(JSON.stringify(o));
+        const VIB_PATS = ['simple', 'heart', 'rattle', 'taps'];
         function loadCfg() {
             try {
                 const c = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); if (!c || typeof c !== 'object') return;
@@ -6295,10 +6297,17 @@
                     if (Number.isFinite(+c.rumble.ms)) S.rumble.ms = clamp(+c.rumble.ms, 20, 3000);
                     if (typeof c.rumble.onBtn === 'boolean') S.rumble.onBtn = c.rumble.onBtn;
                     if (['both', 'v1', 'v2', 'chrome'].includes(c.rumble.mode)) S.rumble.mode = c.rumble.mode;
+                    if (VIB_PATS.includes(c.rumble.pat)) S.rumble.pat = c.rumble.pat;
+                }
+                if (c.l3) {
+                    ['left', 'right'].forEach(k => { if (Number.isFinite(+c.l3[k])) S.l3[k] = clamp(+c.l3[k], 0, 255); });
+                    if (Number.isFinite(+c.l3.ms)) S.l3.ms = clamp(+c.l3.ms, 20, 3000);
+                    if (typeof c.l3.onBtn === 'boolean') S.l3.onBtn = c.l3.onBtn;
+                    if (VIB_PATS.includes(c.l3.pat)) S.l3.pat = c.l3.pat;
                 }
             } catch (e) { /* 저장값이 깨졌으면 기본값 */ }
         }
-        function saveCfg() { try { localStorage.setItem(LS_KEY, JSON.stringify({ v: 1, trig: S.saved || dup(OFF_TRIG), rumble: S.rumble })); } catch (e) {} }
+        function saveCfg() { try { localStorage.setItem(LS_KEY, JSON.stringify({ v: 1, trig: S.saved || dup(OFF_TRIG), rumble: S.rumble, l3: S.l3 })); } catch (e) {} }
 
         // ── CRC32 (블루투스 리포트용, zlib과 같은 다항식) ──
         const CRC_T = (() => { const t = new Uint32Array(256); for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[i] = c >>> 0; } return t; })();
@@ -6437,19 +6446,32 @@
             }
             return ok;
         }
-        function rumble(left, right, ms) {
-            clearTimeout(S.rumbleTimer);
-            const dur = clamp(ms || S.rumble.ms, 20, 3000);
-            if (S.rumble.mode === 'chrome') {   // 크롬이 직접 지원하는 표준 진동(vibrationActuator) — HID로 직접 보내지 않는다
-                try {
-                    const g = Array.from(navigator.getGamepads() || []).find(x => x && /054c|dualsense|wireless controller/i.test(x.id));
-                    if (g && g.vibrationActuator && g.vibrationActuator.playEffect) g.vibrationActuator.playEffect('dual-rumble', { startDelay: 0, duration: dur, weakMagnitude: clamp(right, 0, 255) / 255, strongMagnitude: clamp(left, 0, 255) / 255 });
-                    else logTx('크롬 표준 진동 사용 불가(vibrationActuator 없음)');
-                } catch (e) { logTx('크롬 표준 진동 실패 ' + errTxt(e)); }
-                return;
-            }
-            send({ rumble: { left, right } });
-            S.rumbleTimer = setTimeout(() => send({ rumble: { left: 0, right: 0 } }), dur);
+        // 진동 패턴 → [좌, 우, 지속ms] 단계 목록 (좌=큰 모터, 우=작은 모터, 0/0은 쉼). 단계 최소 길이는 25ms.
+        function patSteps(pat, L, R, ms) {
+            const on = d => [L, R, d], off = d => [0, 0, d], rep = (arr, n) => { let o = []; for (let i = 0; i < n; i++) o = o.concat(arr); return o; };
+            if (pat === 'heart') return rep([on(110), off(170)], 3).slice(0, -1);          // 쿵 · 쿵 · 쿵 (세 번)
+            if (pat === 'rattle') return rep([on(30), off(25)], 10).slice(0, -1);          // 드르륵 — 짧고 빠른 연속 떨림(약 0.5초)
+            if (pat === 'taps') return rep([on(70), off(90)], 4).slice(0, -1);             // 연타 — 톡·톡·톡·톡 네 번
+            return [on(clamp(ms || 300, 20, 3000))];                                        // 단순 — 길이 ms 동안 한 번
+        }
+        function clearRumble() { S.rumbleTimers.forEach(clearTimeout); S.rumbleTimers = []; }
+        function rumble(left, right, ms, pat) {
+            clearRumble();
+            const steps = patSteps(pat || 'simple', clamp(left, 0, 255), clamp(right, 0, 255), ms || S.rumble.ms);
+            const chrome = S.rumble.mode === 'chrome';
+            const fire = (l, r, d) => {
+                if (chrome) {   // 크롬이 직접 지원하는 표준 진동(vibrationActuator) — HID로 직접 보내지 않는다
+                    if (!l && !r) return;
+                    try {
+                        const g = Array.from(navigator.getGamepads() || []).find(x => x && /054c|dualsense|wireless controller/i.test(x.id));
+                        if (g && g.vibrationActuator && g.vibrationActuator.playEffect) g.vibrationActuator.playEffect('dual-rumble', { startDelay: 0, duration: d, weakMagnitude: r / 255, strongMagnitude: l / 255 });
+                        else logTx('크롬 표준 진동 사용 불가(vibrationActuator 없음)');
+                    } catch (e) { logTx('크롬 표준 진동 실패 ' + errTxt(e)); }
+                } else send({ rumble: { left: l, right: r } });
+            };
+            let t = 0;
+            steps.forEach(([l, r, d], i) => { if (t === 0) fire(l, r, d); else S.rumbleTimers.push(setTimeout(() => fire(l, r, d), t)); t += d; });
+            if (!chrome) S.rumbleTimers.push(setTimeout(() => send({ rumble: { left: 0, right: 0 } }), t));   // 마지막에 반드시 정지
         }
 
         // ── 연결 ──
@@ -6473,7 +6495,7 @@
         // quiet=true: 신호 없이 연결만 놓는다(백그라운드 탭 전환용 — 패드에 이미 걸린 효과는 그대로 둔다)
         // quiet=false: 트리거 저항/진동을 먼저 끄고 놓는다(저장된 설정은 건드리지 않음)
         async function closeDevice(quiet, msg) {
-            clearTimeout(S.rumbleTimer);
+            clearRumble();
             stopPoll();
             const dev = S.dev; if (dev) ST.closes++;
             if (dev) {
@@ -6538,18 +6560,18 @@
         }
         function stopWatch() { clearInterval(watchTimer); watchTimer = null; }
 
-        // ── R3 입력 → 진동 ──
-        function onBtn() {
+        // ── L3 / R3 입력 → 진동 (각각 따로 설정) ──
+        function onBtn(which) {   // which: 'R3' | 'L3'
             const now = Date.now();
-            if (now - S.lastBtn < 300) return;   // 두 입력원(게임패드 API / HID 리포트)이 같은 클릭을 두 번 알려도 한 번만
-            S.lastBtn = now;
-            if (S.rumble.onBtn) rumble(S.rumble.left, S.rumble.right, S.rumble.ms);
+            if (now - S.lastBtn[which] < 300) return;   // 두 입력원(게임패드 API / HID 리포트)이 같은 클릭을 두 번 알려도 한 번만
+            S.lastBtn[which] = now;
+            const V = which === 'L3' ? S.l3 : S.rumble;
+            if (V.onBtn) rumble(V.left, V.right, V.ms, V.pat);
         }
-        function onInputReport(e) {   // USB 입력 리포트 0x01: data[8] bit7 = R3 (bit6 = L3)
+        function onInputReport(e) {   // USB 입력 리포트 0x01: data[8] bit7 = R3, bit6 = L3
             if (e.reportId !== 0x01 || S.mode !== 'usb' || e.data.byteLength < 9) return;
-            const down = (e.data.getUint8(8) & 0x80) !== 0;
-            if (down && !S.hidBtn) onBtn();
-            S.hidBtn = down;
+            const b8 = e.data.getUint8(8);
+            [['R3', 0x80], ['L3', 0x40]].forEach(([k, m]) => { const down = (b8 & m) !== 0; if (down && !S.hidBtn[k]) onBtn(k); S.hidBtn[k] = down; });
         }
         function startPoll() {
             if (S.poll) return;
@@ -6558,21 +6580,19 @@
                 const ps = (navigator.getGamepads && navigator.getGamepads()) || [];
                 for (const p of ps) {
                     if (p && /054c|dualsense|wireless controller/i.test(p.id)) {
-                        const down = !!(p.buttons[11] && p.buttons[11].pressed);   // R3
-                        if (down && !S.padBtn) onBtn();
-                        S.padBtn = down;
+                        [['R3', 11], ['L3', 10]].forEach(([k, i]) => { const down = !!(p.buttons[i] && p.buttons[i].pressed); if (down && !S.padBtn[k]) onBtn(k); S.padBtn[k] = down; });
                         return;
                     }
                 }
-                S.padBtn = false;
+                S.padBtn.R3 = S.padBtn.L3 = false;
             }, 100);   // R3 확인 주기 0.1초(눌림 감지 지연 최대 0.1초 — 체감 거의 없음, 부하 최소)
         }
-        function stopPoll() { if (S.poll) { clearInterval(S.poll); S.poll = null; } S.padBtn = S.hidBtn = false; }
+        function stopPoll() { if (S.poll) { clearInterval(S.poll); S.poll = null; } S.padBtn = { L3: false, R3: false }; S.hidBtn = { L3: false, R3: false }; }
 
         // USB를 뺐다 꽂기: 빠지면 정리, 다시 꽂히면(허용된 패드) 설정창 없이 자동 연결 + 저장된 설정 재적용
         navigator.hid.addEventListener('disconnect', e => {
             if (e.device === S.dev) {
-                ST.hidDisc++; stopPoll(); clearTimeout(S.rumbleTimer);
+                ST.hidDisc++; stopPoll(); clearRumble();
                 try { S.dev.removeEventListener('inputreport', onInputReport); } catch (err) {}
                 S.dev = null; S.mode = null; S.trigActive = false; S.ledSent = false; logTx('연결 끊김(disconnect 이벤트)'); setStatus('연결 끊김 — 다시 꽂으면 자동 연결됩니다'); refreshUI();
                 startWatch();
@@ -6657,14 +6677,24 @@
             const b2 = mkBtn('트리거 끄기', () => { ctl.L.sel.value = 'off'; ctl.R.sel.value = 'off'; triggersOff(); }, '#6b7280'); b2.dataset.dsNeed = '1';
             const ta = document.createElement('textarea'); ta.readOnly = true; ta.style.cssText = fieldCss() + 'display:none;width:100%;height:120px;margin-top:4px;font:11px/1.35 monospace;box-sizing:border-box;';
             const dg = mkBtn('진단', () => { const t = describeDev(S.dev); console.log('[neubie-ds] 진단\n' + t); ta.value = t; ta.style.display = 'block'; ta.select(); try { navigator.clipboard.writeText(t); } catch (e) {} }, '#4b5563');
-            const bar = document.createElement('div'); bar.style.cssText = 'display:flex;gap:5px;margin:2px 0 3px;flex-wrap:wrap;'; bar.append(conn, b1, b2, dg);
+            const modeSel = (() => { const e = document.createElement('select'); e.style.cssText = fieldCss(); [['both', '방식:기본'], ['v2', '방식:v2'], ['v1', '방식:v1'], ['chrome', '방식:크롬']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; e.appendChild(o); }); e.value = S.rumble.mode; e.style.width = '84px'; e.title = '진동 방식(기본=v1+v2 / v2=신형 펌웨어 / v1=구형 / 크롬=크롬 표준 진동) — 진동이 약하면 바꿔서 각 줄의 "테스트"로 비교해 보세요'; e.addEventListener('change', () => { S.rumble.mode = e.value; saveCfg(); }); return e; })();
+            const bar = document.createElement('div'); bar.style.cssText = 'display:flex;gap:5px;margin:2px 0 3px;flex-wrap:wrap;'; bar.append(conn, b1, b2, dg, modeSel);
             box.append(x, head, bar, buildTrigRow('L'), buildTrigRow('R'));
-            // 진동 한 줄
-            const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = S.rumble.onBtn; cb.addEventListener('change', () => { S.rumble.onBtn = cb.checked; saveCfg(); });
-            const lb = document.createElement('label'); lb.style.cssText = 'display:flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap;'; lb.append(cb, document.createTextNode('R3 진동'));
-            const b3 = mkBtn('테스트', () => rumble(S.rumble.left, S.rumble.right, S.rumble.ms), '#7c3aed'); b3.dataset.dsNeed = '1';
-            box.append(row('진동', lab('좌'), num(S.rumble.left, 0, 255, v => { S.rumble.left = v; saveCfg(); }), lab('우'), num(S.rumble.right, 0, 255, v => { S.rumble.right = v; saveCfg(); }), lab('길이'), num(S.rumble.ms, 20, 3000, v => { S.rumble.ms = v; saveCfg(); }), lab('ms'), lb, b3));
-            box.append(row('', lab('진동 방식'), (() => { const e = document.createElement('select'); e.style.cssText = fieldCss(); [['both', '기본(v1+v2)'], ['v2', 'v2(신형 펌웨어)'], ['v1', 'v1(구형)'], ['chrome', '크롬 표준']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; e.appendChild(o); }); e.value = S.rumble.mode; e.title = '진동이 약하면 방식을 바꿔 "테스트"로 비교해 보세요'; e.addEventListener('change', () => { S.rumble.mode = e.value; saveCfg(); }); return e; })(), lab('약하면 바꿔서 테스트')));
+            // 진동 두 줄: R3 / L3 각각 사용·패턴·좌우 세기·길이(단순 패턴만) — 패턴은 단순/심장박동(쿵×3)/드르륵/연타
+            const PATS = [['simple', '단순'], ['heart', '심장박동'], ['rattle', '드르륵'], ['taps', '연타']];   // 심장박동 = 쿵·쿵·쿵(세 번)
+            const vibRow = (name, V) => {
+                const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = V.onBtn; cb.addEventListener('change', () => { V.onBtn = cb.checked; saveCfg(); });
+                const lb = document.createElement('label'); lb.style.cssText = 'display:flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap;'; lb.append(cb); lb.title = name + ' 누르면 진동 사용';
+                const ps = document.createElement('select'); ps.style.cssText = fieldCss() + 'width:76px;'; ps.title = '진동 패턴 (심장박동 = 쿵·쿵·쿵 세 번)'; PATS.forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; ps.appendChild(o); }); ps.value = V.pat;
+                const msIn = num(V.ms, 20, 3000, v => { V.ms = v; saveCfg(); }); msIn.style.width = '44px';
+                const syncMs = () => { const on = V.pat === 'simple'; msIn.disabled = !on; msIn.style.opacity = on ? '1' : '.4'; msIn.title = on ? '' : '이 패턴은 길이가 정해져 있어요(단순 패턴에서만 사용)'; }; syncMs();
+                ps.addEventListener('change', () => { V.pat = ps.value; saveCfg(); syncMs(); });
+                const bt = mkBtn('테스트', () => rumble(V.left, V.right, V.ms, V.pat), '#7c3aed'); bt.dataset.dsNeed = '1';
+                const lv = num(V.left, 0, 255, v => { V.left = v; saveCfg(); }), rv = num(V.right, 0, 255, v => { V.right = v; saveCfg(); }); lv.style.width = rv.style.width = '38px';
+                const ml = lab('길이'); ml.title = '밀리초(ms) — 단순 패턴에서만 사용';
+                return row(name, lb, ps, lab('좌'), lv, lab('우'), rv, ml, msIn, bt);
+            };
+            box.append(vibRow('R3', S.rumble), vibRow('L3', S.l3));
             box.append(ta);
             refreshUI(true);
             return box;
@@ -6676,11 +6706,11 @@
         window.nbDs = {
             trigger(side, e) { const k = (String(side).toUpperCase() === 'L') ? 'L' : 'R'; Object.assign(S.trig[k], { type: 'cont' }, e || {}); if (ctl[k]) ctl[k].sel.value = S.trig[k].type; return applyTriggers(); },
             raw(side, bytes) { const k = (String(side).toUpperCase() === 'L') ? 'L' : 'R'; S.trig[k] = { type: 'raw', bytes: Array.from(bytes || []), start: 0, end: 255, force: 0 }; return applyTriggers(); },
-            rumble(l, r, ms) { return rumble(l == null ? 200 : l, r == null ? 120 : r, ms); },
+            rumble(l, r, ms, pat) { return rumble(l == null ? 200 : l, r == null ? 120 : r, ms, pat); },   // pat: 'simple'|'heart'|'rattle'|'taps'
             off() { if (ctl.L) { ctl.L.sel.value = 'off'; ctl.R.sel.value = 'off'; } return triggersOff(); },
             rumbleMode(m) { if (['both', 'v1', 'v2', 'chrome'].includes(m)) { S.rumble.mode = m; saveCfg(); } return S.rumble.mode; },
             diag() { return describeDev(S.dev); },
-            status() { return { connected: !!(S.dev && S.dev.opened), transport: S.mode, trig: JSON.parse(JSON.stringify(S.trig)), rumble: Object.assign({}, S.rumble) }; },
+            status() { return { connected: !!(S.dev && S.dev.opened), transport: S.mode, trig: JSON.parse(JSON.stringify(S.trig)), rumble: Object.assign({}, S.rumble), l3: Object.assign({}, S.l3) }; },
         };
     })();
 
