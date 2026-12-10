@@ -6265,6 +6265,11 @@
         if (!FEATURE_SWITCH.dsHaptics) return;
         if (window.top !== window) return;   // iframe 안에서는 동작하지 않는다(같은 패드를 여러 곳에서 동시에 제어하지 않도록)
         if (!navigator.hid) { console.info('[neubie-ds] 이 브라우저는 WebHID를 지원하지 않아 DualSense 햅틱을 쓰지 않습니다'); return; }
+        // 같은 페이지에 이 모듈이 두 번 실행되면(스크립트가 중복 설치된 경우 등) 두 개가 같은 패드에 LED를 번갈아 써서 깜빡이므로, 먼저 뜬 쪽만 동작한다.
+        const DE = document.documentElement, INST = Math.random().toString(36).slice(2, 7);
+        if (DE.getAttribute('data-nb-ds-inst') || window.nbDs) { console.warn('[neubie-ds] 이 페이지에는 이미 DualSense 모듈이 실행 중입니다(중복 설치 의심) — 이 사본은 동작하지 않습니다'); DE.setAttribute('data-nb-ds-dup', INST); return; }
+        DE.setAttribute('data-nb-ds-inst', INST);
+        const ST = { ledTx: [], ledTotal: 0, opens: 0, closes: 0, hidConn: 0, hidDisc: 0, focusEv: 0, blurEv: 0, rel: 0, t0: Date.now() };   // 진단용 카운터(전송 내용은 바꾸지 않음)
 
         const VID = 0x054C, PIDS = [0x0CE6, 0x0DF2];   // DualSense, DualSense Edge
         const S = {
@@ -6407,12 +6412,16 @@
                 return false;
             }
         }
+        function statLine() {
+            const now = Date.now(), n10 = ST.ledTx.filter(t => now - t < 10000).length, L = S.led;
+            return '통계: LED 전송 최근10초 ' + n10 + '회(누적 ' + ST.ledTotal + ') · 패턴=' + L.pattern + ' 색=' + L.color + ' 속도=' + L.speed + ' · 열기 ' + ST.opens + ' 닫기 ' + ST.closes + ' · HID connect ' + ST.hidConn + ' disconnect ' + ST.hidDisc + ' · 창 focus ' + ST.focusEv + ' blur ' + ST.blurEv + ' · hasFocus=' + document.hasFocus() + ' hidden=' + document.hidden + ' · 인스턴스 ' + INST + (DE.getAttribute('data-nb-ds-dup') ? ' (중복 사본 감지됨!)' : '') + ' · ' + location.host + ' · 경과 ' + Math.round((now - ST.t0) / 1000) + '초';
+        }
         function describeDev(dev) {
             const sum = rs => (rs || []).map(r => '0x' + r.reportId.toString(16) + '=' + ((r.items || []).reduce((a, it) => a + (it.reportSize || 0) * (it.reportCount || 0), 0) >> 3) + 'B').join(' ');
             const cols = (dev && dev.collections || []).map((c, i) => `  #${i} usagePage=0x${(c.usagePage || 0).toString(16)} usage=0x${(c.usage || 0).toString(16)} 입력[${sum(c.inputReports)}] 출력[${sum(c.outputReports)}] 피처[${sum(c.featureReports)}]`);
             return ['제품: ' + (dev ? (dev.productName + ' vid=0x' + dev.vendorId.toString(16) + ' pid=0x' + dev.productId.toString(16) + ' opened=' + dev.opened) : '연결 없음'),
                 '모드: ' + S.mode + ' / 사용 길이: ' + (S.outLen || '(미확인→47)') + ' / 자동보정 시도: ' + S.probed,
-                '컬렉션:'].concat(cols, ['최근 전송 기록:'], S.log.map(x => '  ' + x), ['UA: ' + navigator.userAgent]).join('\n');
+                '컬렉션:'].concat(cols, ['최근 전송 기록:'], S.log.map(x => '  ' + x), [statLine(), 'UA: ' + navigator.userAgent]).join('\n');
         }
 
         // '적용'/'끄기'는 패드에 보내는 동시에 이 브라우저에 저장한다 → 이후 자동 적용 대상
@@ -6439,7 +6448,7 @@
         function stopLed() { if (ledTimer) { clearInterval(ledTimer); ledTimer = null; } ledBusy = false; }
         async function ledOut(r, g, b) {
             if (ledBusy || !(S.dev && S.dev.opened && S.mode)) return;   // 이전 전송이 안 끝났으면 건너뜀(쌓이지 않게)
-            ledBusy = true;
+            ledBusy = true; ST.ledTotal++; ST.ledTx.push(Date.now()); if (ST.ledTx.length > 300) ST.ledTx.shift();
             try {
                 if (!S.ledPrimed) { S.ledPrimed = true; await send({ ledSetup: true }, true); }
                 await send({ led: { r, g, b } }, true);
@@ -6491,7 +6500,7 @@
                 if (r.reportId === 0x02) { let bits = 0; (r.items || []).forEach(it => { bits += (it.reportSize || 0) * (it.reportCount || 0); }); if (bits >= 8) S.outLen = bits >> 3; }
             }));
             S.mode = ids.includes(0x31) ? 'bt' : (ids.includes(0x02) ? 'usb' : null);
-            S.dev = dev; S.probed = false;
+            S.dev = dev; S.probed = false; ST.opens++;
             if (!S.mode) { setStatus('연결됨, 하지만 출력 리포트(0x02/0x31)를 찾지 못했습니다', true); return; }
             if (S.mode === 'bt') { try { await dev.receiveFeatureReport(0x05); } catch (e) { /* 이미 확장 모드일 수 있음 */ } }
             dev.addEventListener('inputreport', onInputReport);
@@ -6504,7 +6513,7 @@
         async function closeDevice(quiet, msg) {
             clearTimeout(S.rumbleTimer);
             stopPoll(); stopLed();
-            const dev = S.dev;
+            const dev = S.dev; if (dev) ST.closes++;
             if (dev) {
                 try { dev.removeEventListener('inputreport', onInputReport); } catch (e) {}
                 try { if (dev.opened) { if (!quiet) { if (S.trigActive) await send({ trig: OFF_TRIG }); await send({ rumble: { left: 0, right: 0 } }); } await dev.close(); } } catch (e) {}
@@ -6601,14 +6610,14 @@
         // USB를 뺐다 꽂기: 빠지면 정리, 다시 꽂히면(허용된 패드) 설정창 없이 자동 연결 + 저장된 설정 재적용
         navigator.hid.addEventListener('disconnect', e => {
             if (e.device === S.dev) {
-                stopPoll(); stopLed(); clearTimeout(S.rumbleTimer);
+                ST.hidDisc++; stopPoll(); stopLed(); clearTimeout(S.rumbleTimer);
                 try { S.dev.removeEventListener('inputreport', onInputReport); } catch (err) {}
                 S.dev = null; S.mode = null; S.trigActive = false; S.ledPrimed = false; logTx('연결 끊김(disconnect 이벤트)'); setStatus('연결 끊김 — 다시 꽂으면 자동 연결됩니다'); refreshUI();
                 startWatch();
             }
         });
         navigator.hid.addEventListener('connect', e => {
-            logTx('connect 이벤트');
+            logTx('connect 이벤트'); ST.hidConn++;
             if (e.device && e.device.vendorId === VID && PIDS.includes(e.device.productId)) { clearTimeout(reconnTimer); reconnTimer = setTimeout(() => autoConnect(8), 400); }
         });
         window.addEventListener('gamepadconnected', e => {   // 게임패드 API가 패드를 다시 인식한 순간에도 한 번 더 시도(HID 이벤트 보강)
@@ -6629,8 +6638,8 @@
         });
         // 다른 창으로 포커스가 옮겨가면 놓고, 돌아오면 다시 잡는다. (iframe 클릭처럼 잠깐 blur만 되는 경우는 거른다)
         let blurTimer = null;
-        window.addEventListener('blur', () => { clearTimeout(blurTimer); blurTimer = setTimeout(() => { if (!document.hasFocus()) releaseQuiet('다른 창 사용 중 — 패드 연결을 잠시 놓음'); }, 250); });
-        window.addEventListener('focus', () => { clearTimeout(blurTimer); autoConnect(4); });
+        window.addEventListener('blur', () => { ST.blurEv++; clearTimeout(blurTimer); blurTimer = setTimeout(() => { if (!document.hasFocus()) releaseQuiet('다른 창 사용 중 — 패드 연결을 잠시 놓음'); }, 250); });
+        window.addEventListener('focus', () => { ST.focusEv++; clearTimeout(blurTimer); autoConnect(4); });
         window.addEventListener('pagehide', () => { if (S.dev && S.dev.opened && S.trigActive) { send({ trig: OFF_TRIG }); send({ rumble: { left: 0, right: 0 } }); } });   // 새로고침/닫기 때 저항이 남지 않게(최선) — 새 페이지가 열리면 저장된 설정을 다시 적용
 
         // ── UI ── (Alt+Q 대시보드 테마/일일 업무 카드 크기에 맞는 '공유 창'으로 뜬다. 대시보드 쪽 🎮 버튼이 nbDsPanel.build(T)를 호출)
