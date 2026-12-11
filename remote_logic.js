@@ -13,17 +13,18 @@
     //  drivingStatusBar 개입카드(/remote/multiple/driving) 페이지 레이아웃 재정렬 전체 —
     //                   상태바 상단 이동, 헤더/임무바/여백 압축, '다음 개입 요청' 자동 OFF
     //  hotkeys          게임패드 커스텀 핫키 전체 — D-PAD 밝기·화질·자동정지·지도·프리셋, R3 횡단하기
-    //  dsHaptics        DualSense 햅틱 모듈(WebHID) — 어댑티브 트리거·R3 진동·라이트바 네온 보라 고정 (설정창은 히든: '패드 키변경/테스트' 아이콘 5연타)
+    //  dsHaptics        DualSense 햅틱 모듈(WebHID) — 어댑티브 트리거·R3 진동·라이트바 네온 보라 고정 (설정창: Alt+Q 대시보드 테마 버튼 오른쪽 🎮 버튼, 사용자명이 NB_DS_USERS 일 때만 보임)
     // ══════════════════════════════════════════════════════════════════════════
     const FEATURE_SWITCH = Object.freeze({
         multiHelper: true,
         drivingStatusBar: true,
         hotkeys: true,
         dsHaptics: true,
-        copyInfo: true,       // 슬랙 보고용 '기체명 + 현시각 모니터링 요원 태그' 복사 (터치패드 우측 클릭 / 콘솔 nbCopy.copy())
+        copyInfo: true,       // 슬랙 보고용 복사 — 터치패드 우측 클릭: 기본('기체명+123+cc.') 또는 숫자 1~5를 쓴 뒤 3초 안이면 그 번호의 커스텀 문구 / 중앙 클릭: 인식된 숫자 확인 토스트 (콘솔 nbCopy.copy())
         dsLed: true,          // 패드 연결 시 라이트바를 네온 보라색 고정으로(연결당 1회만 전송, 패턴/타이머 없음). false면 LED는 전혀 건드리지 않음
     });
     window.nbSwitch = FEATURE_SWITCH;   // 콘솔 확인용(읽기 전용): nbSwitch
+    const NB_DS_USERS = ['최윤혁'];     // DualSense 설정 버튼(Alt+Q 대시보드 테마 버튼 오른쪽)이 보이는 사용자 — 저장된 성명(neubie_user_name)이 여기 있을 때만. 추가는 ['최윤혁', '홍길동']
 
     // 성남 배터리 조회용 숨김 iframe(data-nb-batt-probe) 안에서는 이 스크립트를 돌리지 않는다.
     // (부모 페이지가 같은 origin의 iframe DOM을 직접 읽으므로 iframe 쪽 주입은 불필요,
@@ -2854,6 +2855,23 @@
         titleWrap.appendChild(title);
         titleWrap.appendChild(patchBtn);
         titleWrap.appendChild(themeBtn);
+        // DualSense 설정 버튼 — 다크/라이트 버튼 오른쪽. localStorage 에 저장된 사용자명이 NB_DS_USERS 에 있을 때만 보인다(다른 사람에게는 아예 만들지 않음).
+        if (window.nbDsPanel && NB_DS_USERS.includes(String(localStorage.getItem('neubie_user_name') || '').trim())) {
+            const dsBtn = document.createElement('button');
+            dsBtn.type = 'button'; dsBtn.dataset.nbDsOpen = '1';
+            dsBtn.innerHTML = nbIcon('gamepad', 17, T.isDark ? '#ffffff' : '#6d4aa0');
+            dsBtn.title = 'DualSense 설정 (진동 · 트리거 · 터치패드)';
+            dsBtn.setAttribute('aria-label', 'DualSense 설정');
+            dsBtn.style.cssText = `
+                background:${T.isDark ? 'rgba(255,255,255,0.16)' : '#ffffff'}; border:1.5px solid ${_tgBorder}; color:${T.text};
+                border-radius:9px; padding:0 8px; height:28px; box-sizing:border-box; cursor:pointer; flex-shrink:0; display:inline-flex; align-items:center; justify-content:center;
+                margin-left:6px; vertical-align:middle; box-shadow:0 1px 3px rgba(0,0,0,0.25); transition:all 0.2s;
+            `;
+            dsBtn.onmouseenter = () => { dsBtn.style.borderColor = GREEN_HOVER; };
+            dsBtn.onmouseleave = () => { dsBtn.style.borderColor = _tgBorder; };
+            dsBtn.onclick = () => { if (isSharedPopupOpen('ds-haptics')) hideSharedPopup(); else showSharedPopup('ds-haptics', window.nbDsPanel.build(T)); };
+            titleWrap.appendChild(dsBtn);
+        }
 
 
         const gamepadToggleUI = createToggleRow(nbIcon('gamepad', 19, '#0e7490'), FEATURE_SWITCH.hotkeys ? '패드 키변경/테스트' : '패드 키변경/테스트 (관리자 잠금)', !isDpadBindingOff(),
@@ -2869,23 +2887,6 @@
             }
         );
         const gamepadBtn = gamepadToggleUI.row;
-        // 히든 진입: '패드 키변경/테스트' 줄의 게임패드 아이콘을 1초 안에 5번 클릭 → DualSense 설정창(일일 업무 카드 자리). 평소 UI에는 아무 표시도 없다.
-        {
-            const iconEl = gamepadBtn.querySelector('.nb-toggle-label > span');
-            if (iconEl && window.nbDsPanel) {
-                iconEl.dataset.nbDsSecret = '1';
-                let clicks = [];
-                iconEl.addEventListener('click', (e) => {
-                    const now = Date.now();
-                    clicks = clicks.filter(t => now - t < 1000); clicks.push(now);
-                    if (clicks.length >= 5) {
-                        clicks = [];
-                        e.stopPropagation();   // 5번째 클릭은 기존 '패드 메뉴 열기/닫기'로 넘기지 않는다
-                        if (isSharedPopupOpen('ds-haptics')) hideSharedPopup(); else showSharedPopup('ds-haptics', window.nbDsPanel.build(T));
-                    }
-                }, true);
-            }
-        }
         if (!FEATURE_SWITCH.hotkeys) {   // 비상 스위치 OFF → 다중 도우미 토글과 같은 회색 잠금 표시
             gamepadToggleUI.input.disabled = true;
             gamepadBtn.style.opacity = '0.45'; gamepadBtn.style.filter = 'grayscale(1)'; gamepadBtn.style.cursor = 'not-allowed';
@@ -6261,12 +6262,21 @@
           · 맨 위 = 지금 보고 있는 기체명, 123 = 붙여넣은 뒤 직접 고칠 자리, cc. = 현시각 모니터링 요원 이름표(N시 담당 = (N-1):50 ~ N:50).
           · 이름표는 근무자 명단(NB_PERSONNEL)의 '이름 + 근무시간'으로 만든다. 명단에 없으면 '@이름'만 붙인다.
         · 실행: 듀얼센스 터치패드 '우측 1/3'을 눌렀을 때(USB, DualSense 모듈에서 호출) 또는 콘솔 nbCopy.copy().
+        · 커스텀 문구(숫자 1~5): 터치패드에 숫자를 쓰면(SECTION 13-4) 그 숫자가 '쓰고 나서 3초 동안만' 유효하다.
+          · 중앙 클릭 → '커스텀 N' 토스트(2초)로 인식된 숫자 확인 · 우측 클릭 → 그 번호의 커스텀 문구를 복사. 3초가 지나면 우측 클릭은 위의 기본 복사로 돌아간다.
+          · 문구는 설정창(Alt+Q → 테마 버튼 오른쪽 🎮 → 터치패드 탭)에서 입력한다: 굵게(B / Ctrl+B)·줄바꿈 지원. 저장: localStorage neubie_tp_cfg (이 사이트 주소별로 따로 저장됨).
+          · 문구 안의 @이름 / @이름(0900-1800)(U): 근무자 명단에 있으면 슬랙 멘션 링크로 복사 → 슬랙에서 엔터 없이 바로 태그. 명단에 없는 이름은 글자 그대로.
+          · 문구 안의 {기체} = 지금 보고 있는 기체명, {담당} = 현시각 모니터링 요원 이름표(들) (선택 기능).
         · 완료/실패는 화면 상단 중앙에 2초간 토스트로 알린다.
         · 비상 스위치: FEATURE_SWITCH.copyInfo = false
         · 기체명만 굵게 + 이름표는 슬랙 멘션 링크: text/html(<b>기체명</b>, <a href="https://slack.com/team/슬랙ID">@이름…</a>)과 text/plain을 함께 복사한다.
           슬랙에 붙여넣으면 기체명은 굵게, 이름표는 엔터 없이 바로 태그가 된다. 서식을 모르는 곳엔 일반 글자(@이름(시간)(U))로 붙는다.
-        · 콘솔: nbCopy.copy() / nbCopy.text()·nbCopy.html()(복사 없이 결과만 확인) / nbCopy.tagMode('name'|'id')
+        · 콘솔: nbCopy.copy() / nbCopy.text()·nbCopy.html()(복사 없이 결과만 확인) / nbCopy.tagMode('name'|'id') / nbCopy.customText(n)·customHtml(n)·copyCustom(n)·phrase(n)·setPhrase(n, [[글자, 굵게0/1], …])
        ============================================================ */
+    // 터치패드 설정(커스텀 문구 'ph' + 필기 학습 샘플 'smp')은 한 키에 함께 저장한다. 읽기/쓰기는 항상 '읽고 → 일부만 바꾸고 → 쓰기'로 서로 덮어쓰지 않게 한다.
+    const NB_TP_KEY = 'neubie_tp_cfg';
+    function nbTpRead() { try { const c = JSON.parse(localStorage.getItem(NB_TP_KEY) || 'null'); return c && typeof c === 'object' ? c : {}; } catch (e) { return {}; } }
+    function nbTpWrite(fn) { try { const c = nbTpRead(); fn(c); c.v = 1; localStorage.setItem(NB_TP_KEY, JSON.stringify(c)); return true; } catch (e) { return false; } }
     const NB_PERSONNEL = [
         ['김지훈', '(0700-1600)(U)', 'U07LD5HA6KC'], ['오정훈', '(0700-1600)(U)', 'U081BN7R3FX'], ['호덕진', '(0700-1600)(U)', 'U0AQ3C9SC2J'],
         ['이기완', '(0700-1600)(U)', 'U0ARS0PD2AW'], ['김경환', '(0800-1700)(U)', 'U0837ER4DH7'], ['박효선', '(0800-1700)(U)', 'U07PFT5K2GN'],
@@ -6341,7 +6351,7 @@
                     toastEl.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483647;padding:7px 16px;border-radius:999px;font:600 13px/1.2 system-ui,-apple-system,"Malgun Gothic",sans-serif;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none;transition:opacity .2s;';
                     (document.body || document.documentElement).appendChild(toastEl);
                 }
-                toastEl.textContent = msg; toastEl.style.background = bad ? '#b91c1c' : '#16a34a'; toastEl.style.opacity = '1';
+                toastEl.textContent = msg; toastEl.style.background = bad === 'info' ? '#2563eb' : bad ? '#b91c1c' : '#16a34a'; toastEl.style.opacity = '1';   // 기본 초록=성공, 빨강=실패, 'info'=파랑(확인용)
                 clearTimeout(toastTimer);
                 toastTimer = setTimeout(() => { if (toastEl) { toastEl.style.opacity = '0'; setTimeout(() => { if (toastEl && toastEl.style.opacity === '0') toastEl.remove(); }, 250); } }, 2000);
             } catch (e) {}
@@ -6368,11 +6378,240 @@
             toast('✅ 복사 완료!' + (b.names === null ? ' (근무자 확인 안 됨 — 이름표 없이 복사)' : !b.names.length ? ' (현시각 근무자 없음)' : '') + (ok === 'plain' ? ' (서식 없이)' : ''));
             return true;
         }
+        // ── 커스텀 문구(숫자 1~5) ──────────────────────────────────────────────
+        // 문구는 [[글자, 굵게0/1], …] 조각 목록으로 저장한다(줄바꿈은 글자 안의 \n). 복사할 때마다 저장소에서 새로 읽는다.
+        //  · @이름 또는 @이름(0900-1800)(U): 근무자 명단에 있으면 슬랙 멘션 링크로(엔터 없이 바로 태그), 없으면 글자 그대로.
+        //  · {기체}: 지금 보고 있는 기체명 · {담당}: 현시각 모니터링 요원 이름표(들) — 글자 사이에 넣어 쓰는 선택 기능.
+        const NAMES_DESC = NB_PERSONNEL.map(x => x[0]).sort((a, b) => b.length - a.length);
+        function normRuns(r) {
+            if (!Array.isArray(r)) return [];
+            const out = []; let total = 0;
+            for (const x of r) {
+                if (!Array.isArray(x)) continue;
+                let t = String(x[0] == null ? '' : x[0]).replace(/\r/g, '').replace(/\u00a0/g, ' ');
+                if (!t) continue;
+                if (total + t.length > 2000) t = t.slice(0, 2000 - total);   // 한 문구 2000자 상한
+                total += t.length; const b = x[1] ? 1 : 0;
+                if (out.length && out[out.length - 1][1] === b) out[out.length - 1][0] += t; else out.push([t, b]);
+                if (total >= 2000) break;
+            }
+            while (out.length) { const l = out[out.length - 1], t = l[0].replace(/\s+$/, ''); if (t) { l[0] = t; break; } out.pop(); }   // 끝의 공백·빈 줄은 버림
+            return out;
+        }
+        function phrase(n) { const c = nbTpRead(); return normRuns(c.ph && c.ph[String(n)]); }
+        function setPhrase(n, runs) { const r = normRuns(runs); return nbTpWrite(c => { c.ph = c.ph || {}; if (r.length) c.ph[String(n)] = r; else delete c.ph[String(n)]; }); }
+        function parseItems(runs) {
+            const out = [], isHan = ch => /[가-힣]/.test(ch || '');
+            for (const [t, b] of runs) {
+                let buf = '';
+                const flush = () => { if (buf) { out.push({ k: 't', s: buf, b }); buf = ''; } };
+                for (let i = 0; i < t.length;) {
+                    const ch = t[i];
+                    if (ch === '{' && (t.startsWith('{기체}', i) || t.startsWith('{담당}', i))) { flush(); out.push({ k: t.startsWith('{기체}', i) ? 'robot' : 'who', b }); i += 4; continue; }
+                    if (ch === '@') {
+                        const nm = NAMES_DESC.find(x => t.startsWith(x, i + 1));
+                        if (nm) {
+                            let j = i + 1 + nm.length; const m = /^\(\d{4}-\d{4}\)\(U\)/.exec(t.slice(j));
+                            if (m) j += m[0].length;
+                            // '@이준호'처럼 명단 이름 뒤에 한글이 더 붙으면(명단에 없는 다른 사람) 엉뚱한 사람을 태그하지 않도록 글자 그대로 둔다. ('님'은 허용)
+                            if (m || !isHan(t[j]) || t[j] === '님') { flush(); out.push({ k: 'm', name: nm, b }); i = j; continue; }
+                        }
+                    }
+                    buf += ch; i++;
+                }
+                flush();
+            }
+            return out;
+        }
+        function buildCustom(n) {
+            const runs = phrase(n);
+            if (!runs.length) return { empty: true };
+            let robotMissing = false, namesState = 'ok';
+            const items = [];
+            for (const it of parseItems(runs)) {
+                if (it.k === 'robot') { const r = robotName(); if (!r) robotMissing = true; else items.push({ k: 't', s: r, b: it.b }); }
+                else if (it.k === 'who') {
+                    const nm = currentNames();
+                    if (nm === null) namesState = 'unknown'; else if (!nm.length) namesState = 'none';
+                    else nm.forEach((x, i) => { if (i) items.push({ k: 't', s: ' ', b: 0 }); items.push({ k: 'm', name: x, b: 0 }); });
+                } else items.push(it);
+            }
+            const lines = [[]];
+            for (const it of items) {
+                if (it.k !== 't') { lines[lines.length - 1].push(it); continue; }
+                it.s.split('\n').forEach((part, i) => { if (i) lines.push([]); if (part) lines[lines.length - 1].push({ k: 't', s: part, b: it.b }); });
+            }
+            const esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const sp = x => esc(x).replace(/ {2,}/g, m => ' ' + '&nbsp;'.repeat(m.length - 1));
+            const mHtml = nm => { const p = PMAP.get(nm); return p ? '<a href="https://slack.com/team/' + esc(p[2]) + '" data-link-type="mention" data-slack-id="' + esc(p[2]) + '">@' + esc(p[0] + p[1]) + '</a>' : esc('@' + nm); };
+            const lastIt = items[items.length - 1], tail = lastIt && lastIt.k === 'm' ? ' ' : '';   // 이름표로 끝나면 뒤에 공백(이어 쓸 때 태그에 붙지 않게)
+            const text = lines.map(l => l.map(it => it.k === 'm' ? tag(it.name) : it.s).join('')).join('\n') + tail;
+            const html = lines.map(l => l.length ? '<p>' + l.map(it => it.k === 'm' ? mHtml(it.name) : (it.b ? '<b>' + sp(it.s) + '</b>' : sp(it.s))).join('') + (l === lines[lines.length - 1] ? tail : '') + '</p>' : '<p><br></p>').join('');
+            return { n, text, html, robotMissing, namesState };
+        }
+        async function copyCustom(n) {
+            const now = Date.now(); if (now - lastAt < 400) return false; lastAt = now;
+            const b = buildCustom(n);
+            if (b.empty) { toast('⚠️ 커스텀 ' + n + ' 문구가 비어 있어요', true); return false; }
+            if (b.robotMissing) { toast('⚠️ 기체명을 찾지 못했어요 ({기체} 사용 중 — 일반 접속 페이지에서 사용)', true); return false; }
+            const ok = await write(b.text, b.html);
+            if (!ok) { toast('⚠️ 복사 실패 — 화면을 한 번 클릭하고 다시 눌러 주세요', true); return false; }
+            toast('✅ 커스텀 ' + n + ' 복사 완료!' + (b.namesState === 'unknown' ? ' (근무자 확인 안 됨 — {담당} 비움)' : b.namesState === 'none' ? ' (현시각 근무자 없음)' : '') + (ok === 'plain' ? ' (서식 없이)' : ''));
+            return true;
+        }
+        function preview(n) {   // 터치패드 중앙 클릭: 지금 인식된 숫자가 몇 번 문구인지 토스트로 확인(2초)
+            if (!n) { toast('입력된 숫자 없음', 'info'); return; }
+            if (!phrase(n).length) toast('커스텀 ' + n + ' (문구 비어 있음)', true); else toast('커스텀 ' + n, 'info');
+        }
         return {
+            copyCustom, preview, phrase, setPhrase, customText: n => buildCustom(n).text, customHtml: n => buildCustom(n).html, toast,
             copy, text: () => build().text, html: () => build().html, tagMode(m) { if (m === 'name' || m === 'id') { tagMode = m; try { localStorage.setItem(KEY, JSON.stringify({ tagMode: m })); } catch (e) {} } return tagMode; },
         };
     })();
     if (FEATURE_SWITCH.copyInfo) window.nbCopy = nbCopyInfo;
+
+    /* ============================================================
+        SECTION 13-4. 터치패드 숫자 필기(1~5) — 획 모으기 · 인식 · 3초 유효
+       ------------------------------------------------------------
+        · DualSense 모듈(SECTION 14)이 터치패드 손가락 좌표를 매 리포트마다 넘겨주면, 여기서 '획'을 모아 숫자 1~5 중 하나로 인식한다.
+          (듀얼센스가 없거나 터치패드를 안 쓰면 이 모듈은 아무 일도 하지 않는다 — 타이머도 필기 중에만 잠깐 쓴다.)
+        · 한 글자 = 마지막 획이 끝나고 0.6초 안에 이어 쓴 획들(4·5처럼 여러 획인 숫자도 가능). 0.6초가 지나면 인식해서 확정한다.
+        · 인식된 숫자는 '쓰고 나서' 딱 3초만 유효하다(VALID_MS). 3초가 지나면 자동으로 무효 — 유효한 숫자가 없으면 우측 클릭은 기본 복사로 동작한다.
+        · 터치패드를 '누르는' 손가락의 획은 글자에서 뺀다(중앙/우측 클릭이 글자 일부로 섞이지 않게). 두 손가락이 동시에 닿은 획도 뺀다.
+        · 인식은 점 구름 비교($P 방식)다: 내장 모양(숫자별 여러 가지) + 사용자가 설정창에서 '학습'시킨 내 필기(숫자별 최대 8개)와 가장 가까운 숫자를 고른다.
+          너무 작은 터치(글자 크기 180 미만)나 어느 숫자와도 닮지 않은 낙서는 인식하지 않는다(숫자 없음).
+        · 콘솔: nbTpPen.current() (지금 유효한 숫자, 없으면 0) / nbTpPen.view() / nbTpPen.learn(n)
+       ============================================================ */
+    const nbTpPen = (() => {
+        if (!FEATURE_SWITCH.copyInfo) return null;
+        const GAP_MS = 600, VALID_MS = 3000, MIN_SIZE = 180, MIN_PATH = 90, N_PTS = 32, MAX_PTS = 1500, MAX_SMP = 8;
+        const MAX_D = 0.13;          // 평균 점 거리(글자 크기 대비) 이 값을 넘으면 '어느 숫자도 아님'
+        const MARGIN = 1.10;         // 1등과 다른 숫자 중 2등의 거리 비율이 이보다 작으면(너무 애매하면) 인식하지 않음 — 틀린 숫자로 복사되는 것보다 다시 쓰는 편이 낫다
+        const arc = (cx, cy, rx, ry, a0, a1, n = 14) => { const o = []; for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; o.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); } return o; };
+        // 내장 모양(0~1 상자, y는 아래로). 숫자마다 여러 가지 쓰는 방식을 넣어 둔다.
+        const BASE = {
+            1: [[[[.5, 0], [.5, 1]]], [[[.2, .25], [.5, 0], [.5, 1]]], [[[.5, 0], [.5, 1]], [[.2, 1], [.85, 1]]], [[[.62, 0], [.4, 1]]], [[[.25, .22], [.55, 0], [.55, 1]], [[.2, 1], [.9, 1]]]],
+            2: [[arc(.5, .27, .38, .27, 195, 400).concat([[.08, 1], [.95, 1]])], [arc(.5, .27, .38, .27, 195, 400).concat([[.08, 1]]), [[.08, 1], [.95, 1]]], [[[.15, .15], [.5, 0], [.85, .2], [.15, 1], [.9, 1]]]],
+            3: [[arc(.45, .25, .38, .25, 200, 450).concat(arc(.45, .75, .42, .25, 270, 520))], [[[.1, .02], [.85, .02], [.5, .45]].concat(arc(.45, .73, .42, .27, 270, 520))], [arc(.45, .25, .38, .25, 200, 450), arc(.45, .75, .42, .25, 270, 520)]],
+            4: [[[[.7, 0], [.05, .65], [.95, .65]], [[.7, 0], [.7, 1]]], [[[.7, 1], [.7, 0], [.05, .65], [.95, .65]]], [[[.2, 0], [.2, .55], [.9, .55]], [[.7, 0], [.7, 1]]]],
+            5: [[[[.85, 0], [.2, 0], [.14, .47]].concat(arc(.45, .73, .45, .27, 245, 520))], [[[.85, 0], [.2, 0]], [[.2, 0], [.14, .47]], arc(.45, .73, .45, .27, 245, 520)], [[[.85, 0], [.2, 0], [.14, .47]], arc(.45, .73, .45, .27, 245, 520)]],
+        };
+        const lenOf = st => { let L = 0; for (let i = 1; i < st.length; i++) L += Math.hypot(st[i][0] - st[i - 1][0], st[i][1] - st[i - 1][1]); return L; };
+        function resampleStroke(st, n) {
+            if (st.length < 2) return Array.from({ length: n }, () => (st[0] || [0, 0]).slice());
+            const L = lenOf(st); if (L <= 0) return Array.from({ length: n }, () => st[0].slice());
+            const step = L / (n - 1), out = [st[0].slice()]; let acc = 0, a = st[0];
+            for (let i = 1; i < st.length; i++) {
+                const b = st[i]; let d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+                while (d > 0 && acc + d >= step - 1e-9 && out.length < n) { const t = (step - acc) / d, q = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]; out.push(q); a = q; d = Math.hypot(b[0] - a[0], b[1] - a[1]); acc = 0; }
+                acc += d; a = b;
+            }
+            while (out.length < n) out.push(st[st.length - 1].slice());
+            return out;
+        }
+        // 획들 → 정규화된 점 구름(32점, 글자 크기 1, 무게중심 0). 획 사이는 이어 붙이지 않고, 획 길이에 비례해 점을 나눠 준다.
+        function cloud(strokes) {
+            const ls = strokes.map(lenOf), tot = ls.reduce((a, b) => a + b, 0) || 1;
+            const ns = ls.map(l => Math.max(2, Math.round(N_PTS * l / tot))); let sum = ns.reduce((a, b) => a + b, 0), guard = 80;
+            while (sum !== N_PTS && guard--) { const i = ns.indexOf(Math.max(...ns)); if (sum > N_PTS) { if (ns[i] <= 2) break; ns[i]--; sum--; } else { ns[i]++; sum++; } }
+            let pts = []; strokes.forEach((st, i) => { pts = pts.concat(resampleStroke(st, ns[i])); });
+            let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, cx = 0, cy = 0;
+            for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); cx += p[0]; cy += p[1]; }
+            const sc = Math.max(x1 - x0, y1 - y0) || 1; cx /= pts.length; cy /= pts.length;
+            return pts.map(p => [(p[0] - cx) / sc, (p[1] - cy) / sc]);
+        }
+        function cloudDist(A, B, start) {
+            const n = A.length, used = new Uint8Array(n); let sum = 0, i = start;
+            do { let best = 1e9, bj = -1; for (let j = 0; j < n; j++) { if (used[j]) continue; const d = Math.hypot(A[i][0] - B[j][0], A[i][1] - B[j][1]); if (d < best) { best = d; bj = j; } } used[bj] = 1; sum += (1 - ((i - start + n) % n) / n) * best; i = (i + 1) % n; } while (i !== start);
+            return sum;
+        }
+        function dist(A, B) {   // 평균 점 거리(글자 크기 대비)
+            const n = A.length, step = Math.max(1, Math.floor(Math.sqrt(n))); let m = 1e9;
+            for (let i = 0; i < n; i += step) m = Math.min(m, cloudDist(A, B, i), cloudDist(B, A, i));
+            return m / ((n + 1) / 2);
+        }
+        let tplCache = null;
+        function templates() {
+            if (tplCache) return tplCache;
+            tplCache = {};
+            for (const d of [1, 2, 3, 4, 5]) {
+                tplCache[d] = [];
+                for (const t of BASE[d]) for (const wx of [0.7, 1, 1.35]) tplCache[d].push(cloud(t.map(st => st.map(p => [p[0] * wx, p[1]]))));   // 가로 폭 3가지
+            }
+            return tplCache;
+        }
+        function userSamples() {
+            const c = nbTpRead(), o = {};
+            for (const d of [1, 2, 3, 4, 5]) o[d] = ((c.smp && c.smp[d]) || []).filter(a => Array.isArray(a) && a.length === N_PTS * 2).map(a => { const p = []; for (let i = 0; i < a.length; i += 2) p.push([+a[i] || 0, +a[i + 1] || 0]); return p; });
+            return o;
+        }
+        function bbox(strokes) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const st of strokes) for (const p of st) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } return { w: x1 - x0, h: y1 - y0 }; }
+        // 반환: { n(1~5, 못 알아보면 0), d(1등 거리), ranks:[{n,d}…(가까운 순)], why }
+        function recognize(strokes) {
+            if (!strokes.length || strokes.length > 6) return { n: 0, d: 9, ranks: [], why: strokes.length ? '획이 너무 많아요' : '획 없음' };
+            const bb = bbox(strokes), size = Math.max(bb.w, bb.h);
+            if (size < MIN_SIZE) return { n: 0, d: 9, ranks: [], why: '너무 작아요' };
+            if (strokes.length === 1) {   // 곧은 선 한 줄: 세로에 가까우면(수직에서 약 30° 이내) 1, 가로·대각선은 숫자가 아님
+                const st = strokes[0], dx = st[st.length - 1][0] - st[0][0], dy = st[st.length - 1][1] - st[0][1], chord = Math.hypot(dx, dy);
+                if (chord > 0 && lenOf(st) <= 1.15 * chord) return Math.abs(dx) <= 0.6 * Math.abs(dy) ? { n: 1, d: 0, ranks: [{ n: 1, d: 0 }], why: '세로선' } : { n: 0, d: 9, ranks: [], why: '곧은 선(세로가 아님)' };
+            }
+            const C = cloud(strokes), T = templates(), U = userSamples(), best = {};
+            for (const d of [1, 2, 3, 4, 5]) { let m = 1e9; for (const t of T[d]) m = Math.min(m, dist(C, t)); for (const t of U[d]) m = Math.min(m, dist(C, t) * 0.9); best[d] = m; }   // 내 필기 샘플은 같은 거리여도 조금 유리하게
+            const ranks = [1, 2, 3, 4, 5].map(d => ({ n: d, d: +best[d].toFixed(4) })).sort((a, b) => a.d - b.d);
+            if (ranks[0].d > MAX_D) return { n: 0, d: ranks[0].d, ranks, why: '어느 숫자와도 달라요' };
+            if (ranks[1].d < ranks[0].d * MARGIN) return { n: 0, d: ranks[0].d, ranks, why: ranks[0].n + '/' + ranks[1].n + ' 구분이 애매해요' };
+            return { n: ranks[0].n, d: ranks[0].d, ranks, why: '' };
+        }
+
+        // ── 획 모으기 ──
+        let strokes = [], cur = null, timer = 0, lastEnd = 0, armed = { n: 0, at: 0 }, last = null;
+        const subs = [];
+        const emit = () => { for (let i = subs.length - 1; i >= 0; i--) { try { if (subs[i]() === false) subs.splice(i, 1); } catch (e) { subs.splice(i, 1); } } };
+        function endStroke() {
+            if (!cur) return;
+            const st = cur; cur = null;
+            if (!st.bad && st.pts.length >= 2 && lenOf(st.pts) >= MIN_PATH) { strokes.push(st.pts); lastEnd = Date.now(); }
+            if (strokes.length) { clearTimeout(timer); timer = setTimeout(finalize, GAP_MS); }   // 버려진 획(터치·클릭)이어도 앞서 쓴 획은 제때 확정되도록 다시 시계를 건다
+            emit();
+        }
+        function finalize() {
+            clearTimeout(timer); timer = 0;
+            if (!strokes.length) return;
+            const ss = strokes; strokes = [];
+            const res = recognize(ss);
+            last = { ss, res, at: Date.now() };
+            armed = res.n ? { n: res.n, at: lastEnd } : { n: 0, at: 0 };   // 못 알아본 필기는 이전 숫자도 지움(엉뚱한 숫자로 복사되지 않게)
+            emit();
+        }
+        // cur2: 이번 리포트의 손가락 [{id,x,y}|null, {id,x,y}|null]
+        function touch(cur2) {
+            const f = cur2[0] || cur2[1];
+            if (!f) { if (cur) endStroke(); return; }
+            const multi = !!(cur2[0] && cur2[1]);
+            if (cur && cur.id !== f.id) endStroke();
+            if (!cur) { cur = { id: f.id, pts: [], bad: false }; clearTimeout(timer); timer = 0; }   // 새 획이 시작되면 이전 획들과 한 글자로 묶는다
+            if (multi) cur.bad = true;
+            const p = cur.pts, q = p[p.length - 1];
+            if (!q || q[0] !== f.x || q[1] !== f.y) { if (p.length < MAX_PTS) p.push([f.x, f.y]); else cur.bad = true; emit(); }
+        }
+        // 터치패드 클릭 순간: 누르는 손가락의 획은 버리고, 이미 끝난 획들은 지금 바로 한 글자로 확정한다.
+        function clickEdge() { if (cur) cur.bad = true; if (strokes.length) finalize(); }
+        function current(now) { const t = now == null ? Date.now() : now; if (armed.n && t - armed.at <= VALID_MS) return armed.n; return 0; }
+        function remaining(now) { const t = now == null ? Date.now() : now; return armed.n ? Math.max(0, VALID_MS - (t - armed.at)) : 0; }
+        function norm(strokesArr) { return cloud(strokesArr); }
+        function learn(n) {   // 마지막으로 확정된 필기를 숫자 n의 '내 필기'로 저장
+            if (!(n >= 1 && n <= 5) || !last || !last.ss.length) return false;
+            const flat = []; norm(last.ss).forEach(p => { flat.push(+p[0].toFixed(4), +p[1].toFixed(4)); });
+            return nbTpWrite(c => { c.smp = c.smp || {}; const a = (c.smp[n] = c.smp[n] || []); a.push(flat); while (a.length > MAX_SMP) a.shift(); });
+        }
+        function sampleCount(n) { const c = nbTpRead(); return ((c.smp && c.smp[n]) || []).length; }
+        function clearSamples() { return nbTpWrite(c => { delete c.smp; }); }
+        function view() { return { strokes: strokes.concat(cur && !cur.bad && cur.pts.length > 1 ? [cur.pts] : []), live: !!cur, last, armed: Object.assign({}, armed), remain: remaining() }; }
+        function onChange(fn) { subs.push(fn); }
+        function reset() { clearTimeout(timer); timer = 0; strokes = []; cur = null; armed = { n: 0, at: 0 }; last = null; }
+        return { touch, clickEdge, current, remaining, view, onChange, learn, sampleCount, clearSamples, recognize, reset, VALID_MS };
+    })();
+    if (FEATURE_SWITCH.copyInfo) window.nbTpPen = nbTpPen;
 
     /* ============================================================
         SECTION 14. DualSense 햅틱 모듈 (WebHID) — 어댑티브 트리거 + 진동
@@ -6381,7 +6620,7 @@
           WebHID(navigator.hid)로 패드에 '출력 리포트'를 직접 보낸다. (DualSense 테스트 페이지와 같은 방식)
         · USB 유선: 리포트 0x02 (패드가 선언한 길이, 보통 47바이트). 블루투스: 리포트 0x31 (77바이트, 끝에 CRC32) — 미검증.
         · 입력(R3/L3)은 게임패드 API(buttons[11]/[10])와 USB 입력 리포트 두 군데서 읽는다. 중복은 쿨다운으로 거른다.
-        · 설정창(히든): Alt+Q 대시보드의 '패드 키변경/테스트' 줄 게임패드 아이콘을 1초 안에 5번 클릭 → 일일 업무 카드 자리에 뜬다.
+        · 설정창: Alt+Q 대시보드 다크/라이트 버튼 오른쪽의 🎮 버튼(저장된 사용자명이 NB_DS_USERS 일 때만 보임) → 일일 업무 카드 자리에 뜬다. 탭: 진동·트리거 / 터치패드.
         · '트리거 적용'을 누르면 설정이 이 브라우저 localStorage(neubie_ds_cfg)에 저장되고, 이후 페이지를 열거나 USB를 다시 꽂을 때 설정창 없이 자동 적용된다.
           저장된 적이 없으면(= 한 번도 '적용'을 안 눌렀으면) 패드에 아무 신호도 보내지 않는다.
         · 비상 스위치: FEATURE_SWITCH.dsHaptics = false → 이 모듈은 설치되지 않는다(버튼·이벤트·타이머 모두 없음).
@@ -6623,6 +6862,7 @@
         async function closeDevice(quiet, msg) {
             clearRumble();
             stopPoll();
+            if (nbTpPen) nbTpPen.reset();   // 손가락이 닿은 채로 끊기면 필기 상태가 남지 않도록
             const dev = S.dev; if (dev) ST.closes++;
             if (dev) {
                 try { dev.removeEventListener('inputreport', onInputReport); } catch (e) {}
@@ -6697,25 +6937,35 @@
         // ── 터치패드(USB 입력 리포트): 손가락 좌표 + 클릭 → 구역(좌/중앙/우) ──
         // 입력 리포트(리포트ID 제외) 구조: [9] 버튼2(bit1 = 터치패드 클릭), [32..35] 손가락1, [36..39] 손가락2.
         // 손가락 4바이트: [0] bit7=1이면 접촉 없음(하위 7비트=ID) · x = [1] | ([2]&0x0F)<<8 (0~1919) · y = [2]>>4 | [3]<<4 (0~1079)
-        // 우측 1/3(x ≥ 1280)을 클릭하면 기체 정보 복사. 좌/중앙은 지금은 동작 없음(나중에 단축키 등에 쓸 자리).
+        // 클릭 구역: 우측 1/3(x ≥ 1280) = 복사(유효한 필기 숫자가 있으면 그 번호의 커스텀 문구, 없으면 기본 '기체명+123+cc.'),
+        //            중앙 = 지금 유효한 숫자의 '커스텀 N'을 토스트로 확인(없으면 '입력된 숫자 없음'), 좌측 = 지금은 동작 없음(나중에 단축키 등에 쓸 자리).
+        // 손가락 좌표는 매 리포트마다 필기 모듈(nbTpPen, SECTION 13-4)에도 넘긴다 — 숫자 1~5 필기 인식용.
         const TP = { click: false, x: -1, y: -1, lastAt: 0, n: 0, zone: '' };
         const TP_ZONES = [[640, 'left'], [1280, 'center'], [1921, 'right']];
         function tpScan(d) {
             if (d.byteLength < 40) return;
-            let ax = -1, ay = -1;
+            const fing = [null, null]; let ax = -1, ay = -1;
             for (let i = 0; i < 2; i++) {
-                const o = 32 + i * 4;
-                if (d.getUint8(o) & 0x80) continue;   // 접촉 없음
-                ax = d.getUint8(o + 1) | ((d.getUint8(o + 2) & 0x0F) << 8); ay = (d.getUint8(o + 2) >> 4) | (d.getUint8(o + 3) << 4); break;
+                const o = 32 + i * 4, c = d.getUint8(o);
+                if (c & 0x80) continue;   // 접촉 없음
+                const x = d.getUint8(o + 1) | ((d.getUint8(o + 2) & 0x0F) << 8), y = (d.getUint8(o + 2) >> 4) | (d.getUint8(o + 3) << 4);
+                fing[i] = { id: c & 0x7F, x, y };
+                if (ax < 0) { ax = x; ay = y; }
             }
             if (ax >= 0) { TP.x = ax; TP.y = ay; TP.lastAt = Date.now(); }
+            if (nbTpPen) nbTpPen.touch(fing);
             const click = (d.getUint8(9) & 0x02) !== 0;
             if (click && !TP.click) {
+                if (nbTpPen) nbTpPen.clickEdge();   // 누르는 손가락의 획은 글자에서 빼고, 방금 쓴 글자는 지금 확정
                 const x = ax >= 0 ? ax : (Date.now() - TP.lastAt < 500 ? TP.x : -1);   // 클릭 순간 접촉이 안 읽히면 직전 좌표(0.5초 이내)
                 if (x >= 0) {
                     const z = (TP_ZONES.find(([lim]) => x < lim) || [0, 'right'])[1];
                     TP.n++; TP.zone = z;
-                    if (z === 'right' && FEATURE_SWITCH.copyInfo) nbCopyInfo.copy();
+                    if (FEATURE_SWITCH.copyInfo) {
+                        const dg = nbTpPen ? nbTpPen.current() : 0;
+                        if (z === 'right') { if (dg) nbCopyInfo.copyCustom(dg); else nbCopyInfo.copy(); }
+                        else if (z === 'center') nbCopyInfo.preview(dg);
+                    }
                 }
             }
             TP.click = click;
@@ -6745,7 +6995,7 @@
         // USB를 뺐다 꽂기: 빠지면 정리, 다시 꽂히면(허용된 패드) 설정창 없이 자동 연결 + 저장된 설정 재적용
         navigator.hid.addEventListener('disconnect', e => {
             if (e.device === S.dev) {
-                ST.hidDisc++; stopPoll(); clearRumble();
+                ST.hidDisc++; stopPoll(); clearRumble(); if (nbTpPen) nbTpPen.reset();
                 try { S.dev.removeEventListener('inputreport', onInputReport); } catch (err) {}
                 S.dev = null; S.mode = null; S.trigActive = false; S.ledSent = false; logTx('연결 끊김(disconnect 이벤트)'); setStatus('연결 끊김 — 다시 꽂으면 자동 연결됩니다'); refreshUI();
                 startWatch();
@@ -6777,7 +7027,7 @@
 
         // ── UI ── (Alt+Q 대시보드 테마/일일 업무 카드 크기에 맞는 '공유 창'으로 뜬다. 대시보드 쪽 🎮 버튼이 nbDsPanel.build(T)를 호출)
         let panel = null, stEl = null, curT = null;
-        S.statusText = '연결 안 됨'; S.statusBad = false;
+        S.statusText = '연결 안 됨'; S.statusBad = false; S.tab = 'vib'; S.tpView = 'phr';
         function paintStatus() { if (stEl) { stEl.textContent = S.statusText; stEl.style.color = S.statusBad ? '#ef4444' : (curT && curT.isDark ? '#a7f3d0' : '#047857'); } }
         function setStatus(t, bad) { S.statusText = t; S.statusBad = !!bad; paintStatus(); if (bad) console.warn('[neubie-ds] ' + t); }
         function row(label, ...els) { const d = document.createElement('div'); d.style.cssText = 'display:flex;align-items:center;gap:5px;margin:2px 0;flex-wrap:wrap;'; if (label) { const l = document.createElement('span'); l.textContent = label; l.style.cssText = 'min-width:24px;font-weight:700;'; d.append(l); } d.append(...els); return d; }
@@ -6809,6 +7059,113 @@
             panel.querySelectorAll('[data-ds-need]').forEach(b => { b.disabled = !on; b.style.opacity = on ? '1' : '.4'; });
             const c = panel.querySelector('.nb-ds-conn'); if (c) c.textContent = on ? '연결 해제' : 'DualSense 연결';
         }
+        // ── 터치패드 탭: 숫자 1~5 커스텀 문구 입력(굵게·줄바꿈) + 필기 연습/학습 ──
+        function domToRuns(root) {   // 입력칸(contenteditable) → [[글자, 굵게0/1], …]  (줄바꿈은 글자 안의 \n)
+            const runs = [], push = (t, b) => { if (t) runs.push([t, b ? 1 : 0]); };
+            const bold = el => { const fw = el.style && el.style.fontWeight; return el.tagName === 'B' || el.tagName === 'STRONG' || fw === 'bold' || +fw >= 600; };
+            (function walk(node, b) {
+                for (const c of node.childNodes) {
+                    if (c.nodeType === 3) push(c.nodeValue.replace(/​/g, ''), b);
+                    else if (c.nodeType === 1) {
+                        if (c.tagName === 'BR') push('\n', 0);
+                        else if (c.tagName === 'DIV' || c.tagName === 'P') { if (runs.length && !/\n$/.test(runs[runs.length - 1][0])) push('\n', 0); walk(c, b || bold(c)); }
+                        else walk(c, b || bold(c));
+                    }
+                }
+            })(root, false);
+            return runs;
+        }
+        function fillEditor(ed, runs) {
+            ed.textContent = '';
+            for (const [t, bd] of runs) t.split('\n').forEach((part, i) => { if (i) ed.appendChild(document.createElement('br')); if (part) { const tn = document.createTextNode(part); if (bd) { const e = document.createElement('b'); e.appendChild(tn); ed.appendChild(e); } else ed.appendChild(tn); } });
+        }
+        function buildTpPane(T) {
+            const pane = document.createElement('div');
+            const st = document.createElement('style');
+            st.textContent = `.nb-tp-ed:empty:before{content:attr(data-ph);color:${T.muted};opacity:.7;pointer-events:none}.nb-tp-ed b{font-weight:800}`;
+            pane.appendChild(st);
+            // 도구줄: 굵게 버튼 + 사용법 한 줄
+            const boldBtn = document.createElement('button'); boldBtn.type = 'button'; boldBtn.textContent = 'B'; boldBtn.title = '선택한 글자를 굵게/굵게 해제 (Ctrl+B)';
+            const boldCss = on => `background:${on ? '#2563eb' : curT.field};color:${on ? '#fff' : curT.text};border:1px solid ${on ? '#2563eb' : curT.line};border-radius:6px;width:26px;height:22px;font-weight:900;font-size:13px;cursor:pointer;padding:0;`;
+            boldBtn.style.cssText = boldCss(false);
+            let lastEd = null;
+            const doBold = () => { if (!lastEd || !lastEd.isConnected) return; lastEd.focus(); document.execCommand('bold'); lastEd.dispatchEvent(new Event('input')); syncBold(); };
+            const syncBold = () => { let on = false; try { on = !!lastEd && document.activeElement === lastEd && document.queryCommandState('bold'); } catch (e) {} boldBtn.style.cssText = boldCss(on); };
+            boldBtn.addEventListener('mousedown', e => e.preventDefault());   // 버튼을 눌러도 입력칸의 선택/커서가 풀리지 않게
+            boldBtn.addEventListener('click', doBold);
+            const onSel = () => { if (!pane.isConnected) { document.removeEventListener('selectionchange', onSel); return; } syncBold(); };
+            document.addEventListener('selectionchange', onSel);
+            const hint = lab('Enter 줄바꿈 · @이름=슬랙 태그 · {기체} {담당}');
+            hint.title = '문구는 터치패드로 숫자(1~5)를 쓴 뒤 우측 클릭하면 복사됩니다(쓰고 3초 안에).\n· Enter: 줄바꿈 / B 또는 Ctrl+B: 굵게\n· @이규은 또는 @이규은(0900-1800)(U): 근무자 명단에 있으면 슬랙에서 엔터 없이 바로 태그가 됩니다. 예) cc. @이규은(0900-1800)(U)\n· {기체}: 지금 보고 있는 기체명 / {담당}: 현시각 모니터링 요원 이름표(들)\n· 터치패드 중앙 클릭: 인식된 숫자를 토스트로 확인(2초)';
+            const hint2 = lab('숫자를 써서 인식 확인 · 틀리면 맞는 숫자로 학습'); hint2.style.display = 'none';
+            const spc = document.createElement('span'); spc.style.cssText = 'flex:1;min-width:4px;';
+            const viewBtn = mkBtn('✍ 필기 연습', () => { S.tpView = S.tpView === 'prac' ? 'phr' : 'prac'; showView(); }, '#7c3aed'); viewBtn.style.cssText += 'white-space:nowrap;flex:none;'; viewBtn.title = '터치패드에 숫자를 써 보며 인식 결과를 확인하고, 내 필기를 학습시킵니다';
+            const tools = row('', boldBtn, hint, hint2, spc, viewBtn); tools.style.flexWrap = 'nowrap'; pane.append(tools);
+            const phr = document.createElement('div'); pane.appendChild(phr);
+            // 숫자 1~5 입력칸
+            for (let n = 1; n <= 5; n++) {
+                const lb = document.createElement('span'); lb.textContent = String(n); lb.style.cssText = `min-width:18px;height:22px;border-radius:6px;background:${T.accent};color:#fff;font-weight:800;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:none;`;
+                const ed = document.createElement('div'); ed.contentEditable = 'true'; ed.spellcheck = false; ed.className = 'nb-tp-ed'; ed.dataset.n = String(n); ed.dataset.ph = '커스텀 ' + n + ' 문구 (비워 두면 사용 안 함)';
+                ed.style.cssText = fieldCss() + 'flex:1;min-width:120px;height:auto;min-height:22px;max-height:64px;overflow-y:auto;padding:2px 6px;white-space:pre-wrap;word-break:break-word;outline:none;line-height:1.35;';
+                fillEditor(ed, nbCopyInfo.phrase(n));
+                const save = () => nbCopyInfo.setPhrase(n, domToRuns(ed));
+                ed.addEventListener('input', save);
+                ed.addEventListener('focus', () => { lastEd = ed; syncBold(); });
+                ed.addEventListener('blur', () => { save(); });
+                ['keydown', 'keyup', 'keypress'].forEach(t => ed.addEventListener(t, e => { if (!e.altKey) e.stopPropagation(); }));   // 입력 중 키가 NCC 페이지 단축키로 새지 않게(Alt+Q는 통과)
+                ed.addEventListener('keydown', e => {
+                    if (e.key === 'Enter') { e.preventDefault(); document.execCommand('insertLineBreak'); }
+                    else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'b' || e.key === 'B')) { e.preventDefault(); doBold(); }
+                });
+                ed.addEventListener('paste', e => {   // 서식·그림은 버리고 글자만(줄바꿈 유지)
+                    e.preventDefault();
+                    const t = ((e.clipboardData && e.clipboardData.getData('text/plain')) || '').replace(/\r/g, '');
+                    t.split('\n').forEach((line, i) => { if (i) document.execCommand('insertLineBreak'); if (line) document.execCommand('insertText', false, line); });
+                });
+                ed.addEventListener('drop', e => e.preventDefault());
+                const cp = mkBtn('복사', () => nbCopyInfo.copyCustom(n), '#0e7490'); cp.title = '이 문구를 지금 복사해 봅니다(터치패드 우측 클릭과 같은 결과)'; cp.style.flex = 'none';
+                const r = row('', lb, ed, cp); r.style.flexWrap = 'nowrap'; r.style.alignItems = 'flex-start'; r.style.margin = '2px 0'; phr.appendChild(r);
+            }
+            // 필기 연습/학습
+            const prac = document.createElement('div'); prac.style.cssText = 'display:none;gap:8px;align-items:flex-start;margin-top:4px;';
+            const CW = 168, CH = 95, cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; cv.style.cssText = `flex:none;width:${CW}px;height:${CH}px;border:1px solid ${T.line};border-radius:6px;background:${T.field};`;
+            const side = document.createElement('div'); side.style.cssText = 'flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;';
+            const info = document.createElement('div'); info.style.cssText = `font-size:11.5px;line-height:1.4;color:${T.muted};white-space:pre-wrap;`;
+            const learnSel = document.createElement('select'); learnSel.style.cssText = fieldCss() + 'width:50px;'; for (let n = 1; n <= 5; n++) { const o = document.createElement('option'); o.value = n; o.textContent = n; learnSel.appendChild(o); }
+            const learnBtn = mkBtn('이 필기를 학습', () => { const n = +learnSel.value, v = nbTpPen && nbTpPen.view(); if (v && v.last && nbTpPen.learn(n)) { info.dataset.msg = n + '번으로 학습했어요'; paint(); } else { info.dataset.msg = '먼저 터치패드에 숫자를 써 주세요'; paint(); } }, '#7c3aed');
+            const clrBtn = mkBtn('학습 지우기', () => { if (nbTpPen) nbTpPen.clearSamples(); info.dataset.msg = '학습한 필기를 모두 지웠어요'; paint(); }, '#6b7280');
+            const lr = row('', lab('숫자'), learnSel, learnBtn, clrBtn); lr.style.margin = '0';
+            side.append(info, lr); prac.append(cv, side); pane.appendChild(prac);
+            const showView = () => {
+                const pr = S.tpView === 'prac';
+                phr.style.display = pr ? 'none' : ''; prac.style.display = pr ? 'flex' : 'none';
+                boldBtn.style.display = hint.style.display = pr ? 'none' : ''; hint2.style.display = pr ? '' : 'none';
+                viewBtn.textContent = pr ? '◂ 문구' : '✍ 필기 연습'; if (pr) paint();
+            };
+            const paint = () => {
+                if (!cv.isConnected) return;
+                const g = cv.getContext('2d'); g.clearRect(0, 0, CW, CH);
+                const sx = CW / 1920, sy = CH / 1080;
+                g.strokeStyle = T.line; g.lineWidth = 1; g.globalAlpha = .6; [640, 1280].forEach(x => { g.beginPath(); g.moveTo(x * sx, 0); g.lineTo(x * sx, CH); g.stroke(); }); g.globalAlpha = 1;
+                const v = nbTpPen ? nbTpPen.view() : null;
+                const draw = (ss, col) => { g.strokeStyle = col; g.lineWidth = 2.5; g.lineCap = 'round'; g.lineJoin = 'round'; for (const s of ss) { g.beginPath(); s.forEach(([x, y], i) => i ? g.lineTo(x * sx, y * sy) : g.moveTo(x * sx, y * sy)); g.stroke(); } };
+                let txt;
+                if (!nbTpPen) txt = '터치패드 복사 기능이 꺼져 있어요(copyInfo 스위치)';
+                else if (!(S.dev && S.dev.opened && S.mode === 'usb')) txt = 'USB로 연결하면 터치패드에 숫자를 쓸 수 있어요';
+                else if (v.strokes.length) { draw(v.strokes, T.accent); txt = v.live ? '쓰는 중…' : '인식 중…'; }
+                else if (v.last) {
+                    draw(v.last.ss, T.muted); const r = v.last.res;
+                    txt = r.n ? `인식: ${r.n}  (거리 ${r.d})  ${v.remain > 0 ? '· 유효 ' + (v.remain / 1000).toFixed(1) + '초 남음' : '· 3초 지나 무효'}` + (r.ranks[1] ? `\n다음 후보 ${r.ranks[1].n} (${r.ranks[1].d})` : '') : `인식 안 됨: ${r.why}` + (r.ranks[0] ? `\n가장 비슷한 숫자 ${r.ranks[0].n} (${r.ranks[0].d})` : '');
+                } else txt = '터치패드에 숫자 1~5를 써 보세요 (4·5는 이어서 여러 획으로 써도 돼요)';
+                const cnt = [1, 2, 3, 4, 5].map(n => n + ':' + (nbTpPen ? nbTpPen.sampleCount(n) : 0)).join(' ');
+                info.textContent = txt + (info.dataset.msg ? '\n▶ ' + info.dataset.msg : '') + '\n내 필기 학습 ' + cnt;
+            };
+            let raf = 0; const sched = () => { if (!cv.isConnected) return false; if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); };
+            if (nbTpPen) nbTpPen.onChange(sched);
+            tpPaint = paint; showView();
+            return pane;
+        }
+        let tpPaint = null;
         function buildBox(T) {
             curT = T; Object.keys(ctl).forEach(k => delete ctl[k]);
             const box = panel = document.createElement('div');
@@ -6820,19 +7177,28 @@
             x.onclick = () => window.hideSharedPopup && window.hideSharedPopup();
             // 1줄: 제목 + 상태
             const head = document.createElement('div'); head.style.cssText = 'display:flex;align-items:baseline;gap:10px;margin:0 28px 3px 0;flex-wrap:wrap;';
-            const title = document.createElement('div'); title.innerHTML = nbIcon('gamepad', 16, T.accent) + '<span style="margin-left:6px;">DualSense 진동 · 어댑티브 트리거</span>'; title.style.cssText = 'font-size:14px;font-weight:700;display:flex;align-items:center;white-space:nowrap;';
+            const title = document.createElement('div'); title.innerHTML = nbIcon('gamepad', 16, T.accent) + '<span style="margin-left:6px;">DualSense</span>'; title.style.cssText = 'font-size:14px;font-weight:700;display:flex;align-items:center;white-space:nowrap;';
             title.title = 'USB 유선 연결 권장 · 「적용·저장」한 설정은 이 브라우저에 저장되어 패드를 다시 꽂거나 새로고침해도 자동 적용됩니다. 엑박패드에는 영향이 없습니다. 시작/끝/강도: 연속·구간은 0~255, 점점 진하게는 구간 0~9 · 세기 1~8.';
             stEl = document.createElement('div'); stEl.style.cssText = 'font-weight:600;font-size:11.5px;'; paintStatus();
             head.append(title, stEl);
-            // 2줄: 버튼
+            // 2줄: 연결/진단 + 탭(진동·트리거 / 터치패드)
             const conn = mkBtn('DualSense 연결', () => { if (S.dev && S.dev.opened) { S.manualOff = true; closeDevice(false); } else pick(); }, '#0e7490'); conn.className = 'nb-ds-conn';
-            const b1 = mkBtn('트리거 적용·저장', () => applyTriggers(), '#2563eb'); b1.dataset.dsNeed = '1';
-            const b2 = mkBtn('트리거 끄기', () => { ctl.L.sel.value = 'off'; ctl.R.sel.value = 'off'; triggersOff(); }, '#6b7280'); b2.dataset.dsNeed = '1';
             const ta = document.createElement('textarea'); ta.readOnly = true; ta.style.cssText = fieldCss() + 'display:none;width:100%;height:120px;margin-top:4px;font:11px/1.35 monospace;box-sizing:border-box;';
             const dg = mkBtn('진단', () => { const t = describeDev(S.dev); console.log('[neubie-ds] 진단\n' + t); ta.value = t; ta.style.display = 'block'; ta.select(); try { navigator.clipboard.writeText(t); } catch (e) {} }, '#4b5563');
+            const tabCss = on => `background:${on ? '#2563eb' : 'transparent'};color:${on ? '#fff' : T.text};border:1px solid ${on ? '#2563eb' : T.line};border-radius:7px;padding:0 10px;height:24px;cursor:pointer;font-size:12px;font-weight:${on ? 700 : 500};`;
+            const mkTab = (id, text) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.dataset.dsTab = id; b.addEventListener('click', () => { S.tab = id; showTab(); if (id === 'tp' && tpPaint) tpPaint(); }); return b; };
+            const tabVib = mkTab('vib', '진동 · 트리거'), tabTp = mkTab('tp', '터치패드');
+            const bar = document.createElement('div'); bar.style.cssText = 'display:flex;gap:5px;margin:2px 0 4px;flex-wrap:wrap;align-items:center;';
+            const sp = document.createElement('span'); sp.style.cssText = 'flex:1;min-width:6px;';
+            bar.append(conn, dg, sp, tabVib, tabTp);
+            box.append(x, head, bar);
+            // 진동·트리거 탭
+            const paneVib = document.createElement('div');
+            const b1 = mkBtn('트리거 적용·저장', () => applyTriggers(), '#2563eb'); b1.dataset.dsNeed = '1';
+            const b2 = mkBtn('트리거 끄기', () => { ctl.L.sel.value = 'off'; ctl.R.sel.value = 'off'; triggersOff(); }, '#6b7280'); b2.dataset.dsNeed = '1';
             const modeSel = (() => { const e = document.createElement('select'); e.style.cssText = fieldCss(); [['both', '방식:기본'], ['v2', '방식:v2'], ['v1', '방식:v1'], ['chrome', '방식:크롬']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; e.appendChild(o); }); e.value = S.rumble.mode; e.style.width = '84px'; e.title = '진동 방식(기본=v1+v2 / v2=신형 펌웨어 / v1=구형 / 크롬=크롬 표준 진동) — 진동이 약하면 바꿔서 각 줄의 "테스트"로 비교해 보세요'; e.addEventListener('change', () => { S.rumble.mode = e.value; saveCfg(); }); return e; })();
-            const bar = document.createElement('div'); bar.style.cssText = 'display:flex;gap:5px;margin:2px 0 3px;flex-wrap:wrap;'; bar.append(conn, b1, b2, dg, modeSel);
-            box.append(x, head, bar, buildTrigRow('L'), buildTrigRow('R'));
+            const vbar = document.createElement('div'); vbar.style.cssText = 'display:flex;gap:5px;margin:2px 0 3px;flex-wrap:wrap;'; vbar.append(b1, b2, modeSel);
+            paneVib.append(vbar, buildTrigRow('L'), buildTrigRow('R'));
             // 진동 두 줄: R3 / L3 각각 사용·패턴·좌우 세기·길이(단순 패턴만) — 패턴은 단순/심장박동(쿵×3)/드르륵/연타
             const PATS = [['simple', '단순'], ['heart', '심장박동'], ['rattle', '드르륵'], ['taps', '연타']];   // 심장박동 = 쿵·쿵·쿵(세 번)
             const vibRow = (name, V) => {
@@ -6843,12 +7209,20 @@
                 const syncMs = () => { const on = V.pat === 'simple'; msIn.disabled = !on; msIn.style.opacity = on ? '1' : '.4'; msIn.title = on ? '' : '이 패턴은 길이가 정해져 있어요(단순 패턴에서만 사용)'; }; syncMs();
                 ps.addEventListener('change', () => { V.pat = ps.value; saveCfg(); syncMs(); });
                 const bt = mkBtn('테스트', () => rumble(V.left, V.right, V.ms, V.pat), '#7c3aed'); bt.dataset.dsNeed = '1';
-                const lv = num(V.left, 0, 255, v => { V.left = v; saveCfg(); }), rv = num(V.right, 0, 255, v => { V.right = v; saveCfg(); }); lv.style.width = rv.style.width = '38px';
+                const lv = num(V.left, 0, 255, v => { V.left = v; saveCfg(); }), rv = num(V.right, 0, 255, v => { V.right = v; saveCfg(); }); lv.style.width = rv.style.width = '44px';
                 const ml = lab('길이'); ml.title = '밀리초(ms) — 단순 패턴에서만 사용';
                 return row(name, lb, ps, lab('좌'), lv, lab('우'), rv, ml, msIn, bt);
             };
-            box.append(vibRow('R3', S.rumble), vibRow('L3', S.l3));
-            box.append(ta);
+            paneVib.append(vibRow('R3', S.rumble), vibRow('L3', S.l3));
+            // 터치패드 탭
+            const paneTp = buildTpPane(T);
+            function showTab() {
+                const tp = S.tab === 'tp';
+                paneVib.style.display = tp ? 'none' : ''; paneTp.style.display = tp ? '' : 'none';
+                tabVib.style.cssText = tabCss(!tp); tabTp.style.cssText = tabCss(tp);
+            }
+            box.append(paneVib, paneTp, ta);
+            showTab();
             refreshUI(true);
             return box;
         }
