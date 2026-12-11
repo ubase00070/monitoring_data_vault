@@ -20,7 +20,7 @@
         drivingStatusBar: true,
         hotkeys: true,
         dsHaptics: true,
-        copyInfo: true,       // 슬랙 보고용 복사 — 터치패드 우측 클릭: 기본('기체명+123+cc.') 또는 숫자 1~5를 쓴 뒤 3초 안이면 그 번호의 커스텀 문구 / 중앙 클릭: 인식된 숫자 확인 토스트 (콘솔 nbCopy.copy())
+        copyInfo: true,       // 슬랙 보고용 복사 — 터치패드: 숫자 1~5를 쓰고 3초 안에 중앙 클릭(확정) → 이후 10분간 우측 클릭으로 그 번호의 커스텀 문구 복사(유효한 숫자가 없으면 아무것도 복사 안 함) / 중앙 클릭: 인식된 숫자 확인 토스트 (콘솔 nbCopy.copy() = 기본 '기체명+123+cc.' 복사)
         dsLed: true,          // 패드 연결 시 라이트바를 네온 보라색 고정으로(연결당 1회만 전송, 패턴/타이머 없음). false면 LED는 전혀 건드리지 않음
     });
     window.nbSwitch = FEATURE_SWITCH;   // 콘솔 확인용(읽기 전용): nbSwitch
@@ -6261,12 +6261,14 @@
               cc. @이규은(0700-1600)(U)
           · 맨 위 = 지금 보고 있는 기체명, 123 = 붙여넣은 뒤 직접 고칠 자리, cc. = 현시각 모니터링 요원 이름표(N시 담당 = (N-1):50 ~ N:50).
           · 이름표는 근무자 명단(NB_PERSONNEL)의 '이름 + 근무시간'으로 만든다. 명단에 없으면 '@이름'만 붙인다.
-        · 실행: 듀얼센스 터치패드 '우측 1/3'을 눌렀을 때(USB, DualSense 모듈에서 호출) 또는 콘솔 nbCopy.copy().
-        · 커스텀 문구(숫자 1~5): 터치패드에 숫자를 쓰면(SECTION 13-4) 그 숫자가 '쓰고 나서 3초 동안만' 유효하다.
-          · 중앙 클릭 → '커스텀 N' 토스트(2초)로 인식된 숫자 확인 · 우측 클릭 → 그 번호의 커스텀 문구를 복사. 3초가 지나면 우측 클릭은 위의 기본 복사로 돌아간다.
+        · 기본 복사 실행: 콘솔 nbCopy.copy() (터치패드 우측 클릭은 아래의 커스텀 문구 전용).
+        · 커스텀 문구(숫자 1~5): 터치패드에 숫자를 쓰면(SECTION 13-4) 3초 안에 중앙 클릭으로 확정해야 하고, 확정하면 그때부터 10분간 우측 클릭으로 복사할 수 있다.
+          · 중앙 클릭 → '커스텀 N' 토스트(2초) = 인식된 숫자 확정 · 우측 클릭 → 그 번호의 커스텀 문구를 복사(10분 안에는 반복 가능). 유효한 숫자가 없으면(3초 안에 확정 못 함 / 확정 후 10분 경과) 아무것도 복사하지 않고 토스트로만 알린다.
+          · 위의 기본 복사(기체명+123+cc.)는 이제 터치패드에서는 동작하지 않고 콘솔 nbCopy.copy() 로만 실행된다.
           · 문구는 설정창(Alt+Q → 테마 버튼 오른쪽 🎮 → 터치패드 탭)에서 입력한다: 굵게(B / Ctrl+B)·줄바꿈 지원. 저장: localStorage neubie_tp_cfg (이 사이트 주소별로 따로 저장됨).
           · 문구 안의 @이름 / @이름(0900-1800)(U): 근무자 명단에 있으면 슬랙 멘션 링크로 복사 → 슬랙에서 엔터 없이 바로 태그. 명단에 없는 이름은 글자 그대로.
-          · 문구 안의 {기체} = 지금 보고 있는 기체명, {담당} = 현시각 모니터링 요원 이름표(들) (선택 기능).
+          · 문구 안의 {기체} = 지금 보고 있는 기체명 · {다중} = 현시각 다중 모니터링 담당 이름표(N시 담당 = (N-1):50 ~ N:50, 예전 {담당}과 같음) · {띠띠} = 현시각 부산국립과학관 담당 이름표(정각 기준: H:00 ~ 다음 H:00).
+          · 항목별 「현시각 다중」 체크: 복사할 때 맨 끝에 빈 줄 + cc. @현시각 다중 담당을 자동으로 붙인다.
         · 완료/실패는 화면 상단 중앙에 2초간 토스트로 알린다.
         · 비상 스위치: FEATURE_SWITCH.copyInfo = false
         · 기체명만 굵게 + 이름표는 슬랙 멘션 링크: text/html(<b>기체명</b>, <a href="https://slack.com/team/슬랙ID">@이름…</a>)과 text/plain을 함께 복사한다.
@@ -6381,7 +6383,7 @@
         // ── 커스텀 문구(숫자 1~5) ──────────────────────────────────────────────
         // 문구는 [[글자, 굵게0/1], …] 조각 목록으로 저장한다(줄바꿈은 글자 안의 \n). 복사할 때마다 저장소에서 새로 읽는다.
         //  · @이름 또는 @이름(0900-1800)(U): 근무자 명단에 있으면 슬랙 멘션 링크로(엔터 없이 바로 태그), 없으면 글자 그대로.
-        //  · {기체}: 지금 보고 있는 기체명 · {담당}: 현시각 모니터링 요원 이름표(들) — 글자 사이에 넣어 쓰는 선택 기능.
+        //  · {기체}: 지금 보고 있는 기체명 · {다중}(={담당}): 현시각 다중 모니터링 이름표(들) · {띠띠}: 현시각 과학관 이름표(들) — 글자 사이에 넣어 쓰는 선택 기능.
         const NAMES_DESC = NB_PERSONNEL.map(x => x[0]).sort((a, b) => b.length - a.length);
         function normRuns(r) {
             if (!Array.isArray(r)) return [];
@@ -6400,6 +6402,33 @@
         }
         function phrase(n) { const c = nbTpRead(); return normRuns(c.ph && c.ph[String(n)]); }
         function setPhrase(n, runs) { const r = normRuns(runs); return nbTpWrite(c => { c.ph = c.ph || {}; if (r.length) c.ph[String(n)] = r; else delete c.ph[String(n)]; }); }
+        function ccFlag(n) { const c = nbTpRead(); return !!(c.cc && c.cc[String(n)]); }   // '현시각 다중' 체크 여부
+        function setCc(n, on) { return nbTpWrite(c => { c.cc = c.cc || {}; if (on) c.cc[String(n)] = 1; else delete c.cc[String(n)]; }); }
+        // 현시각 다중 이름표 미리보기: { names, text, state: 'ok'|'none'|'unknown' } — 복사할 때와 같은 계산(N시 담당 = (N-1):50~N:50)
+        function ccPreview() {
+            const names = currentNames();
+            if (names === null) return { names, text: '(근무자 확인 안 됨 — 이름표 없이 복사)', state: 'unknown' };
+            if (!names.length) return { names, text: '(현시각 근무자 없음)', state: 'none' };
+            return { names, text: 'cc. ' + names.map(tag).join(' ') + ' ', state: 'ok' };
+        }
+        // 현시각 과학관(띠띠) 담당: 오늘 업무 중 '국립과학관' 임무 담당자. 다중(:50 기준)과 달리 정각 기준 — H시 담당 = H:00 ~ 다음 H:00 (임무 시간이 그 한 시간과 겹치는 사람, 여럿이면 모두).
+        // 반환: 이름 배열 / 업무 목록을 아직 못 받았으면 null.  (오늘 국립과학관 업무가 없으면 빈 배열)
+        function ttiddiNames() {
+            const all = window.currentAllTasks; if (!Array.isArray(all)) return null;
+            const hStart = getKSTDate().getHours() * 60, out = [];
+            for (const t of all) {
+                if (!t || !t.user || !String(t.content || '').includes('국립과학관')) continue;
+                const c = String(t.content), r = String(t.rawTime || t.time || '');
+                let times = c.match(/\d{2}:\d{2}/g) || r.match(/\d{2}:\d{2}/g);
+                if (!times) { const h = /(\d{1,2})\s*시/.exec(c); if (h) times = [String(h[1]).padStart(2, '0') + ':00']; }
+                if (!times) continue;
+                const [sh, sm] = times[0].split(':').map(Number), sMin = sh * 60 + sm;
+                let dur = 60;   // 종료 시각이 없으면 1시간
+                if (times.length > 1) { const [eh, em] = times[times.length - 1].split(':').map(Number); dur = ((eh * 60 + em - sMin + 1440) % 1440) || 60; }
+                if ((sMin - hStart + 1440) % 1440 < 60 || (hStart - sMin + 1440) % 1440 < dur) String(t.user).split(/[\/\n]/).forEach(n => { n = n.trim(); if (n && !out.includes(n)) out.push(n); });
+            }
+            return out;
+        }
         function parseItems(runs) {
             const out = [], isHan = ch => /[가-힣]/.test(ch || '');
             for (const [t, b] of runs) {
@@ -6407,7 +6436,10 @@
                 const flush = () => { if (buf) { out.push({ k: 't', s: buf, b }); buf = ''; } };
                 for (let i = 0; i < t.length;) {
                     const ch = t[i];
-                    if (ch === '{' && (t.startsWith('{기체}', i) || t.startsWith('{담당}', i))) { flush(); out.push({ k: t.startsWith('{기체}', i) ? 'robot' : 'who', b }); i += 4; continue; }
+                    if (ch === '{') {   // {기체} 기체명 · {다중} 현시각 다중 모니터링 담당(= 예전 {담당}, 그대로 동작) · {띠띠} 현시각 부산국립과학관 담당
+                        const tk = ['{기체}', '{다중}', '{띠띠}', '{담당}'].find(x => t.startsWith(x, i));
+                        if (tk) { flush(); out.push({ k: tk === '{기체}' ? 'robot' : tk === '{띠띠}' ? 'tt' : 'who', b }); i += tk.length; continue; }
+                    }
                     if (ch === '@') {
                         const nm = NAMES_DESC.find(x => t.startsWith(x, i + 1));
                         if (nm) {
@@ -6424,17 +6456,31 @@
             return out;
         }
         function buildCustom(n) {
-            const runs = phrase(n);
-            if (!runs.length) return { empty: true };
+            const runs = phrase(n), cc = ccFlag(n);
+            if (!runs.length && !cc) return { empty: true };
             let robotMissing = false, namesState = 'ok';
+            const notes = [], note = x => { if (!notes.includes(x)) notes.push(x); };
             const items = [];
+            const addNames = nm => nm.forEach((x, i) => { if (i) items.push({ k: 't', s: ' ', b: 0 }); items.push({ k: 'm', name: x, b: 0 }); });
             for (const it of parseItems(runs)) {
                 if (it.k === 'robot') { const r = robotName(); if (!r) robotMissing = true; else items.push({ k: 't', s: r, b: it.b }); }
                 else if (it.k === 'who') {
                     const nm = currentNames();
-                    if (nm === null) namesState = 'unknown'; else if (!nm.length) namesState = 'none';
-                    else nm.forEach((x, i) => { if (i) items.push({ k: 't', s: ' ', b: 0 }); items.push({ k: 'm', name: x, b: 0 }); });
+                    if (nm === null) { namesState = 'unknown'; note('근무자 확인 안 됨 — 이름표 없이 복사'); } else if (!nm.length) { namesState = 'none'; note('현시각 근무자 없음'); } else addNames(nm);
+                } else if (it.k === 'tt') {
+                    const nm = ttiddiNames();
+                    if (nm === null) note('과학관 담당 확인 안 됨'); else if (!nm.length) note('현시각 과학관 담당 없음'); else addNames(nm);
                 } else items.push(it);
+            }
+            let ccNames = null;
+            if (cc) {   // '현시각 다중' 체크: 본문 맨 끝에 빈 줄 + "cc. @현시각 담당" 줄을 자동으로 붙인다(기본 복사의 cc. 줄과 같은 모양)
+                ccNames = currentNames();
+                if (ccNames === null) { namesState = 'unknown'; note('근무자 확인 안 됨 — 이름표 없이 복사'); } else if (!ccNames.length) { namesState = 'none'; note('현시각 근무자 없음'); }
+                else {
+                    if (items.length) items.push({ k: 't', s: '\n\n', b: 0 });
+                    items.push({ k: 't', s: 'cc. ', b: 0 });
+                    ccNames.forEach((x, i) => { if (i) items.push({ k: 't', s: ' ', b: 0 }); items.push({ k: 'm', name: x, b: 0 }); });
+                }
             }
             const lines = [[]];
             for (const it of items) {
@@ -6447,7 +6493,8 @@
             const lastIt = items[items.length - 1], tail = lastIt && lastIt.k === 'm' ? ' ' : '';   // 이름표로 끝나면 뒤에 공백(이어 쓸 때 태그에 붙지 않게)
             const text = lines.map(l => l.map(it => it.k === 'm' ? tag(it.name) : it.s).join('')).join('\n') + tail;
             const html = lines.map(l => l.length ? '<p>' + l.map(it => it.k === 'm' ? mHtml(it.name) : (it.b ? '<b>' + sp(it.s) + '</b>' : sp(it.s))).join('') + (l === lines[lines.length - 1] ? tail : '') + '</p>' : '<p><br></p>').join('');
-            return { n, text, html, robotMissing, namesState };
+            if (!text.trim()) return { empty: true };   // 본문이 비었고 붙일 이름표도 없으면 복사할 것이 없음
+            return { n, text, html, robotMissing, namesState, notes };
         }
         async function copyCustom(n) {
             const now = Date.now(); if (now - lastAt < 400) return false; lastAt = now;
@@ -6456,15 +6503,18 @@
             if (b.robotMissing) { toast('⚠️ 기체명을 찾지 못했어요 ({기체} 사용 중 — 일반 접속 페이지에서 사용)', true); return false; }
             const ok = await write(b.text, b.html);
             if (!ok) { toast('⚠️ 복사 실패 — 화면을 한 번 클릭하고 다시 눌러 주세요', true); return false; }
-            toast('✅ 커스텀 ' + n + ' 복사 완료!' + (b.namesState === 'unknown' ? ' (근무자 확인 안 됨 — {담당} 비움)' : b.namesState === 'none' ? ' (현시각 근무자 없음)' : '') + (ok === 'plain' ? ' (서식 없이)' : ''));
+            toast('✅ 커스텀 ' + n + ' 복사 완료!' + b.notes.map(x => ' (' + x + ')').join('') + (ok === 'plain' ? ' (서식 없이)' : ''));
             return true;
+        }
+        function noText(expired) {   // 터치패드 우측 클릭인데 복사할 문구가 없을 때: 아무것도 복사하지 않고 토스트로만 알린다(옛 클립보드를 그대로 붙여넣는 실수 방지)
+            toast(expired ? '확정 후 10분이 지나 복사하지 않았어요 — 숫자를 다시 써 주세요' : '복사할 커스텀 문구 없음 — 숫자를 쓰고 중앙 클릭으로 확정하세요', 'info');
         }
         function preview(n) {   // 터치패드 중앙 클릭: 지금 인식된 숫자가 몇 번 문구인지 토스트로 확인(2초)
             if (!n) { toast('입력된 숫자 없음', 'info'); return; }
-            if (!phrase(n).length) toast('커스텀 ' + n + ' (문구 비어 있음)', true); else toast('커스텀 ' + n, 'info');
+            if (buildCustom(n).empty) toast('커스텀 ' + n + ' (문구 비어 있음)', true); else toast('커스텀 ' + n, 'info');
         }
         return {
-            copyCustom, preview, phrase, setPhrase, customText: n => buildCustom(n).text, customHtml: n => buildCustom(n).html, toast,
+            copyCustom, preview, noText, ttiddiNames, phrase, setPhrase, ccFlag, setCc, ccPreview, customText: n => buildCustom(n).text, customHtml: n => buildCustom(n).html, toast,
             copy, text: () => build().text, html: () => build().html, tagMode(m) { if (m === 'name' || m === 'id') { tagMode = m; try { localStorage.setItem(KEY, JSON.stringify({ tagMode: m })); } catch (e) {} } return tagMode; },
         };
     })();
@@ -6476,7 +6526,8 @@
         · DualSense 모듈(SECTION 14)이 터치패드 손가락 좌표를 매 리포트마다 넘겨주면, 여기서 '획'을 모아 숫자 1~5 중 하나로 인식한다.
           (듀얼센스가 없거나 터치패드를 안 쓰면 이 모듈은 아무 일도 하지 않는다 — 타이머도 필기 중에만 잠깐 쓴다.)
         · 한 글자 = 마지막 획이 끝나고 0.6초 안에 이어 쓴 획들(4·5처럼 여러 획인 숫자도 가능). 0.6초가 지나면 인식해서 확정한다.
-        · 인식된 숫자는 '쓰고 나서' 딱 3초만 유효하다(VALID_MS). 3초가 지나면 자동으로 무효 — 유효한 숫자가 없으면 우측 클릭은 기본 복사로 동작한다.
+        · 인식된 숫자는 '쓰고 나서' 딱 3초 안에 터치패드 중앙 클릭으로 확정해야 한다(VALID_MS). 확정하면 그때부터 10분간(CONFIRM_MS) 우측 클릭으로 복사할 수 있고,
+          10분이 지나면 무효 — 유효한 숫자가 없으면 우측 클릭은 아무것도 복사하지 않는다. (확정 없이 쓰고 3초 안에 바로 우측 클릭해도 복사된다.) 새 글자를 쓰면 이전 숫자는 대체된다.
         · 터치패드를 '누르는' 손가락의 획은 글자에서 뺀다(중앙/우측 클릭이 글자 일부로 섞이지 않게). 두 손가락이 동시에 닿은 획도 뺀다.
         · 인식은 점 구름 비교($P 방식)다: 내장 모양(숫자별 여러 가지) + 사용자가 설정창에서 '학습'시킨 내 필기(숫자별 최대 8개)와 가장 가까운 숫자를 고른다.
           너무 작은 터치(글자 크기 180 미만)나 어느 숫자와도 닮지 않은 낙서는 인식하지 않는다(숫자 없음).
@@ -6484,7 +6535,7 @@
        ============================================================ */
     const nbTpPen = (() => {
         if (!FEATURE_SWITCH.copyInfo) return null;
-        const GAP_MS = 600, VALID_MS = 3000, MIN_SIZE = 180, MIN_PATH = 90, N_PTS = 32, MAX_PTS = 1500, MAX_SMP = 8;
+        const GAP_MS = 600, VALID_MS = 3000, CONFIRM_MS = 600000, MIN_SIZE = 180, MIN_PATH = 90, N_PTS = 32, MAX_PTS = 1500, MAX_SMP = 8;
         const MAX_D = 0.13;          // 평균 점 거리(글자 크기 대비) 이 값을 넘으면 '어느 숫자도 아님'
         const MARGIN = 1.10;         // 1등과 다른 숫자 중 2등의 거리 비율이 이보다 작으면(너무 애매하면) 인식하지 않음 — 틀린 숫자로 복사되는 것보다 다시 쓰는 편이 낫다
         const arc = (cx, cy, rx, ry, a0, a1, n = 14) => { const o = []; for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; o.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); } return o; };
@@ -6564,7 +6615,7 @@
         }
 
         // ── 획 모으기 ──
-        let strokes = [], cur = null, timer = 0, lastEnd = 0, armed = { n: 0, at: 0 }, last = null;
+        let strokes = [], cur = null, timer = 0, lastEnd = 0, armed = { n: 0, at: 0 }, confirmed = { n: 0, at: 0 }, last = null;   // armed = 방금 쓴 숫자(3초 안에 중앙 클릭으로 확정) · confirmed = 중앙 클릭으로 확정한 숫자(확정 후 10분간 우측 클릭 가능)
         const subs = [];
         const emit = () => { for (let i = subs.length - 1; i >= 0; i--) { try { if (subs[i]() === false) subs.splice(i, 1); } catch (e) { subs.splice(i, 1); } } };
         function endStroke() {
@@ -6581,6 +6632,7 @@
             const res = recognize(ss);
             last = { ss, res, at: Date.now() };
             armed = res.n ? { n: res.n, at: lastEnd } : { n: 0, at: 0 };   // 못 알아본 필기는 이전 숫자도 지움(엉뚱한 숫자로 복사되지 않게)
+            confirmed = { n: 0, at: 0 };                                     // 새로 쓴 글자는 이전에 확정해 둔 숫자를 대체한다
             emit();
         }
         // cur2: 이번 리포트의 손가락 [{id,x,y}|null, {id,x,y}|null]
@@ -6596,8 +6648,18 @@
         }
         // 터치패드 클릭 순간: 누르는 손가락의 획은 버리고, 이미 끝난 획들은 지금 바로 한 글자로 확정한다.
         function clickEdge() { if (cur) cur.bad = true; if (strokes.length) finalize(); }
-        function current(now) { const t = now == null ? Date.now() : now; if (armed.n && t - armed.at <= VALID_MS) return armed.n; return 0; }
-        function remaining(now) { const t = now == null ? Date.now() : now; return armed.n ? Math.max(0, VALID_MS - (t - armed.at)) : 0; }
+        // 우측 클릭에 쓸 숫자: 확정(중앙 클릭)한 지 10분 이내면 그 숫자, 아니면 방금 쓴 지 3초 이내인 숫자, 둘 다 아니면 0.
+        function current(now) { const t = now == null ? Date.now() : now; if (confirmed.n && t - confirmed.at <= CONFIRM_MS) return confirmed.n; if (armed.n && t - armed.at <= VALID_MS) return armed.n; return 0; }
+        // 중앙 클릭: 방금 쓴 숫자(3초 이내)를 확정하고 확정 시계를 시작(10분). 이미 확정된 숫자가 살아 있으면 시계를 다시 시작. 반환: 숫자 / 없으면 0
+        function confirm(now) {
+            const t = now == null ? Date.now() : now;
+            if (armed.n && t - armed.at <= VALID_MS) { confirmed = { n: armed.n, at: t }; armed = { n: 0, at: 0 }; emit(); return confirmed.n; }
+            if (confirmed.n && t - confirmed.at <= CONFIRM_MS) { confirmed.at = t; emit(); return confirmed.n; }
+            return 0;
+        }
+        function expired(now) { const t = now == null ? Date.now() : now; return !!(confirmed.n && t - confirmed.at > CONFIRM_MS); }   // 확정했던 숫자가 10분이 지나 만료된 상태인가
+        function kind(now) { const t = now == null ? Date.now() : now; return confirmed.n && t - confirmed.at <= CONFIRM_MS ? 'confirmed' : (armed.n && t - armed.at <= VALID_MS ? 'armed' : ''); }
+        function remaining(now) { const t = now == null ? Date.now() : now, k = kind(t); return k === 'confirmed' ? CONFIRM_MS - (t - confirmed.at) : k === 'armed' ? VALID_MS - (t - armed.at) : 0; }
         function norm(strokesArr) { return cloud(strokesArr); }
         function learn(n) {   // 마지막으로 확정된 필기를 숫자 n의 '내 필기'로 저장
             if (!(n >= 1 && n <= 5) || !last || !last.ss.length) return false;
@@ -6606,10 +6668,10 @@
         }
         function sampleCount(n) { const c = nbTpRead(); return ((c.smp && c.smp[n]) || []).length; }
         function clearSamples() { return nbTpWrite(c => { delete c.smp; }); }
-        function view() { return { strokes: strokes.concat(cur && !cur.bad && cur.pts.length > 1 ? [cur.pts] : []), live: !!cur, last, armed: Object.assign({}, armed), remain: remaining() }; }
+        function view() { return { strokes: strokes.concat(cur && !cur.bad && cur.pts.length > 1 ? [cur.pts] : []), live: !!cur, last, armed: Object.assign({}, armed), confirmed: Object.assign({}, confirmed), kind: kind(), expired: expired(), remain: remaining() }; }
         function onChange(fn) { subs.push(fn); }
-        function reset() { clearTimeout(timer); timer = 0; strokes = []; cur = null; armed = { n: 0, at: 0 }; last = null; }
-        return { touch, clickEdge, current, remaining, view, onChange, learn, sampleCount, clearSamples, recognize, reset, VALID_MS };
+        function reset() { clearTimeout(timer); timer = 0; strokes = []; cur = null; armed = { n: 0, at: 0 }; confirmed = { n: 0, at: 0 }; last = null; }
+        return { touch, clickEdge, current, confirm, expired, kind, remaining, view, onChange, learn, sampleCount, clearSamples, recognize, reset, VALID_MS, CONFIRM_MS };
     })();
     if (FEATURE_SWITCH.copyInfo) window.nbTpPen = nbTpPen;
 
@@ -6937,8 +6999,8 @@
         // ── 터치패드(USB 입력 리포트): 손가락 좌표 + 클릭 → 구역(좌/중앙/우) ──
         // 입력 리포트(리포트ID 제외) 구조: [9] 버튼2(bit1 = 터치패드 클릭), [32..35] 손가락1, [36..39] 손가락2.
         // 손가락 4바이트: [0] bit7=1이면 접촉 없음(하위 7비트=ID) · x = [1] | ([2]&0x0F)<<8 (0~1919) · y = [2]>>4 | [3]<<4 (0~1079)
-        // 클릭 구역: 우측 1/3(x ≥ 1280) = 복사(유효한 필기 숫자가 있으면 그 번호의 커스텀 문구, 없으면 기본 '기체명+123+cc.'),
-        //            중앙 = 지금 유효한 숫자의 '커스텀 N'을 토스트로 확인(없으면 '입력된 숫자 없음'), 좌측 = 지금은 동작 없음(나중에 단축키 등에 쓸 자리).
+        // 클릭 구역: 우측 1/3(x ≥ 1280) = 유효한 숫자의 커스텀 문구 복사(없으면 아무것도 복사하지 않음),
+        //            중앙 = 방금 쓴 숫자를 확정하고 '커스텀 N' 토스트(확정 후 10분간 우측 클릭 가능), 좌측 = 지금은 동작 없음(나중에 단축키 등에 쓸 자리).
         // 손가락 좌표는 매 리포트마다 필기 모듈(nbTpPen, SECTION 13-4)에도 넘긴다 — 숫자 1~5 필기 인식용.
         const TP = { click: false, x: -1, y: -1, lastAt: 0, n: 0, zone: '' };
         const TP_ZONES = [[640, 'left'], [1280, 'center'], [1921, 'right']];
@@ -6962,9 +7024,8 @@
                     const z = (TP_ZONES.find(([lim]) => x < lim) || [0, 'right'])[1];
                     TP.n++; TP.zone = z;
                     if (FEATURE_SWITCH.copyInfo) {
-                        const dg = nbTpPen ? nbTpPen.current() : 0;
-                        if (z === 'right') { if (dg) nbCopyInfo.copyCustom(dg); else nbCopyInfo.copy(); }
-                        else if (z === 'center') nbCopyInfo.preview(dg);
+                        if (z === 'right') { const dg = nbTpPen ? nbTpPen.current() : 0; if (dg) nbCopyInfo.copyCustom(dg); else nbCopyInfo.noText(nbTpPen && nbTpPen.expired()); }   // 유효한 숫자가 없으면 아무것도 복사하지 않는다(기본 '기체명+123+cc.' 복사는 콘솔 nbCopy.copy() 로만)
+                        else if (z === 'center') nbCopyInfo.preview(nbTpPen ? nbTpPen.confirm() : 0);   // 방금 쓴 숫자 확정(10분 시작) + '커스텀 N' 토스트
                     }
                 }
             }
@@ -7095,18 +7156,20 @@
             boldBtn.addEventListener('click', doBold);
             const onSel = () => { if (!pane.isConnected) { document.removeEventListener('selectionchange', onSel); return; } syncBold(); };
             document.addEventListener('selectionchange', onSel);
-            const hint = lab('Enter 줄바꿈 · @이름=슬랙 태그 · {기체} {담당}');
-            hint.title = '문구는 터치패드로 숫자(1~5)를 쓴 뒤 우측 클릭하면 복사됩니다(쓰고 3초 안에).\n· Enter: 줄바꿈 / B 또는 Ctrl+B: 굵게\n· @이규은 또는 @이규은(0900-1800)(U): 근무자 명단에 있으면 슬랙에서 엔터 없이 바로 태그가 됩니다. 예) cc. @이규은(0900-1800)(U)\n· {기체}: 지금 보고 있는 기체명 / {담당}: 현시각 모니터링 요원 이름표(들)\n· 터치패드 중앙 클릭: 인식된 숫자를 토스트로 확인(2초)';
+            const hint = lab('Enter 줄바꿈 · @이름=슬랙 태그 · {기체} {다중} {띠띠}');
+            hint.title = '문구 복사: 터치패드로 숫자(1~5)를 쓰고 3초 안에 중앙 클릭(확정) → 이후 10분간 우측 클릭으로 복사. 확정 후 10분이 지나거나 유효한 숫자가 없으면 아무것도 복사하지 않습니다.\n· Enter: 줄바꿈 / B 또는 Ctrl+B: 굵게\n· 「현시각 다중」 체크: 복사할 때 맨 끝에 cc. @현시각 담당이 자동으로 붙음\n· @이규은 또는 @이규은(0900-1800)(U): 근무자 명단에 있으면 슬랙에서 엔터 없이 바로 태그가 됩니다. 예) cc. @이규은(0900-1800)(U)\n· {기체}: 지금 보고 있는 기체명\n· {다중}: 현시각 다중 모니터링 담당 이름표(N시 담당 = (N-1):50 ~ N:50, {담당}도 같은 뜻)\n· {띠띠}: 현시각 부산국립과학관 담당 이름표(H:00 ~ 다음 H:00 정각, 임무가 그 한 시간에 걸치면 모두)\n· 터치패드 중앙 클릭: 인식된 숫자를 확정하고 토스트로 확인(2초)';
             const hint2 = lab('숫자를 써서 인식 확인 · 틀리면 맞는 숫자로 학습'); hint2.style.display = 'none';
             const spc = document.createElement('span'); spc.style.cssText = 'flex:1;min-width:4px;';
             const viewBtn = mkBtn('✍ 필기 연습', () => { S.tpView = S.tpView === 'prac' ? 'phr' : 'prac'; showView(); }, '#7c3aed'); viewBtn.style.cssText += 'white-space:nowrap;flex:none;'; viewBtn.title = '터치패드에 숫자를 써 보며 인식 결과를 확인하고, 내 필기를 학습시킵니다';
             const tools = row('', boldBtn, hint, hint2, spc, viewBtn); tools.style.flexWrap = 'nowrap'; pane.append(tools);
             const phr = document.createElement('div'); pane.appendChild(phr);
+            const pvs = []; pane.__refresh = () => pvs.forEach(f => f());
+            const pvTimer = setInterval(() => { if (!pane.isConnected) clearInterval(pvTimer); else pane.__refresh(); }, 15000);   // 설정창이 열려 있는 동안만(닫히면 스스로 멈춤): 50분 경계가 지나면 미리보기 이름표도 바뀌게
             // 숫자 1~5 입력칸
             for (let n = 1; n <= 5; n++) {
                 const lb = document.createElement('span'); lb.textContent = String(n); lb.style.cssText = `min-width:18px;height:22px;border-radius:6px;background:${T.accent};color:#fff;font-weight:800;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:none;`;
                 const ed = document.createElement('div'); ed.contentEditable = 'true'; ed.spellcheck = false; ed.className = 'nb-tp-ed'; ed.dataset.n = String(n); ed.dataset.ph = '커스텀 ' + n + ' 문구 (비워 두면 사용 안 함)';
-                ed.style.cssText = fieldCss() + 'flex:1;min-width:120px;height:auto;min-height:22px;max-height:64px;overflow-y:auto;padding:2px 6px;white-space:pre-wrap;word-break:break-word;outline:none;line-height:1.35;';
+                ed.style.cssText = fieldCss() + 'width:100%;height:auto;min-height:22px;max-height:64px;overflow-y:auto;padding:2px 6px;white-space:pre-wrap;word-break:break-word;outline:none;line-height:1.35;';
                 fillEditor(ed, nbCopyInfo.phrase(n));
                 const save = () => nbCopyInfo.setPhrase(n, domToRuns(ed));
                 ed.addEventListener('input', save);
@@ -7124,7 +7187,16 @@
                 });
                 ed.addEventListener('drop', e => e.preventDefault());
                 const cp = mkBtn('복사', () => nbCopyInfo.copyCustom(n), '#0e7490'); cp.title = '이 문구를 지금 복사해 봅니다(터치패드 우측 클릭과 같은 결과)'; cp.style.flex = 'none';
-                const r = row('', lb, ed, cp); r.style.flexWrap = 'nowrap'; r.style.alignItems = 'flex-start'; r.style.margin = '2px 0'; phr.appendChild(r);
+                // '현시각 다중' 체크: 켜면 복사할 때 맨 끝에 "cc. @현시각 담당(50분 규칙)"이 자동으로 붙고, 입력칸 아래에 지금 붙을 이름표를 미리 보여 준다.
+                const ccCb = document.createElement('input'); ccCb.type = 'checkbox'; ccCb.checked = nbCopyInfo.ccFlag(n);
+                const ccl = document.createElement('label'); ccl.style.cssText = `display:flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap;flex:none;font-size:11.5px;height:22px;color:${T.muted};`; ccl.append(ccCb, document.createTextNode('현시각 다중'));
+                ccl.title = '체크하면 복사할 때 문구 맨 끝에 빈 줄 + "cc. @현시각 다중 담당"이 자동으로 붙습니다. (N시 담당 = (N-1):50 ~ N:50)';
+                const pv = document.createElement('div'); pv.style.cssText = `font-size:11px;line-height:1.3;color:${T.muted};word-break:break-all;padding:0 2px;display:none;`;
+                const updPv = () => { pv.style.display = ccCb.checked ? '' : 'none'; if (ccCb.checked) { const v = nbCopyInfo.ccPreview(); pv.textContent = (v.state === 'ok' ? '↳ 맨 끝에 자동: ' : '↳ ') + v.text; pv.style.color = v.state === 'ok' ? T.muted : '#f59e0b'; } };
+                ccCb.addEventListener('change', () => { nbCopyInfo.setCc(n, ccCb.checked); updPv(); });
+                pvs.push(updPv); updPv();
+                const mid = document.createElement('div'); mid.style.cssText = 'flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;'; mid.append(ed, pv);
+                const r = row('', lb, mid, ccl, cp); r.style.flexWrap = 'nowrap'; r.style.alignItems = 'flex-start'; r.style.margin = '2px 0'; phr.appendChild(r);
             }
             // 필기 연습/학습
             const prac = document.createElement('div'); prac.style.cssText = 'display:none;gap:8px;align-items:flex-start;margin-top:4px;';
@@ -7218,7 +7290,7 @@
             const paneTp = buildTpPane(T);
             function showTab() {
                 const tp = S.tab === 'tp';
-                paneVib.style.display = tp ? 'none' : ''; paneTp.style.display = tp ? '' : 'none';
+                paneVib.style.display = tp ? 'none' : ''; paneTp.style.display = tp ? '' : 'none'; if (tp && paneTp.__refresh) paneTp.__refresh();
                 tabVib.style.cssText = tabCss(!tp); tabTp.style.cssText = tabCss(tp);
             }
             box.append(paneVib, paneTp, ta);
