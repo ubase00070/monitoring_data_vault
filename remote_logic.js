@@ -6269,7 +6269,9 @@
           · 문구 안의 @이름 / @이름(0900-1800)(U): 근무자 명단에 있으면 슬랙 멘션 링크로 복사 → 슬랙에서 엔터 없이 바로 태그. 명단에 없는 이름은 글자 그대로.
           · 문구 안의 {기체} = 지금 보고 있는 기체명 · {다중} = 현시각 다중 모니터링 담당 이름표(N시 담당 = (N-1):50 ~ N:50, 예전 {담당}과 같음) · {띠띠} = 현시각 부산국립과학관 담당 이름표(정각 기준: H:00 ~ 다음 H:00).
           · 맨 끝에 cc. 담당 태그를 자동으로 붙이는 체크박스는 없다 — 필요하면 문구 끝에 'cc. {다중}' 처럼 직접 적는다.
-        · 완료/실패는 화면 상단 중앙에 2초간 토스트로 알린다.
+        · 터치패드 좌측 1/3 클릭 → 현시각 담당자 현황 토스트(3초, 이름만·태그 아님): 현재 시각 · 다중 · 서브 · 과학관 · 강남구(강남구 영동대로 임무가 이 시간대에 있을 때만).
+          다중·서브는 (N-1):50 ~ N:50 규칙, 과학관·강남구는 정각 한 시간(H:00 ~ 다음 H:00) 규칙. 담당이 없으면 '없음', 업무 목록을 못 받았으면 '확인 안 됨'.
+        · 완료/실패는 화면 상단 중앙에 2초간 토스트로 알린다. 토스트가 겹치면 위에서 아래로 차례로 쌓이고(최대 5개), 같은 문구는 새로 쌓지 않고 시간만 연장한다.
         · 비상 스위치: FEATURE_SWITCH.copyInfo = false
         · 기체명만 굵게 + 이름표는 슬랙 멘션 링크: text/html(<b>기체명</b>, <a href="https://slack.com/team/슬랙ID">@이름…</a>)과 text/plain을 함께 복사한다.
           슬랙에 붙여넣으면 기체명은 굵게, 이름표는 엔터 없이 바로 태그가 된다. 서식을 모르는 곳엔 일반 글자(@이름(시간)(U))로 붙는다.
@@ -6298,7 +6300,7 @@
         ['이기완', '(0700-1600)(U)', 'U0ARS0PD2AW'], ['김경환', '(0800-1700)(U)', 'U0837ER4DH7'], ['박효선', '(0800-1700)(U)', 'U07PFT5K2GN'],
         ['안혜림', '(0900-1800)(U)', 'U07SD6LAGFJ'], ['최윤혁', '(0900-1800)(U)', 'U09LVJW0LTD'], ['신현철', '(0900-1800)(U)', 'U09N857TDQU'],
         ['이민수', '(0900-1800)(U)', 'U0B7A5G2Z0W'], ['김한석', '(0900-1800)(U)', 'U0BTYEVB2GN'], ['김미소', '(0900-1800)(U)', 'U0C0CB5JZ7S'],
-        ['이규은', '(0900-1800)(U)', 'U0C0CB4SZCG'], ['조천호', '(0900-1800)(U)', 'U0BUW1ZM5JS'], ['이수성', '(0900-1800)(U)', 'U0BVDCNHGCA'],
+        ['이규은', '(0700-1600)(U)', 'U0C0CB4SZCG'], ['조천호', '(0700-1600)(U)', 'U0BUW1ZM5JS'], ['이수성', '(0900-1800)(U)', 'U0BVDCNHGCA'],
         ['김지영', '(0900-1800)(U)', 'U0C0TPXJPL0'], ['임미선', '(0900-1800)(U)', 'U0C14DUBVT9'], ['이현경', '(0900-1800)(U)', 'U0C320QEG03'],
         ['석승찬', '(1000-1900)(U)', 'U0ARNJ37WBF'], ['한승완', '(1000-1900)(U)', 'U0AS4T1N4MP'], ['김동진', '(1100-2000)(U)', 'U0A75MK1TND'],
         ['송주현', '(1100-2000)(U)', 'U0833HRE3QD'], ['송태영', '(1100-2000)(U)', 'U0AJ44Z38F4'], ['신은정', '(1100-2000)(U)', 'U0A4XRZG3BQ'],
@@ -6317,7 +6319,7 @@
         let tagMode = 'name';                                 // 'name' → @이름(시간)(U) · 'id' → <@슬랙ID> (슬랙에서 태그로 바뀌는지 시험용)
         try { const c = JSON.parse(localStorage.getItem(KEY) || 'null'); if (c && (c.tagMode === 'name' || c.tagMode === 'id')) tagMode = c.tagMode; } catch (e) {}
         const PMAP = new Map(NB_PERSONNEL.map(x => [x[0], x]));
-        let toastEl = null, toastTimer = 0, lastAt = 0;
+        let lastAt = 0;
         function robotName() {
             for (const sel of ['header span.font-size-24.font-bold', 'span.font-size-24.font-bold', 'header span.font-size-24', 'header span.font-bold']) {   // 일반 접속 / 개입카드 페이지 공통 헤더의 기체명 (뒤쪽은 클래스가 조금 달라졌을 때의 예비)
                 const el = document.querySelector(sel);
@@ -6343,6 +6345,14 @@
             } else v = sch[String(slot).padStart(2, '0') + ':00'];
             return String(v || '').split('/').map(x => x.trim()).filter(Boolean);
         }
+        // 현시각 서브 모니터링: 다중과 같은 슬롯 규칙((N-1):50 ~ N:50)으로 monitoring 행의 subUser 칸을 읽는다. 06:50대 '07시 담당' 서브는 인계 스냅샷에 없어서 확인 불가(null).
+        function subNames() {
+            const sch = state.monitorSchedule && state.monitorSchedule.subSchedule;
+            if (!sch) return null;
+            const k = getKSTDate(), hh = k.getHours(), slot = k.getMinutes() >= 50 ? (hh + 1) % 24 : hh;
+            if (slot === 7 && hh === 6) return null;
+            return String(sch[String(slot).padStart(2, '0') + ':00'] || '').split('/').map(x => x.trim()).filter(Boolean);
+        }
         function tag(name) {
             const p = PMAP.get(name);
             if (!p) return '@' + name;
@@ -6360,17 +6370,57 @@
             return { robot, names, text: robot ? robot + '\n\n' + BODY + (cc ? '\n\n' + cc : '') : '',
                 html: robot ? '<p><b>' + esc(robot) + '</b></p><p><br></p><p>' + esc(BODY) + '</p>' + (ccHtml ? '<p><br></p><p>' + ccHtml + '</p>' : '') : '' };
         }
-        function toast(msg, bad) {
+        // 토스트: 화면 위 가운데에 세로로 쌓인다(새 토스트가 아래에 붙음, 최대 5개). 같은 문구가 이미 떠 있으면 새로 쌓지 않고 시간만 연장한다.
+        // kind: 생략=초록(성공) · true=빨강(실패) · 'info'=파랑(확인용) · 'roster'=어두운 색(현황 표). ms: 떠 있는 시간(기본 2000)
+        function stackEl() {
+            let st = document.getElementById('nb-copy-toast-stack');
+            if (!st || !st.isConnected) {
+                st = document.createElement('div'); st.id = 'nb-copy-toast-stack';
+                st.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483647;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;';
+                (document.body || document.documentElement).appendChild(st);
+            }
+            return st;
+        }
+        function dismiss(el, ms) {
+            clearTimeout(el.__t);
+            el.__t = setTimeout(() => { el.style.opacity = '0'; setTimeout(() => { if (el.style.opacity === '0') el.remove(); }, 250); }, ms);
+        }
+        function mkToast(kind, key) {
+            const el = document.createElement('div'); el.className = 'nb-copy-toast'; el.dataset.key = key || '';
+            el.style.cssText = 'padding:7px 16px;border-radius:999px;font:600 13px/1.2 system-ui,-apple-system,"Malgun Gothic",sans-serif;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none;transition:opacity .25s;white-space:nowrap;opacity:1;';
+            el.style.background = kind === 'roster' ? '#1f2937' : kind === 'info' ? '#2563eb' : kind ? '#b91c1c' : '#16a34a';
+            const st = stackEl(); st.appendChild(el);
+            while (st.children.length > 5) st.firstElementChild.remove();
+            return el;
+        }
+        function toast(msg, bad, ms) {
             try {
-                if (!toastEl || !toastEl.isConnected) {
-                    toastEl = document.createElement('div'); toastEl.id = 'nb-copy-toast';
-                    toastEl.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483647;padding:7px 16px;border-radius:999px;font:600 13px/1.2 system-ui,-apple-system,"Malgun Gothic",sans-serif;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none;transition:opacity .2s;';
-                    (document.body || document.documentElement).appendChild(toastEl);
-                }
-                toastEl.textContent = msg; toastEl.style.background = bad === 'info' ? '#2563eb' : bad ? '#b91c1c' : '#16a34a'; toastEl.style.opacity = '1';   // 기본 초록=성공, 빨강=실패, 'info'=파랑(확인용)
-                clearTimeout(toastTimer);
-                toastTimer = setTimeout(() => { if (toastEl) { toastEl.style.opacity = '0'; setTimeout(() => { if (toastEl && toastEl.style.opacity === '0') toastEl.remove(); }, 250); } }, 2000);
+                const dur = ms || 2000, st = stackEl(), key = 't:' + msg + '|' + bad;
+                let el = [...st.children].find(x => x.dataset.key === key && x.style.opacity !== '0');
+                if (!el) { el = mkToast(bad, key); el.textContent = msg; }
+                el.style.opacity = '1'; dismiss(el, dur);
             } catch (e) {}
+        }
+        // 터치패드 좌클릭: 지금 누가 담당인지 이름만 보여 주는 현황 토스트(3초). 슬랙용 텍스트가 아니라 태그 없이 이름만.
+        function roster() {
+            try {
+                const k = getKSTDate(), hhmm = String(k.getHours()).padStart(2, '0') + ':' + String(k.getMinutes()).padStart(2, '0');
+                const fmt = nm => nm === null ? '확인 안 됨' : nm.length ? nm.join(', ') : '없음';
+                const rows = [['다중', fmt(currentNames())], ['서브', fmt(subNames())], ['과학관', fmt(ttiddiNames())]];
+                const gn = gangnamNames(); if (gn && gn.length) rows.push(['강남구', gn.join(', ')]);   // 강남구 영동대로는 해당 시간일 때만
+                const st = stackEl(); let el = [...st.children].find(x => x.dataset.key === 'roster' && x.style.opacity !== '0');
+                if (!el) { el = mkToast('roster', 'roster'); el.style.borderRadius = '12px'; el.style.padding = '9px 16px 10px'; }
+                el.textContent = '';
+                const h = document.createElement('div'); h.textContent = '🕐 ' + hhmm; h.style.cssText = 'font-size:15px;font-weight:700;margin-bottom:4px;text-align:center;'; el.appendChild(h);
+                rows.forEach(([l, v]) => {
+                    const r = document.createElement('div'); r.style.cssText = 'display:flex;gap:10px;margin-top:2px;';
+                    const a = document.createElement('span'); a.textContent = l; a.style.cssText = 'flex:none;width:44px;color:#9ca3af;font-weight:600;';
+                    const b = document.createElement('span'); b.textContent = v; b.style.cssText = 'font-weight:700;' + (v === '없음' || v === '확인 안 됨' ? 'color:#9ca3af;' : '');
+                    r.appendChild(a); r.appendChild(b); el.appendChild(r);
+                });
+                el.style.opacity = '1'; dismiss(el, 3000);
+                return rows;
+            } catch (e) { return null; }
         }
         async function write(text, html) {   // 반환: 'rich'(굵은 글씨 포함) | 'plain'(서식 없이) | ''(실패)
             try {
@@ -6418,11 +6468,13 @@
         function setPhrase(n, runs) { const r = normRuns(runs); return nbTpWrite(c => { c.ph = c.ph || {}; if (r.length) c.ph[String(n)] = r; else delete c.ph[String(n)]; }); }
         // 현시각 과학관(띠띠) 담당: 오늘 업무 중 '국립과학관' 임무 담당자. 다중(:50 기준)과 달리 정각 기준 — H시 담당 = H:00 ~ 다음 H:00 (임무 시간이 그 한 시간과 겹치는 사람, 여럿이면 모두).
         // 반환: 이름 배열 / 업무 목록을 아직 못 받았으면 null.  (오늘 국립과학관 업무가 없으면 빈 배열)
-        function ttiddiNames() {
+        function ttiddiNames() { return missionNames(c => c.includes('국립과학관')); }
+        function gangnamNames() { return missionNames(c => /강남구청|강남구\s*영동대로/.test(c)); }
+        function missionNames(match) {
             const all = window.currentAllTasks; if (!Array.isArray(all)) return null;
             const hStart = getKSTDate().getHours() * 60, out = [];
             for (const t of all) {
-                if (!t || !t.user || !String(t.content || '').includes('국립과학관')) continue;
+                if (!t || !t.user || !match(String(t.content || ''))) continue;
                 const c = String(t.content), r = String(t.rawTime || t.time || '');
                 let times = c.match(/\d{2}:\d{2}/g) || r.match(/\d{2}:\d{2}/g);
                 if (!times) { const h = /(\d{1,2})\s*시/.exec(c); if (h) times = [String(h[1]).padStart(2, '0') + ':00']; }
@@ -6509,7 +6561,7 @@
             if (buildCustom(n).empty) toast('커스텀 ' + NB_TP_LABELS[n] + ' (문구 비어 있음)', true); else toast('커스텀 ' + NB_TP_LABELS[n], 'info');
         }
         return {
-            copyCustom, preview, noText, ttiddiNames, phrase, setPhrase, customText: n => buildCustom(n).text, customHtml: n => buildCustom(n).html, toast,
+            copyCustom, preview, noText, roster, ttiddiNames, gangnamNames, subNames, currentNames, phrase, setPhrase, customText: n => buildCustom(n).text, customHtml: n => buildCustom(n).html, toast,
             copy, text: () => build().text, html: () => build().html, tagMode(m) { if (m === 'name' || m === 'id') { tagMode = m; try { localStorage.setItem(KEY, JSON.stringify({ tagMode: m })); } catch (e) {} } return tagMode; },
         };
     })();
@@ -7000,7 +7052,7 @@
         // 입력 리포트(리포트ID 제외) 구조: [9] 버튼2(bit1 = 터치패드 클릭), [32..35] 손가락1, [36..39] 손가락2.
         // 손가락 4바이트: [0] bit7=1이면 접촉 없음(하위 7비트=ID) · x = [1] | ([2]&0x0F)<<8 (0~1919) · y = [2]>>4 | [3]<<4 (0~1079)
         // 클릭 구역: 우측 1/3(x ≥ 1280) = 유효한 글자의 커스텀 문구 복사(없으면 아무것도 복사하지 않음),
-        //            중앙 = 방금 쓴 글자를 확정하고 '커스텀 1/O/X/-' 토스트(확정 후 10분간 우측 클릭 가능), 좌측 = 지금은 동작 없음(나중에 단축키 등에 쓸 자리).
+        //            중앙 = 방금 쓴 글자를 확정하고 '커스텀 1/O/X/-' 토스트(확정 후 10분간 우측 클릭 가능), 좌측 = 현시각 담당자 현황 토스트(다중·서브·과학관·강남구 이름만, 3초).
         // 손가락 좌표는 매 리포트마다 필기 모듈(nbTpPen, SECTION 13-4)에도 넘긴다 — 글자(1·O·X·-) 필기 인식용.
         const TP = { click: false, x: -1, y: -1, lastAt: 0, n: 0, zone: '' };
         const TP_ZONES = [[640, 'left'], [1280, 'center'], [1921, 'right']];
@@ -7026,6 +7078,7 @@
                     if (FEATURE_SWITCH.copyInfo) {
                         if (z === 'right') { const dg = nbTpPen ? nbTpPen.current() : 0; if (dg) nbCopyInfo.copyCustom(dg); else nbCopyInfo.noText(nbTpPen && nbTpPen.expired()); }   // 유효한 글자가 없으면 아무것도 복사하지 않는다(기본 '기체명+123+cc.' 복사는 콘솔 nbCopy.copy() 로만)
                         else if (z === 'center') nbCopyInfo.preview(nbTpPen ? nbTpPen.confirm() : 0);   // 방금 쓴 글자 확정(10분 시작) + '커스텀 …' 토스트
+                        else if (z === 'left') nbCopyInfo.roster();   // 현시각 담당자 현황(이름만, 3초)
                     }
                 }
             }
