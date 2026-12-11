@@ -6269,8 +6269,12 @@
           · 문구 안의 @이름 / @이름(0900-1800)(U): 근무자 명단에 있으면 슬랙 멘션 링크로 복사 → 슬랙에서 엔터 없이 바로 태그. 명단에 없는 이름은 글자 그대로.
           · 문구 안의 {기체} = 지금 보고 있는 기체명 · {다중} = 현시각 다중 모니터링 담당 이름표(N시 담당 = (N-1):50 ~ N:50, 예전 {담당}과 같음) · {띠띠} = 현시각 부산국립과학관 담당 이름표(정각 기준: H:00 ~ 다음 H:00).
           · 맨 끝에 cc. 담당 태그를 자동으로 붙이는 체크박스는 없다 — 필요하면 문구 끝에 'cc. {다중}' 처럼 직접 적는다.
-        · 터치패드 좌측 1/3 클릭 → 현시각 담당자 현황 토스트(3초, 이름만·태그 아님): 현재 시각 · 다중 · 서브 · 과학관 · 강남구(강남구 영동대로 임무가 이 시간대에 있을 때만).
-          다중·서브는 (N-1):50 ~ N:50 규칙, 과학관·강남구는 정각 한 시간(H:00 ~ 다음 H:00) 규칙. 담당이 없으면 '없음', 업무 목록을 못 받았으면 '확인 안 됨'.
+        · 터치패드 좌측 1/3 클릭 → 현시각 담당자 현황 토스트(3초, 이름만·태그 아님). 맨 위에 현재 시각(초까지, 1초마다 갱신), 그 아래:
+              다중    전임자  현재  후임자        ← 일일 업무표와 같은 앞뒤(06시/07시 경계는 인계 스냅샷). 현재가 굵게
+                      (서브)  (서브) (서브)       ← 각 칸의 서브 모니터링 (알 수 없는 칸은 '(?)')
+              과학관  전임자  현재  후임자        ← 오늘 국립과학관 업무를 시간순으로 놓고, 지금 시간에 걸친 업무의 바로 앞·뒤 업무 담당
+              강남구  현재                        ← 강남구 영동대로 임무가 이 시간에 있을 때만
+          다중·서브는 (N-1):50 ~ N:50 규칙, 과학관·강남구는 정각 한 시간(H:00 ~ 다음 H:00) 규칙. 담당이 없으면 '없음', 목록을 못 받았으면 '확인 안 됨', 앞뒤가 없으면 '-'.
         · 완료/실패는 화면 상단 중앙에 2초간 토스트로 알린다. 토스트가 겹치면 위에서 아래로 차례로 쌓이고(최대 5개), 같은 문구는 새로 쌓지 않고 시간만 연장한다.
         · 비상 스위치: FEATURE_SWITCH.copyInfo = false
         · 기체명만 굵게 + 이름표는 슬랙 멘션 링크: text/html(<b>기체명</b>, <a href="https://slack.com/team/슬랙ID">@이름…</a>)과 text/plain을 함께 복사한다.
@@ -6401,25 +6405,40 @@
                 el.style.opacity = '1'; dismiss(el, dur);
             } catch (e) {}
         }
-        // 터치패드 좌클릭: 지금 누가 담당인지 이름만 보여 주는 현황 토스트(3초). 슬랙용 텍스트가 아니라 태그 없이 이름만.
+        // 터치패드 좌클릭: 지금 누가 담당인지 이름만 보여 주는 현황 토스트(3초). 슬랙용 텍스트가 아니라 태그 없이 이름만. 현재 시각은 초까지(떠 있는 동안 1초마다 갱신).
+        //   다중   전임자 현재 후임자          ← 가운데(현재)가 굵게
+        //          (서브) (서브) (서브)        ← 각 칸의 서브 모니터링
+        //   과학관 전임자 현재 후임자
+        //   강남구 현재                        ← 강남구 영동대로 임무가 이 시간에 있을 때만
+        // 반환(테스트·콘솔용): { time:'HH:MM:SS', rows:[{ label, cells:[전,현,후], sub:[..]|undefined }…] }
         function roster() {
             try {
-                const k = getKSTDate(), hhmm = String(k.getHours()).padStart(2, '0') + ':' + String(k.getMinutes()).padStart(2, '0');
-                const fmt = nm => nm === null ? '확인 안 됨' : nm.length ? nm.join(', ') : '없음';
-                const rows = [['다중', fmt(currentNames())], ['서브', fmt(subNames())], ['과학관', fmt(ttiddiNames())]];
-                const gn = gangnamNames(); if (gn && gn.length) rows.push(['강남구', gn.join(', ')]);   // 강남구 영동대로는 해당 시간일 때만
+                const clock = () => { const k = getKSTDate(), z = n => String(n).padStart(2, '0'); return z(k.getHours()) + ':' + z(k.getMinutes()) + ':' + z(k.getSeconds()); };
+                const cell = (a, empty) => a === null ? '-' : a.length ? a.join('/') : (empty || '-');
+                const subCell = a => a === null ? '(?)' : '(' + (a.length ? a.join('/') : '없음') + ')';
+                const rows = [];
+                const mc = mainChain();
+                if (mc) rows.push({ label: '다중', cells: [cell(mc.prev), mc.cur === null ? '확인 안 됨' : cell(mc.cur, '없음'), cell(mc.next)], sub: [subCell(mc.subPrev), subCell(mc.subCur), subCell(mc.subNext)] });
+                else rows.push({ label: '다중', cells: ['-', '확인 안 됨', '-'] });
+                const tc = missionChain(c => c.includes('국립과학관'));
+                rows.push({ label: '과학관', cells: tc ? [cell(tc.prev), cell(tc.cur, '없음'), cell(tc.next)] : ['-', '확인 안 됨', '-'] });
+                const gn = gangnamNames(); if (gn && gn.length) rows.push({ label: '강남구', cells: [gn.join('/')], one: true });
                 const st = stackEl(); let el = [...st.children].find(x => x.dataset.key === 'roster' && x.style.opacity !== '0');
-                if (!el) { el = mkToast('roster', 'roster'); el.style.borderRadius = '12px'; el.style.padding = '9px 16px 10px'; }
-                el.textContent = '';
-                const h = document.createElement('div'); h.textContent = '🕐 ' + hhmm; h.style.cssText = 'font-size:15px;font-weight:700;margin-bottom:4px;text-align:center;'; el.appendChild(h);
-                rows.forEach(([l, v]) => {
-                    const r = document.createElement('div'); r.style.cssText = 'display:flex;gap:10px;margin-top:2px;';
-                    const a = document.createElement('span'); a.textContent = l; a.style.cssText = 'flex:none;width:44px;color:#9ca3af;font-weight:600;';
-                    const b = document.createElement('span'); b.textContent = v; b.style.cssText = 'font-weight:700;' + (v === '없음' || v === '확인 안 됨' ? 'color:#9ca3af;' : '');
-                    r.appendChild(a); r.appendChild(b); el.appendChild(r);
+                if (!el) { el = mkToast('roster', 'roster'); el.style.borderRadius = '12px'; el.style.padding = '9px 18px 11px'; }
+                clearInterval(el.__tick); el.textContent = '';
+                const h = document.createElement('div'); h.style.cssText = 'font-size:15px;font-weight:700;margin-bottom:5px;text-align:center;font-variant-numeric:tabular-nums;'; el.appendChild(h);
+                const setH = () => { h.textContent = '🕐 ' + clock(); }; setH();
+                el.__tick = setInterval(() => { if (!el.isConnected) clearInterval(el.__tick); else setH(); }, 1000);
+                const g = document.createElement('div'); g.style.cssText = 'display:grid;grid-template-columns:46px auto auto auto;column-gap:14px;row-gap:2px;align-items:baseline;'; el.appendChild(g);
+                const put = (txt, css, span) => { const d = document.createElement('div'); d.textContent = txt; d.style.cssText = css + (span ? 'grid-column:span ' + span + ';' : ''); g.appendChild(d); };
+                rows.forEach(r => {
+                    put(r.label, 'color:#9ca3af;font-weight:600;');
+                    if (r.one) put(r.cells[0], 'font-weight:700;', 3);
+                    else r.cells.forEach((c, i) => put(c, i === 1 ? 'font-weight:800;' + (c === '없음' || c === '확인 안 됨' ? 'color:#9ca3af;' : '') : 'font-weight:600;color:#9ca3af;'));
+                    if (r.sub) { put('', ''); r.sub.forEach((c, i) => put(c, 'font-size:11.5px;font-weight:600;color:' + (i === 1 ? '#d1d5db' : '#6b7280') + ';')); }
                 });
                 el.style.opacity = '1'; dismiss(el, 3000);
-                return rows;
+                return { time: clock(), rows };
             } catch (e) { return null; }
         }
         async function write(text, html) {   // 반환: 'rich'(굵은 글씨 포함) | 'plain'(서식 없이) | ''(실패)
@@ -6470,9 +6489,12 @@
         // 반환: 이름 배열 / 업무 목록을 아직 못 받았으면 null.  (오늘 국립과학관 업무가 없으면 빈 배열)
         function ttiddiNames() { return missionNames(c => c.includes('국립과학관')); }
         function gangnamNames() { return missionNames(c => /강남구청|강남구\s*영동대로/.test(c)); }
-        function missionNames(match) {
+        const usersOf = u => String(u || '').split(/[\/\n]/).map(n => n.trim()).filter(Boolean);
+        // 업무 목록(window.currentAllTasks)에서 match(content)에 맞는 업무를 모아 07시 기준 시간순으로 돌려준다. 각 항목: { users:[이름…], sMin(시작 분), dur(길이 분) }. 목록을 못 받았으면 null.
+        // 시각은 content 의 HH:MM 들(처음=시작, 마지막=끝, 하나뿐이면 60분) → 없으면 rawTime/time → 없으면 '9시' 같은 표기.
+        function missionItems(match) {
             const all = window.currentAllTasks; if (!Array.isArray(all)) return null;
-            const hStart = getKSTDate().getHours() * 60, out = [];
+            const out = [];
             for (const t of all) {
                 if (!t || !t.user || !match(String(t.content || ''))) continue;
                 const c = String(t.content), r = String(t.rawTime || t.time || '');
@@ -6482,9 +6504,45 @@
                 const [sh, sm] = times[0].split(':').map(Number), sMin = sh * 60 + sm;
                 let dur = 60;   // 종료 시각이 없으면 1시간
                 if (times.length > 1) { const [eh, em] = times[times.length - 1].split(':').map(Number); dur = ((eh * 60 + em - sMin + 1440) % 1440) || 60; }
-                if ((sMin - hStart + 1440) % 1440 < 60 || (hStart - sMin + 1440) % 1440 < dur) String(t.user).split(/[\/\n]/).forEach(n => { n = n.trim(); if (n && !out.includes(n)) out.push(n); });
+                out.push({ users: usersOf(t.user), sMin, dur });
             }
+            const rel = m => (((m - 420) % 1440) + 1440) % 1440;   // 07:00 = 0 (일일 업무표와 같은 하루 기준)
+            return out.map((x, i) => [x, i]).sort((a, b) => rel(a[0].sMin) - rel(b[0].sMin) || a[1] - b[1]).map(x => x[0]);
+        }
+        const isNowItem = (it, hStart) => (it.sMin - hStart + 1440) % 1440 < 60 || (hStart - it.sMin + 1440) % 1440 < it.dur;   // 그 업무가 이번 정각 한 시간(H:00~다음 H:00)에 걸치는가
+        function missionNames(match) {
+            const items = missionItems(match); if (!items) return null;
+            const hStart = getKSTDate().getHours() * 60, out = [];
+            items.filter(it => isNowItem(it, hStart)).forEach(it => it.users.forEach(n => { if (!out.includes(n)) out.push(n); }));
             return out;
+        }
+        // 일일 업무표처럼 [전임자, 현재, 후임자] — 과학관: 오늘 같은 그룹 업무를 시간순으로 놓고, 지금 시간에 걸친 업무들의 바로 앞·뒤 업무 담당. (지금 임무가 없으면 현재 칸은 비고, 지난 마지막/다음 첫 업무가 앞/뒤)
+        function missionChain(match) {
+            const items = missionItems(match); if (!items) return null;
+            const hStart = getKSTDate().getHours() * 60, rel = m => (((m - 420) % 1440) + 1440) % 1440, hRel = rel(hStart);
+            const idx = items.map((it, i) => isNowItem(it, hStart) ? i : -1).filter(i => i >= 0);
+            let prev, next;
+            if (idx.length) { prev = items[idx[0] - 1]; next = items[idx[idx.length - 1] + 1]; }
+            else { prev = items.filter(it => rel(it.sMin) < hRel).pop(); next = items.find(it => rel(it.sMin) >= hRel + 60); }
+            const cur = []; idx.forEach(i => items[i].users.forEach(n => { if (!cur.includes(n)) cur.push(n); }));
+            return { prev: prev ? prev.users : null, cur, next: next ? next.users : null };
+        }
+        // 다중 [전임자, 현재, 후임자] + 각 칸의 서브. 앞뒤는 일일 업무표와 같은 getHandoverNeighbors(06시/07시 경계는 인계 스냅샷)를 쓴다. 서브는 07시 경계를 넘는 칸은 알 수 없어 null(= '?').
+        function mainChain() {
+            const sch = state.monitorSchedule && state.monitorSchedule.schedule; if (!sch) return null;
+            const sub = (state.monitorSchedule && state.monitorSchedule.subSchedule) || {};
+            const k = getKSTDate(), hh = k.getHours(), slot = k.getMinutes() >= 50 ? (hh + 1) % 24 : hh, key = h => String((h + 24) % 24).padStart(2, '0') + ':00';
+            let prev = null, next = null;
+            if (slot === 7 && hh === 6) {   // 06:50~06:59 의 '07시 담당' = 내일 로테이션 첫 순번 → 인계 스냅샷
+                const snap = (window.currentAllTasks || []).find(t => t && t.type === 'next_0700_handover' && t.prevUser === sch['06:00']);
+                if (snap) { prev = usersOf(snap.prevUser); next = usersOf(snap.nextUser); }
+            } else {
+                const r = getHandoverNeighbors({ content: '다중 모니터링', rawTime: key(slot), user: sch[key(slot)] || '' }, window.currentAllTasks);
+                if (r) { prev = r.prev ? usersOf(r.prev) : null; next = r.next ? usersOf(r.next) : null; }
+            }
+            const sb = h => usersOf(sub[key(h)]);
+            return { prev, cur: currentNames(), next,
+                subPrev: slot === 7 ? null : sb(slot - 1), subCur: slot === 7 && hh === 6 ? null : sb(slot), subNext: slot === 6 ? null : sb(slot + 1) };
         }
         function parseItems(runs) {
             const out = [], isHan = ch => /[가-힣]/.test(ch || '');
