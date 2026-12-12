@@ -22,7 +22,7 @@
         drivingStatusBar: true,
         hotkeys: true,
         dsHaptics: true,
-        copyInfo: true,       // 슬랙 보고용 복사 — 터치패드: 글자 1·^·X·-를 쓰고 3초 안에 우측 클릭 → 그 번호의 커스텀 문구 복사(3초가 지났거나 글자가 없으면 아무것도 복사 안 함, 따로 저장해 두지 않음) / 좌측 클릭: 현시각 담당자 현황 (콘솔 nbCopy.copy() = 기본 '기체명+123+cc.' 복사)
+        copyInfo: true,       // 슬랙 보고용 복사 — 터치패드 우측을 누른 채 □ △ ○ × 버튼 → 그 칸의 커스텀 문구 복사 + '□ 복사됨' 토스트 / 좌측 클릭: 현시각 담당자 현황 (콘솔 nbCopy.copy() = 기본 '기체명+123+cc.' 복사)
         fanfare: true,        // 히든 팡파레 모드 — 터치패드 좌우 5왕복 → LT+RT 1초 홀드 → 개입카드(주행) 화면에서만 10초간 크리스마스 크로스헤어(좌스틱 조준·RT 발사). 켜져 있는 동안 페이지에는 좌스틱·LT/RT 입력이 0으로 보임. false면 모듈 전체 비활성
         autoStart: true,      // 터치패드 중앙을 0.5초 누르면 'NCC 개입요청 자동 관제 시작' 유저스크립트의 Ctrl+F8 과 같은 동작(개입 요청 목록 화면에서만). false면 중앙 누르기는 아무 일도 안 함
         dsLed: true,          // 패드 연결 시 라이트바를 네온 보라색 고정으로(연결당 1회만 전송, 패턴/타이머 없음). false면 LED는 전혀 건드리지 않음
@@ -6266,8 +6266,8 @@
           · 맨 위 = 지금 보고 있는 기체명, 123 = 붙여넣은 뒤 직접 고칠 자리, cc. = 현시각 모니터링 요원 이름표(N시 담당 = (N-1):50 ~ N:50).
           · 이름표는 근무자 명단(NB_PERSONNEL)의 '이름 + 근무시간'으로 만든다. 명단에 없으면 '@이름'만 붙인다.
         · 기본 복사 실행: 콘솔 nbCopy.copy() (터치패드 우측 클릭은 아래의 커스텀 문구 전용).
-        · 커스텀 문구(글자 1 · ^ · X · - 네 가지): 터치패드에 글자를 쓰고 3초 안에 우측 클릭하면 그 글자의 커스텀 문구를 복사한다(3초 안에는 반복 가능).
-          유효한 글자가 없으면(3초 경과 / 못 알아봄) 아무것도 복사하지 않고 토스트로만 알린다. 따로 저장해 두는 시간은 없다 — 확정 단계(중앙 클릭)도 없다.
+        · 커스텀 문구(□ △ ○ × 네 칸): 터치패드 우측을 누른 채(홀드) □(네모) △(세모) ○(동그라미) ×(엑스) 버튼 중 하나를 누르면 그 칸의 문구를 복사하고 '□ 복사됨' 같은 토스트가 뜬다.
+          복사된 뒤에는 두 버튼을 어떻게 떼든 상관없다. 우클릭만 하면 아무 일도 없고, 버튼을 먼저 누른 뒤 우클릭해도 복사되지 않는다(우클릭이 먼저). 글씨를 써서 인식하는 방식은 없어졌다.
           · 위의 기본 복사(기체명+123+cc.)는 이제 터치패드에서는 동작하지 않고 콘솔 nbCopy.copy() 로만 실행된다.
           · 문구는 설정창(Alt+Q → 테마 버튼 오른쪽 🎮 → 터치패드 탭)에서 입력한다: 굵게(B / Ctrl+B)·줄바꿈 지원. 저장: localStorage neubie_tp_cfg (이 사이트 주소별로 따로 저장됨).
           · 문구 안의 @이름 / @이름(0900-1800)(U): 근무자 명단에 있으면 슬랙 멘션 링크로 복사 → 슬랙에서 엔터 없이 바로 태그. 명단에 없는 이름은 글자 그대로.
@@ -6285,9 +6285,9 @@
           슬랙에 붙여넣으면 기체명은 굵게, 이름표는 엔터 없이 바로 태그가 된다. 서식을 모르는 곳엔 일반 글자(@이름(시간)(U))로 붙는다.
         · 콘솔: nbCopy.copy() / nbCopy.text()·nbCopy.html()(복사 없이 결과만 확인) / nbCopy.tagMode('name'|'id') / nbCopy.customText(n)·customHtml(n)·copyCustom(n)·phrase(n)·setPhrase(n, [[글자, 굵게0/1], …])
        ============================================================ */
-    // 터치패드 설정(커스텀 문구 'ph' + 필기 학습 샘플 'smp')은 한 키에 함께 저장한다. 읽기/쓰기는 항상 '읽고 → 일부만 바꾸고 → 쓰기'로 서로 덮어쓰지 않게 한다.
+    // 터치패드 설정(커스텀 문구 'ph' (옛 필기 학습 샘플 'smp' 는 더 이상 쓰지 않음))은 한 키에 함께 저장한다. 읽기/쓰기는 항상 '읽고 → 일부만 바꾸고 → 쓰기'로 서로 덮어쓰지 않게 한다.
     const NB_TP_KEY = 'neubie_tp_cfg';
-    const NB_TP_LABELS = ['', '1', '^', 'X', '-'], NB_TP_N = 4;   // 터치패드 글자 4종: 슬롯 1~4 = '1' · '^'(산 모양, 두 획도 가능) · 'X' · '-'(ㅡ처럼 긴 가로선). 저장 키는 슬롯 번호(1~4)
+    const NB_TP_LABELS = ['', '□', '△', '○', '×'], NB_TP_N = 4;   // 터치패드 복사 슬롯 4개: 슬롯 1~4 = □(네모) · △(세모) · ○(동그라미) · ×(엑스) — 터치패드 우측을 누른 채 해당 버튼을 누르면 복사. 저장 키는 슬롯 번호(1~4)
     function nbTpRead() {
         try {
             const c = JSON.parse(localStorage.getItem(NB_TP_KEY) || 'null');
@@ -6471,7 +6471,7 @@
             toast('✅ 복사 완료!' + (b.names === null ? ' (근무자 확인 안 됨 — 이름표 없이 복사)' : !b.names.length ? ' (현시각 근무자 없음)' : '') + (ok === 'plain' ? ' (서식 없이)' : ''));
             return true;
         }
-        // ── 커스텀 문구(글자 1 · ^ · X · -) ──────────────────────────────────────────────
+        // ── 커스텀 문구(□ △ ○ ×) ──────────────────────────────────────────────
         // 문구는 [[글자, 굵게0/1], …] 조각 목록으로 저장한다(줄바꿈은 글자 안의 \n). 복사할 때마다 저장소에서 새로 읽는다.
         //  · @이름 또는 @이름(0900-1800)(U): 근무자 명단에 있으면 슬랙 멘션 링크로(엔터 없이 바로 태그), 없으면 글자 그대로.
         //  · {기체}: 지금 보고 있는 기체명 · {다중}(={담당}): 현시각 다중 모니터링 이름표(들) · {띠띠}: 현시각 과학관 이름표(들) — 글자 사이에 넣어 쓰는 선택 기능.
@@ -6612,257 +6612,48 @@
         async function copyCustom(n) {
             const now = Date.now(); if (now - lastAt < 400) return false; lastAt = now;
             const b = buildCustom(n);
-            if (b.empty) { toast('⚠️ 커스텀 ' + NB_TP_LABELS[n] + ' 문구가 비어 있어요', true); return false; }
+            if (b.empty) { toast('⚠️ ' + NB_TP_LABELS[n] + ' 문구가 비어 있어요', true); return false; }
             if (b.robotMissing) { toast('⚠️ 기체명을 찾지 못했어요 ({기체} 사용 중 — 일반 접속 페이지에서 사용)', true); return false; }
             const ok = await write(b.text, b.html);
             if (!ok) { toast('⚠️ 복사 실패 — 화면을 한 번 클릭하고 다시 눌러 주세요', true); return false; }
-            toast('✅ 커스텀 ' + NB_TP_LABELS[n] + ' 복사 완료!' + b.notes.map(x => ' (' + x + ')').join('') + (ok === 'plain' ? ' (서식 없이)' : ''));
+            toast('✅ ' + NB_TP_LABELS[n] + ' 복사됨' + b.notes.map(x => ' (' + x + ')').join('') + (ok === 'plain' ? ' (서식 없이)' : ''));
             return true;
         }
-        function noText() {   // 터치패드 우측 클릭인데 복사할 문구가 없을 때: 아무것도 복사하지 않고 토스트로만 알린다(옛 클립보드를 그대로 붙여넣는 실수 방지)
-            toast('복사할 커스텀 문구 없음 — 1·^·X·- 중 하나를 쓰고 3초 안에 우측 클릭하세요', 'info');
-        }
         return {
-            copyCustom, noText, roster, ttiddiNames, gangnamNames, subNames, currentNames, phrase, setPhrase, customText: n => buildCustom(n).text, customHtml: n => buildCustom(n).html, toast,
+            copyCustom, roster, ttiddiNames, gangnamNames, subNames, currentNames, phrase, setPhrase, customText: n => buildCustom(n).text, customHtml: n => buildCustom(n).html, toast,
             copy, text: () => build().text, html: () => build().html, tagMode(m) { if (m === 'name' || m === 'id') { tagMode = m; try { localStorage.setItem(KEY, JSON.stringify({ tagMode: m })); } catch (e) {} } return tagMode; },
         };
     })();
     if (FEATURE_SWITCH.copyInfo) window.nbCopy = nbCopyInfo;
 
     /* ============================================================
-        SECTION 13-4. 터치패드 글자 필기(1 · ^ · X · -) — 획 모으기 · 인식 · 3초 유효
+        SECTION 13-4. 게임패드 가리개(공용) — 이 스크립트가 쓰는 입력이 NCC 페이지에도 전달되어 로봇이 움직이지 않도록,
+        페이지가 읽는 navigator.getGamepads() 값에서 해당 입력만 0으로 가린다(이 스크립트 안의 읽기는 영향 없음: 우리는 USB 리포트를 직접 읽는다).
        ------------------------------------------------------------
-        · DualSense 모듈(SECTION 14)이 터치패드 손가락 좌표를 매 리포트마다 넘겨주면, 여기서 '획'을 모아 1 · ^ · X · - 중 하나로 인식한다.
-          (듀얼센스가 없거나 터치패드를 안 쓰면 이 모듈은 아무 일도 하지 않는다 — 타이머도 필기 중에만 잠깐 쓴다.)
-        · 한 글자 = 마지막 획이 끝나고 0.6초 안에 이어 쓴 획들(X처럼 두 획인 글자도 가능). 0.6초가 지나면 인식해서 확정한다.
-        · 인식된 글자는 '쓰고 나서' 딱 3초 안에(VALID_MS) 터치패드 우측 클릭으로 복사해야 한다. 3초가 지나면 무효 — 유효한 글자가 없으면 우측 클릭은 아무것도 복사하지 않는다.
-          새 글자를 쓰면 이전 글자는 대체된다. (중앙 클릭 확정·10분 보관은 없어졌다 — 중앙은 이제 '관제 시작' 단축키.)
-        · 터치패드를 '누르는' 손가락의 획은 글자에서 뺀다(중앙/우측 클릭이 글자 일부로 섞이지 않게). 두 손가락이 동시에 닿은 획도 뺀다.
-        · 인식은 두 단계다(휘갈겨 써도 알아보도록): ① 모양 규칙 — 1 = 세로로 길쭉한 선(기울거나 휘거나 위 갈고리·밑줄이 있어도) · ^ = 가운데가 솟은 산(한 획·둥근 산·두 획 /\) ·
-          X = 반대 기울기의 두 대각선이 교차 · - = 가로로 긴 선(기울거나 물결쳐도). 규칙에 딱 하나 맞으면 그 글자. ② 규칙에 안 맞으면 점 구름 비교($P 방식, ^·X 는 ±18° 기울인 모양까지)로 한 번 더 확인하되 엄격하게(MAX_D·MARGIN).
-          사용자가 설정창에서 '학습'시킨 내 필기(글자별 최대 8개)와 거의 똑같으면(거리 0.05 미만) 규칙보다 우선한다. 너무 작은 터치(MIN_SIZE)나 어느 글자와도 닮지 않은 낙서는 인식하지 않는다(글자 없음).
-          한 획짜리 곧은 선은 세로(수직에서 약 35° 이내)면 '1', 가로(수평에서 약 35° 이내)면 '-', 대각선이면 무시한다. '-'는 ㅡ처럼 길어야 한다(길이 250 이상, MIN_DASH).
-        · 콘솔: nbTpPen.current() (지금 유효한 글자의 슬롯 번호 1~4 = 1·^·X·-, 없으면 0) / nbTpPen.view() / nbTpPen.learn(n)
+        · 켜는 이유(키): 'fan' = 팡파레 모드(왼쪽 스틱 축0·1 + LT/RT 버튼6·7) · 'face' = 터치패드 우측 홀드 중 □△○× 선택(버튼0~3)
+        · 여러 이유가 동시에 켜져 있으면 합쳐서 가리고, 모두 꺼지면 원래 getGamepads 로 복원한다.
        ============================================================ */
-    const nbTpPen = (() => {
-        if (!FEATURE_SWITCH.copyInfo) return null;
-        const GAP_MS = 600, VALID_MS = 3000, MIN_SIZE = 160, MIN_DASH = 250, MIN_PATH = 90, N_PTS = 32, MAX_PTS = 1500, MAX_SMP = 8;
-        const RULE_FALLBACK = true;   // 규칙에 안 맞을 때 점 구름 비교로 한 번 더 확인할지
-        const MAX_D = 0.07;          // 평균 점 거리(글자 크기 대비) 이 값을 넘으면 '어느 글자도 아님'
-        const MARGIN = 1.25;         // 1등과 다른 글자 중 2등의 거리 비율이 이보다 작으면(너무 애매하면) 인식하지 않음 — 틀린 글자로 복사되는 것보다 다시 쓰는 편이 낫다
-        const arc = (cx, cy, rx, ry, a0, a1, n = 14) => { const o = []; for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; o.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); } return o; };
-        // 내장 모양(0~1 상자, y는 아래로). 글자(슬롯)마다 여러 가지 쓰는 방식을 넣어 둔다. 1=세로선(+꺾임·밑줄 변형) · 2=^(산 모양: 한 획 · 둥근 산 · 두 획) · 3=X(두 획 교차) · 4=-(긴 가로선).
-        const BASE = {
-            1: [[[[.5, 0], [.5, 1]]], [[[.2, .25], [.5, 0], [.5, 1]]], [[[.5, 0], [.5, 1]], [[.2, 1], [.85, 1]]], [[[.62, 0], [.4, 1]]], [[[.25, .22], [.55, 0], [.55, 1]], [[.2, 1], [.9, 1]]]],
-            2: [[[[0, 1], [.5, 0], [1, 1]]], [[[0, 1], [.4, 0], [1, 1]]], [[[.05, .95], [.6, .05], [.95, 1]]], [[[1, 1], [.5, 0], [0, 1]]], [[[0, 1], [.2, .4], [.5, 0], [.8, .4], [1, 1]]], [[[0, 1], [.5, 0]], [[.5, 0], [1, 1]]], [[[0, 1], [.5, 0]], [[.55, .1], [1, 1]]], [[[.05, 1], [.5, 0]], [[.5, .05], [.95, 1]]]],
-            3: [[[[0, 0], [1, 1]], [[1, 0], [0, 1]]], [[[.05, 0], [.95, 1]], [[.95, .05], [.1, 1]]], [[[0, 0], [.9, 1]], [[1, .1], [.15, .95]]], [[[0, .05], [.5, .5], [1, 1]], [[1, 0], [.5, .5], [.05, .95]]], [[[.1, 0], [.9, 1]], [[.9, 0], [.1, 1]]]],
-            4: [[[[0, .5], [1, .5]]], [[[0, .45], [.5, .55], [1, .45]]], [[[0, .55], [.5, .45], [1, .55]]], [[[0, .4], [1, .6]]]]
-        };
-        const lenOf = st => { let L = 0; for (let i = 1; i < st.length; i++) L += Math.hypot(st[i][0] - st[i - 1][0], st[i][1] - st[i - 1][1]); return L; };
-        function resampleStroke(st, n) {
-            if (st.length < 2) return Array.from({ length: n }, () => (st[0] || [0, 0]).slice());
-            const L = lenOf(st); if (L <= 0) return Array.from({ length: n }, () => st[0].slice());
-            const step = L / (n - 1), out = [st[0].slice()]; let acc = 0, a = st[0];
-            for (let i = 1; i < st.length; i++) {
-                const b = st[i]; let d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-                while (d > 0 && acc + d >= step - 1e-9 && out.length < n) { const t = (step - acc) / d, q = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]; out.push(q); a = q; d = Math.hypot(b[0] - a[0], b[1] - a[1]); acc = 0; }
-                acc += d; a = b;
+    const nbPadShield = (() => {
+        const want = { fan: false, face: false }; let saved = null;
+        const masked = (k, i) => (want.fan && (i === 6 || i === 7)) || (want.face && i >= 0 && i <= 3);
+        function apply() {
+            const any = want.fan || want.face;
+            if (any && !saved && navigator.getGamepads) {
+                const own = Object.getOwnPropertyDescriptor(navigator, 'getGamepads'), real = navigator.getGamepads.bind(navigator);
+                const mask = p => ({ id: p.id, index: p.index, connected: p.connected, mapping: p.mapping, timestamp: p.timestamp,
+                    axes: Array.from(p.axes || [], (v, i) => want.fan && i < 2 ? 0 : v),
+                    buttons: Array.from(p.buttons || [], (b, i) => masked('b', i) ? { pressed: false, touched: false, value: 0 } : b),
+                    vibrationActuator: p.vibrationActuator, hapticActuators: p.hapticActuators });
+                saved = { own };
+                try { Object.defineProperty(navigator, 'getGamepads', { configurable: true, writable: true, value: function () { const ps = real() || []; return Array.from(ps, p => p && /054c|dualsense|wireless controller/i.test(p.id) ? mask(p) : p); } }); } catch (e) { saved = null; }
+            } else if (!any && saved) {
+                const s0 = saved; saved = null;
+                try { if (s0.own) Object.defineProperty(navigator, 'getGamepads', s0.own); else delete navigator.getGamepads; } catch (e) {}
             }
-            while (out.length < n) out.push(st[st.length - 1].slice());
-            return out;
         }
-        // 획들 → 정규화된 점 구름(32점, 글자 크기 1, 무게중심 0). 획 사이는 이어 붙이지 않고, 획 길이에 비례해 점을 나눠 준다.
-        function cloud(strokes) {
-            const ls = strokes.map(lenOf), tot = ls.reduce((a, b) => a + b, 0) || 1;
-            const ns = ls.map(l => Math.max(2, Math.round(N_PTS * l / tot))); let sum = ns.reduce((a, b) => a + b, 0), guard = 80;
-            while (sum !== N_PTS && guard--) { const i = ns.indexOf(Math.max(...ns)); if (sum > N_PTS) { if (ns[i] <= 2) break; ns[i]--; sum--; } else { ns[i]++; sum++; } }
-            let pts = []; strokes.forEach((st, i) => { pts = pts.concat(resampleStroke(st, ns[i])); });
-            let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, cx = 0, cy = 0;
-            for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); cx += p[0]; cy += p[1]; }
-            const sc = Math.max(x1 - x0, y1 - y0) || 1; cx /= pts.length; cy /= pts.length;
-            return pts.map(p => [(p[0] - cx) / sc, (p[1] - cy) / sc]);
-        }
-        function cloudDist(A, B, start) {
-            const n = A.length, used = new Uint8Array(n); let sum = 0, i = start;
-            do { let best = 1e9, bj = -1; for (let j = 0; j < n; j++) { if (used[j]) continue; const d = Math.hypot(A[i][0] - B[j][0], A[i][1] - B[j][1]); if (d < best) { best = d; bj = j; } } used[bj] = 1; sum += (1 - ((i - start + n) % n) / n) * best; i = (i + 1) % n; } while (i !== start);
-            return sum;
-        }
-        function dist(A, B) {   // 평균 점 거리(글자 크기 대비)
-            const n = A.length, step = Math.max(1, Math.floor(Math.sqrt(n))); let m = 1e9;
-            for (let i = 0; i < n; i += step) m = Math.min(m, cloudDist(A, B, i), cloudDist(B, A, i));
-            return m / ((n + 1) / 2);
-        }
-        let tplCache = null;
-        function templates() {
-            if (tplCache) return tplCache;
-            tplCache = {};
-            for (const d of [1, 2, 3, 4]) {
-                tplCache[d] = [];
-                const rots = d === 2 || d === 3 ? [-18, -9, 0, 9, 18] : [0];   // ^ 와 X 는 기울여 쓴 것도 받아 준다(±18°)
-                for (const t of BASE[d]) for (const wx of [0.7, 1, 1.35]) for (const rd of rots) { const c = Math.cos(rd * DEG), sn = Math.sin(rd * DEG);
-                    tplCache[d].push(cloud(t.map(st => st.map(p => { const x = (p[0] - .5) * wx, y = p[1] - .5; return [x * c - y * sn, x * sn + y * c]; })))); }   // 가로 폭 3가지 × 기울기
-            }
-            return tplCache;
-        }
-        function userSamples() {
-            const c = nbTpRead(), o = {};
-            for (const d of [1, 2, 3, 4]) o[d] = ((c.smp && c.smp[d]) || []).filter(a => Array.isArray(a) && a.length === N_PTS * 2).map(a => { const p = []; for (let i = 0; i < a.length; i += 2) p.push([+a[i] || 0, +a[i + 1] || 0]); return p; });
-            return o;
-        }
-        function bbox(strokes) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const st of strokes) for (const p of st) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } return { w: x1 - x0, h: y1 - y0 }; }
-        // ── 규칙(모양 특징) 인식: 휘갈겨 써도 각 글자의 '본질'만 본다 — 기울어짐·삐뚤빼뚤·모서리 둥글림·꼬리 정도는 허용 ──
-        //   1 = 세로로 길쭉한 선(조금 기울거나 휘어도 · 위쪽 갈고리/아래 밑줄 허용) · ^ = 가운데가 위로 솟은 산(한 획 · 두 획 /\) · X = 두 대각선이 교차 · - = 가로로 긴 선(기울거나 물결쳐도)
-        const PI = Math.PI, DEG = PI / 180;
-        function feat(st, n = 33) {   // 균일 간격으로 다시 뽑은 점들 + 상자 + 길이
-            const P = resampleStroke(st, n); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-            for (const p of P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
-            const a = P[0], b = P[P.length - 1], chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
-            return { P, x0, x1, y0, y1, w: x1 - x0, h: y1 - y0, len: lenOf(st), chord, a, b };
-        }
-        function devOf(P, i0, i1) {   // P[i0..i1] 이 그 양끝을 잇는 직선에서 벗어난 최대 거리 / 직선 길이 (0 = 완전 직선)
-            const a = P[i0], b = P[i1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 1e-6) return 9;
-            let m = 0; for (let i = i0; i <= i1; i++) m = Math.max(m, Math.abs((P[i][0] - a[0]) * dy - (P[i][1] - a[1]) * dx) / L); return m / L;
-        }
-        const angH = (a, b) => Math.abs(Math.atan2(b[1] - a[1], b[0] - a[0]));   // 가로선과의 각(0~π)
-        const fromHoriz = (a, b) => { const t = angH(a, b); return t > PI / 2 ? PI - t : t; };   // 0(가로)~π/2(세로)
-        function isCaret1(f) {   // 한 획 ^ : 꼭대기가 가운데쯤, 양 끝은 꼭대기보다 한참 아래, 두 다리는 서로 반대쪽으로 벌어짐
-            const P = f.P, n = P.length; let k = 0; for (let i = 1; i < n; i++) if (P[i][1] < P[k][1]) k = i;
-            if (k < 4 || k > n - 5 || f.h < 80) return false;
-            const ap = P[k], dS = P[0][1] - ap[1], dE = P[n - 1][1] - ap[1];
-            if (dS < 0.45 * f.h || dE < 0.45 * f.h) return false;
-            const sx = ap[0] - P[0][0], ex = P[n - 1][0] - ap[0];
-            if (sx * ex <= 0 || Math.abs(sx) < 0.1 * f.w || Math.abs(ex) < 0.1 * f.w) return false;   // 양쪽으로 벌어져야 함(1 의 갈고리·7 등 제외)
-            if (fromHoriz(P[0], ap) < 22 * DEG || fromHoriz(ap, P[n - 1]) < 22 * DEG) return false;     // 다리가 너무 눕지 않게
-            if (devOf(P, 0, k) > 0.38 || devOf(P, k, n - 1) > 0.38) return false;
-            return f.w <= 3.2 * f.h;
-        }
-        function isDash(f) {   // 가로로 긴 한 줄
-            if (f.w < MIN_DASH * 0.9 || f.chord < MIN_DASH * 0.8) return false;
-            if (fromHoriz(f.a, f.b) > 38 * DEG) return false;
-            if (f.len > 1.6 * f.chord) return false;
-            return devOf(f.P, 0, f.P.length - 1) <= 0.2 && f.h <= 0.45 * f.w;
-        }
-        function stemOk(f) {   // 세로로 길쭉한 줄기(위 갈고리·아래 꼬리는 제외하고 가운데 60% 로 판단)
-            const P = f.P, n = P.length, i0 = Math.round(n * 0.2), i1 = Math.round(n * 0.8) - 1, a = P[i0], b = P[i1];
-            if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.35 * f.h) return false;
-            if (fromHoriz(a, b) < 58 * DEG) return false;                        // 수직에서 32° 이내
-            return devOf(P, i0, i1) <= 0.2 && f.h >= 1.7 * Math.min(f.w, f.h * 0.9) && f.h >= MIN_SIZE * 0.9;
-        }
-        function isOne1(f) { return stemOk(f) && f.w <= 0.62 * f.h; }
-        function segCross(A, B) {   // 두 선분(연장 15%)이 교차하는가
-            const d1x = A.b[0] - A.a[0], d1y = A.b[1] - A.a[1], d2x = B.b[0] - B.a[0], d2y = B.b[1] - B.a[1], den = d1x * d2y - d1y * d2x; if (Math.abs(den) < 1e-6) return false;
-            const t = ((B.a[0] - A.a[0]) * d2y - (B.a[1] - A.a[1]) * d2x) / den, u = ((B.a[0] - A.a[0]) * d1y - (B.a[1] - A.a[1]) * d1x) / den;
-            return t > -0.15 && t < 1.15 && u > -0.15 && u < 1.15;
-        }
-        const diagOk = f => { const t = fromHoriz(f.a, f.b); return t > 18 * DEG && t < 72 * DEG && f.chord >= 0.5 * Math.max(f.w, f.h) && devOf(f.P, 0, f.P.length - 1) <= 0.3; };
-        const slopeSign = f => Math.sign((f.b[0] - f.a[0]) * (f.b[1] - f.a[1]));   // + : 오른쪽 아래로 \ · - : 오른쪽 위로 /
-        function isX2(fs) {
-            const [A, B] = fs; if (!diagOk(A) || !diagOk(B)) return false;
-            if (slopeSign(A) * slopeSign(B) >= 0) return false;                  // 기울기가 반대여야 함(/ 와 \)
-            return segCross(A, B);
-        }
-        function isCaret2(fs) {   // 두 획 ^ : '/' 와 '\' 의 윗끝이 서로 가깝고 아랫끝은 멀리 벌어짐
-            const [A, B] = fs; if (A.chord < 0.4 * Math.max(A.chord, B.chord) || B.chord < 0.4 * Math.max(A.chord, B.chord)) return false;
-            if (slopeSign(A) * slopeSign(B) >= 0) return false;
-            const ends = f => f.a[1] <= f.b[1] ? { top: f.a, low: f.b } : { top: f.b, low: f.a }, ea = ends(A), eb = ends(B), size = Math.max(A.chord, B.chord);
-            if (fromHoriz(A.a, A.b) < 25 * DEG || fromHoriz(B.a, B.b) < 25 * DEG) return false;
-            if (devOf(A.P, 0, A.P.length - 1) > 0.3 || devOf(B.P, 0, B.P.length - 1) > 0.3) return false;
-            if (Math.hypot(ea.top[0] - eb.top[0], ea.top[1] - eb.top[1]) > 0.38 * size) return false;           // 윗끝이 모여 있어야 함
-            if (Math.abs(ea.low[0] - eb.low[0]) < 0.55 * size) return false;                                   // 아랫끝은 벌어져야 함
-            return Math.min(ea.low[1], eb.low[1]) - Math.max(ea.top[1], eb.top[1]) > 0.3 * size;                // 윗끝이 아랫끝보다 확실히 위
-        }
-        function isOne2(fs) {   // 세로줄 + 위/아래 짧은 가로 획(1 의 윗 갈고리·밑줄)
-            const [A, B] = fs[0].len >= fs[1].len ? fs : [fs[1], fs[0]];
-            if (!stemOk(A) || A.w > 0.62 * A.h) return false;
-            if (fromHoriz(B.a, B.b) > 40 * DEG || B.len > 1.1 * A.len || B.len < 0.12 * A.len) return false;
-            const my = (B.a[1] + B.b[1]) / 2; return my >= A.y1 - 0.25 * A.h || my <= A.y0 + 0.25 * A.h;
-        }
-        // 규칙으로 맞는 글자 슬롯들(보통 0~1개)
-        function ruleCands(strokes) {
-            const fs = strokes.map(st => feat(st)), out = [];
-            if (fs.length === 1) { const f = fs[0]; if (isCaret1(f)) out.push(2); if (isDash(f)) out.push(4); if (isOne1(f)) out.push(1); }
-            else if (fs.length === 2) { if (isX2(fs)) out.push(3); if (isCaret2(fs)) out.push(2); if (isOne2(fs)) out.push(1); }
-            return out;
-        }
-        // 반환: { n(슬롯 1~4 = '1'·'^'·'X'·'-', 못 알아보면 0), d(1등 거리), ranks:[{n,d}…(가까운 순)], why }
-        function recognize(strokes) {
-            if (!strokes.length || strokes.length > 6) return { n: 0, d: 9, ranks: [], why: strokes.length ? '획이 너무 많아요' : '획 없음' };
-            const bb = bbox(strokes), size = Math.max(bb.w, bb.h);
-            if (size < MIN_SIZE) return { n: 0, d: 9, ranks: [], why: '너무 작아요' };
-            if (strokes.length === 1) {   // 곧은 선 한 줄: 세로에 가까우면(수직에서 약 35° 이내) '1', 가로에 가까우면(수평에서 약 35° 이내) '-', 대각선은 글자가 아님
-                const st = strokes[0], dx = st[st.length - 1][0] - st[0][0], dy = st[st.length - 1][1] - st[0][1], chord = Math.hypot(dx, dy);
-                if (chord > 0 && lenOf(st) <= 1.15 * chord) {
-                    if (Math.abs(dx) <= 0.7 * Math.abs(dy)) return { n: 1, d: 0, ranks: [{ n: 1, d: 0 }], why: '세로선' };
-                    if (Math.abs(dy) <= 0.7 * Math.abs(dx)) return chord >= MIN_DASH ? { n: 4, d: 0, ranks: [{ n: 4, d: 0 }], why: '가로선' } : { n: 0, d: 9, ranks: [], why: '가로선이 너무 짧아요(ㅡ처럼 길게)' };
-                    return { n: 0, d: 9, ranks: [], why: '곧은 선(세로·가로가 아님)' };
-                }
-            }
-            const C = cloud(strokes), T = templates(), U = userSamples(), best = {}, ubest = {};
-            for (const d of [1, 2, 3, 4]) { if (d === 4 && strokes.length > 1) { best[d] = 9; ubest[d] = 9; continue; }   // '-'는 한 획만(두 획 이상이면 + 같은 모양을 '-'로 보지 않음)
-                let m = 1e9, um = 1e9; for (const t of T[d]) m = Math.min(m, dist(C, t)); for (const t of U[d]) um = Math.min(um, dist(C, t) * 0.9); best[d] = Math.min(m, um); ubest[d] = um; }   // 내 필기 샘플은 같은 거리여도 조금 유리하게
-            const ranks = [1, 2, 3, 4].map(d => ({ n: d, d: +best[d].toFixed(4) })).sort((a, b) => a.d - b.d);
-            // 1) 내가 '학습'시킨 필기와 거의 똑같으면 그 글자(규칙보다 우선) 2) 모양 규칙에 딱 하나 맞으면 그 글자(둘 이상이면 점 구름 거리가 가까운 쪽) 3) 규칙에 안 맞으면 점 구름 비교(기존 방식)로 확인
-            const uk = [1, 2, 3, 4].filter(d => ubest[d] < 0.05).sort((a, b) => ubest[a] - ubest[b]);
-            if (uk.length) return { n: uk[0], d: +ubest[uk[0]].toFixed(4), ranks, why: '' };
-            const rc = ruleCands(strokes);
-            if (rc.length) { const n = rc.slice().sort((a, b) => best[a] - best[b])[0]; return { n, d: +best[n].toFixed(4), ranks, why: '' }; }
-            if (!RULE_FALLBACK) return { n: 0, d: ranks[0].d, ranks, why: '1·^·X·- 모양이 아니에요' };
-            if (ranks[0].d > MAX_D) return { n: 0, d: ranks[0].d, ranks, why: '1·^·X·- 어느 것과도 달라요' };
-            if (ranks[1].d < ranks[0].d * MARGIN) return { n: 0, d: ranks[0].d, ranks, why: NB_TP_LABELS[ranks[0].n] + '/' + NB_TP_LABELS[ranks[1].n] + ' 구분이 애매해요' };
-            return { n: ranks[0].n, d: ranks[0].d, ranks, why: '' };
-        }
-
-        // ── 획 모으기 ──
-        let strokes = [], cur = null, timer = 0, lastEnd = 0, armed = { n: 0, at: 0 }, last = null;   // armed = 방금 쓴 글자(쓴 뒤 3초 안에 우측 클릭하면 복사)
-        const subs = [];
-        const emit = () => { for (let i = subs.length - 1; i >= 0; i--) { try { if (subs[i]() === false) subs.splice(i, 1); } catch (e) { subs.splice(i, 1); } } };
-        function endStroke() {
-            if (!cur) return;
-            const st = cur; cur = null;
-            if (!st.bad && st.pts.length >= 2 && lenOf(st.pts) >= MIN_PATH) { strokes.push(st.pts); lastEnd = Date.now(); }
-            if (strokes.length) { clearTimeout(timer); timer = setTimeout(finalize, GAP_MS); }   // 버려진 획(터치·클릭)이어도 앞서 쓴 획은 제때 확정되도록 다시 시계를 건다
-            emit();
-        }
-        function finalize() {
-            clearTimeout(timer); timer = 0;
-            if (!strokes.length) return;
-            const ss = strokes; strokes = [];
-            const res = recognize(ss);
-            last = { ss, res, at: Date.now() };
-            armed = res.n ? { n: res.n, at: lastEnd } : { n: 0, at: 0 };   // 못 알아본 필기는 이전 글자도 지움(엉뚱한 글자로 복사되지 않게)
-            emit();
-        }
-        // cur2: 이번 리포트의 손가락 [{id,x,y}|null, {id,x,y}|null]
-        function touch(cur2) {
-            const f = cur2[0] || cur2[1];
-            if (!f) { if (cur) endStroke(); return; }
-            const multi = !!(cur2[0] && cur2[1]);
-            if (cur && cur.id !== f.id) endStroke();
-            if (!cur) { cur = { id: f.id, pts: [], bad: false }; clearTimeout(timer); timer = 0; }   // 새 획이 시작되면 이전 획들과 한 글자로 묶는다
-            if (multi) cur.bad = true;
-            const p = cur.pts, q = p[p.length - 1];
-            if (!q || q[0] !== f.x || q[1] !== f.y) { if (p.length < MAX_PTS) p.push([f.x, f.y]); else cur.bad = true; emit(); }
-        }
-        // 터치패드 클릭 순간: 누르는 손가락의 획은 버리고, 이미 끝난 획들은 지금 바로 한 글자로 인식한다.
-        function clickEdge() { if (cur) cur.bad = true; if (strokes.length) finalize(); }
-        // 우측 클릭에 쓸 글자(슬롯 1~4): 방금 쓴 지 3초 이내인 글자, 아니면 0. (따로 저장해 두지 않는다 — 3초가 지나면 다시 써야 한다)
-        function current(now) { const t = now == null ? Date.now() : now; return armed.n && t - armed.at <= VALID_MS ? armed.n : 0; }
-        function kind(now) { return current(now) ? 'armed' : ''; }
-        function remaining(now) { const t = now == null ? Date.now() : now; return current(t) ? VALID_MS - (t - armed.at) : 0; }
-        function norm(strokesArr) { return cloud(strokesArr); }
-        function learn(n) {   // 마지막으로 확정된 필기를 슬롯 n(1~4)의 '내 필기'로 저장
-            if (!(n >= 1 && n <= NB_TP_N) || !last || !last.ss.length) return false;
-            const flat = []; norm(last.ss).forEach(p => { flat.push(+p[0].toFixed(4), +p[1].toFixed(4)); });
-            return nbTpWrite(c => { c.smp = c.smp || {}; const a = (c.smp[n] = c.smp[n] || []); a.push(flat); while (a.length > MAX_SMP) a.shift(); });
-        }
-        function sampleCount(n) { const c = nbTpRead(); return ((c.smp && c.smp[n]) || []).length; }
-        function clearSamples() { return nbTpWrite(c => { delete c.smp; }); }
-        function view() { return { strokes: strokes.concat(cur && !cur.bad && cur.pts.length > 1 ? [cur.pts] : []), live: !!cur, last, armed: Object.assign({}, armed), kind: kind(), remain: remaining() }; }
-        function onChange(fn) { subs.push(fn); }
-        function reset() { clearTimeout(timer); timer = 0; strokes = []; cur = null; armed = { n: 0, at: 0 }; last = null; }
-        return { touch, clickEdge, current, kind, remaining, view, onChange, learn, sampleCount, clearSamples, recognize, reset, VALID_MS };
+        return { set(k, on) { if (want[k] === !!on) return; want[k] = !!on; apply(); }, get active() { return !!saved; }, get want() { return Object.assign({}, want); } };
     })();
-    if (FEATURE_SWITCH.copyInfo) window.nbTpPen = nbTpPen;
+    window.nbPadShield = nbPadShield;
 
     /* ============================================================
         SECTION 13-5. 팡파레 치트모드(히든) — 연말 크리스마스 크로스헤어 · 10초 한정 · 개입카드(주행) 화면에서만
@@ -6885,24 +6676,13 @@
         const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[(Math.random() * a.length) | 0];
         const st = { passes: [], zone: null, zoneAt: 0, armedUntil: 0, holdAt: 0, on: false, endAt: 0, lastFire: -1e9, lx: 128, ly: 128, r2: 0, r2Down: false, repAt: 0, ax: 0, ay: 0 };
         let root = null, cv = null, g = null, hud = null, secEl = null, barEl = null, rafId = 0, endTimer = 0, pageTimer = 0, armTimer = 0, overTimer = 0, W = 0, H = 0, dpr = 1, lastT = 0, t0 = 0;
-        let parts = [], rings = [], pops = [], SPR = null, shield = null;
+        let parts = [], rings = [], pops = [], SPR = null;
         const COLORS = ['#ef4444', '#22c55e', '#fcd34d', '#f8fafc', '#38bdf8', '#f472b6'];
 
-        // ── 게임패드 가리개: 페이지가 읽는 값에서만 왼쪽 스틱·LT/RT를 0으로 ──
-        function shieldOn() {
-            if (shield || !navigator.getGamepads) return;
-            const own = Object.getOwnPropertyDescriptor(navigator, 'getGamepads'), real = navigator.getGamepads.bind(navigator);
-            const mask = p => ({ id: p.id, index: p.index, connected: p.connected, mapping: p.mapping, timestamp: p.timestamp,
-                axes: Array.from(p.axes || [], (v, i) => i < 2 ? 0 : v),
-                buttons: Array.from(p.buttons || [], (b, i) => (i === 6 || i === 7) ? { pressed: false, touched: false, value: 0 } : b),
-                vibrationActuator: p.vibrationActuator, hapticActuators: p.hapticActuators });
-            shield = { own, real };
-            try { Object.defineProperty(navigator, 'getGamepads', { configurable: true, writable: true, value: function () { const ps = real() || []; return Array.from(ps, p => p && /054c|dualsense|wireless controller/i.test(p.id) ? mask(p) : p); } }); } catch (e) { shield = null; }
-        }
-        function shieldOff() {
-            if (!shield) return; const s = shield; shield = null;
-            try { if (s.own) Object.defineProperty(navigator, 'getGamepads', s.own); else delete navigator.getGamepads; } catch (e) {}
-        }
+        // ── 게임패드 가리개: 페이지가 읽는 값에서만 왼쪽 스틱·LT/RT를 0으로(공용 nbPadShield 의 'fan') ──
+        let shield = false;
+        function shieldOn() { shield = true; nbPadShield.set('fan', true); }
+        function shieldOff() { shield = false; nbPadShield.set('fan', false); }
 
         // ── 준비(arm) 단계 ──
         function disarm() { st.armedUntil = 0; st.holdAt = 0; clearInterval(armTimer); armTimer = 0; if (!st.on) shieldOff(); }
@@ -7054,7 +6834,7 @@
                 g.font = '800 22px system-ui,-apple-system,"Malgun Gothic",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = 'rgba(127,29,29,.95)'; g.strokeText(p.s, 0, 0); g.fillStyle = '#fff7c2'; g.fillText(p.s, 0, 0); g.restore(); }
             g.globalAlpha = 1; drawCrosshair(t);
         }
-        return { feed, stop, hooks, get on() { return st.on; }, get armed() { return st.armedUntil > Date.now(); }, state: () => ({ passes: st.passes.length, zone: st.zone, armed: st.armedUntil > Date.now(), on: st.on, parts: parts.length, shield: !!shield, ax: st.ax, ay: st.ay }), MODE_MS, SW_PASSES, ARM_MS, HOLD_MS, COOLDOWN, MAX_P };
+        return { feed, stop, hooks, get on() { return st.on; }, get armed() { return st.armedUntil > Date.now(); }, state: () => ({ passes: st.passes.length, zone: st.zone, armed: st.armedUntil > Date.now(), on: st.on, parts: parts.length, shield: shield, ax: st.ax, ay: st.ay }), MODE_MS, SW_PASSES, ARM_MS, HOLD_MS, COOLDOWN, MAX_P };
     })();
     if (nbFanfare) window.nbFanfare = nbFanfare;
 
@@ -7308,7 +7088,7 @@
         async function closeDevice(quiet, msg) {
             clearRumble();
             stopPoll();
-            if (nbTpPen) nbTpPen.reset();   // 손가락이 닿은 채로 끊기면 필기 상태가 남지 않도록
+            tpReset();   // 패드가 끊기면 터치패드 누름·버튼 선택 상태와 가리개를 남기지 않도록
             const dev = S.dev; if (dev) ST.closes++;
             if (dev) {
                 try { dev.removeEventListener('inputreport', onInputReport); } catch (e) {}
@@ -7383,10 +7163,11 @@
         // ── 터치패드(USB 입력 리포트): 손가락 좌표 + 클릭 → 구역(좌/중앙/우) ──
         // 입력 리포트(리포트ID 제외) 구조: [9] 버튼2(bit1 = 터치패드 클릭), [32..35] 손가락1, [36..39] 손가락2.
         // 손가락 4바이트: [0] bit7=1이면 접촉 없음(하위 7비트=ID) · x = [1] | ([2]&0x0F)<<8 (0~1919) · y = [2]>>4 | [3]<<4 (0~1079)
-        // 클릭 구역: 우측 1/3(x ≥ 1280) = 방금 쓴(3초 이내) 글자의 커스텀 문구 복사(없으면 아무것도 복사하지 않음),
-        //            중앙 = 0.5초 이상 누르면 '관제 시작' 단축키(Ctrl+F8 키 이벤트, 개입 요청 목록 화면에서만), 좌측 = 현시각 담당자 현황 토스트(다중·서브·과학관·강남구 이름만, 3초).
-        // 손가락 좌표는 매 리포트마다 필기 모듈(nbTpPen, SECTION 13-4)에도 넘긴다 — 글자(1·^·X·-) 필기 인식용.
-        const TP = { click: false, x: -1, y: -1, lastAt: 0, n: 0, zone: '', cAt: 0, st: {}, last: null };   // cAt = 중앙 클릭을 누르기 시작한 시각(0 = 중앙 누름 아님/이미 실행함)
+        // 클릭 구역: 우측(x ≥ 1220) = 누른 채로(홀드) □ △ ○ × 버튼을 누르면 그 칸의 문구를 복사 — 우클릭만 하면 아무 일도 없다,
+        //            중앙 = 0.5초 이상 누르면 '관제 시작' 단축키(Ctrl+F8 키 이벤트, 개입 요청 목록 화면에서만), 좌측 = 현시각 담당자 현황 토스트(다중·서브·과학관·강남구 이름만, 5초).
+        // 얼굴 버튼(USB 입력 리포트 [7] 상위 4비트): bit4 = □(네모) · bit5 = ×(엑스) · bit6 = ○(동그라미) · bit7 = △(세모). 복사는 '우측을 누른 채' 이 버튼이 새로 눌린 순간 한 번만 —
+        // 복사된 뒤에는 어느 버튼을 먼저 떼든 상관없다. 우측을 누르는 동안(그리고 직후 0.4초)은 페이지가 읽는 게임패드 값에서 버튼 0~3 을 가려 NCC 쪽 단축키가 같이 눌리지 않게 한다.
+        const TP = { click: false, x: -1, y: -1, lastAt: 0, n: 0, zone: '', cAt: 0, st: {}, last: null, rHold: false, face: 0, rT: 0, shT: 0, lastFace: null };   // cAt = 중앙 클릭을 누르기 시작한 시각(0 = 중앙 누름 아님/이미 실행함)
         const AUTOSTART_HOLD_MS = 500;
         // 구역(x 0~1919): 좌 < 700 · 우 ≥ 1220 · 중앙은 가운데 좁은 핵심(790~1130)만. 그 사이(700~790, 1130~1220)는 '애매한 띠' — 아무 동작도 안 한다(좌/우를 누르려다 중앙으로 걸리는 일이 없게).
         // 중앙은 오작동 비용이 커서 더 엄격하다: ① 손가락이 처음 닿은 자리와 누른 자리가 모두 핵심 안 ② 손가락 하나일 때만 ③ 0.5초 누르는 동안 위치가 핵심 근처(740~1180)를 벗어나지 않을 때만.
@@ -7406,19 +7187,17 @@
             const live = fing.filter(Boolean);   // 손가락이 처음 닿은 x 를 기억(누르는 순간 손가락이 미끄러져도 '처음 의도한 자리'를 알 수 있게)
             for (const f of live) if (!(f.id in TP.st)) TP.st[f.id] = f.x;
             for (const k of Object.keys(TP.st)) if (!live.some(f => f.id === +k)) delete TP.st[k];
-            if (nbTpPen) nbTpPen.touch(fing);
             const click = (d.getUint8(9) & 0x02) !== 0;
             if (click && !TP.click) {
-                if (nbTpPen) nbTpPen.clickEdge();   // 누르는 손가락의 획은 글자에서 빼고, 방금 쓴 글자는 지금 인식
                 const x = ax >= 0 ? ax : (Date.now() - TP.lastAt < 500 ? TP.x : -1);   // 클릭 순간 접촉이 안 읽히면 직전 좌표(0.5초 이내)
                 if (x >= 0) {
                     let z = tpZone(x);
                     if (z === 'center') { const x0 = ax >= 0 && fing[0] ? TP.st[fing[0].id] : undefined; if (live.length !== 1 || (x0 != null && (x0 < TP_CS0 || x0 > TP_CS1))) z = ''; }   // 손가락 둘이거나 처음 닿은 자리가 중앙이 아니면 중앙으로 안 침
                     TP.n++; TP.zone = z; TP.last = { x, y: ay >= 0 ? ay : TP.y, z, at: Date.now() };
+                    if (z === 'right' && FEATURE_SWITCH.copyInfo) { TP.rHold = true; nbPadShield.set('face', true); }   // 우측을 누르기 시작 — 이 상태에서 □△○× 를 누르면 복사
                     try { if (tpPaint) tpPaint(); } catch (e) {}
                     if (FEATURE_SWITCH.copyInfo) {
-                        if (z === 'right') { const dg = nbTpPen ? nbTpPen.current() : 0; if (dg) nbCopyInfo.copyCustom(dg); else nbCopyInfo.noText(); }   // 유효한 글자가 없으면 아무것도 복사하지 않는다(기본 '기체명+123+cc.' 복사는 콘솔 nbCopy.copy() 로만)
-                        else if (z === 'left') nbCopyInfo.roster();   // 현시각 담당자 현황(이름만, 3초)
+                        if (z === 'left') nbCopyInfo.roster();   // 현시각 담당자 현황(이름만, 5초)
                     }
                     TP.cAt = (z === 'center' && FEATURE_SWITCH.autoStart) ? Date.now() : 0;   // 중앙 누르기 시작 — 0.5초 이상 누르고 있으면 '관제 시작' 단축키(아래)
                     if (TP.cAt && asOnList()) asBarStart();   // 중앙 상단 초록 진행바(0.5초 동안 차오름)
@@ -7428,7 +7207,16 @@
             if (click && TP.cAt && Date.now() - TP.cAt >= AUTOSTART_HOLD_MS) { TP.cAt = 0; autoStart(); }   // 누른 채 0.5초 — 한 번 누를 때 한 번만
             if (!click) { if (TP.cAt) asBarCancel(); TP.cAt = 0; }                                            // 0.5초 전에 놓았으면 무효(진행바 즉시 사라짐)
             TP.click = click;
+            // 우측을 누른 채 □△○× — 새로 눌린 버튼 하나당 한 번 복사(우측을 먼저 누른 뒤에 눌러야 함)
+            const face = (d.getUint8(7) >> 4) & 0x0F, nw = face & ~TP.face; TP.face = face;
+            if (TP.rHold) {
+                clearTimeout(TP.rT); TP.rT = setTimeout(tpReleaseHold, 1500);   // 리포트가 끊기면(분리·창 이동) 1.5초 뒤 스스로 풀림
+                if (!click) tpReleaseHold();                                    // 우측을 뗌 — 가리개는 0.4초 뒤 해제(막 뗀 버튼이 페이지로 새지 않게)
+                else if (nw) { const slot = nw & 0x01 ? 1 : nw & 0x08 ? 2 : nw & 0x04 ? 3 : nw & 0x02 ? 4 : 0; if (slot) { TP.lastFace = { slot, at: Date.now() }; nbCopyInfo.copyCustom(slot); try { if (tpPaint) tpPaint(); } catch (e) {} } }
+            }
         }
+        function tpReleaseHold() { TP.rHold = false; clearTimeout(TP.rT); clearTimeout(TP.shT); TP.shT = setTimeout(() => { if (!TP.rHold) nbPadShield.set('face', false); }, 400); }
+        function tpReset() { TP.rHold = false; TP.click = false; TP.face = 0; TP.cAt = 0; clearTimeout(TP.rT); clearTimeout(TP.shT); nbPadShield.set('face', false); try { asBarCancel(); } catch (e) {} }
         // 중앙 0.5초 누르기 → 'NCC 개입요청 자동 관제 시작' 유저스크립트의 Ctrl+F8 과 같은 동작: 그 스크립트가 window 의 keydown(캡처)을 듣고
         // e.code/ctrlKey 만 보므로(isTrusted 검사 없음) 같은 키 이벤트를 만들어 보낸다. 그 스크립트는 개입 요청 '목록'(…/remote/multiple/driving)에서만 의미가 있고,
         // 개입 중 화면(…/driving/숫자)에서 보내면 카드를 못 찾아 실패 처리 → 이전 화면 복귀(AHK)가 걸릴 수 있어, 목록 화면에서만 보낸다.
@@ -7487,7 +7275,7 @@
         // USB를 뺐다 꽂기: 빠지면 정리, 다시 꽂히면(허용된 패드) 설정창 없이 자동 연결 + 저장된 설정 재적용
         navigator.hid.addEventListener('disconnect', e => {
             if (e.device === S.dev) {
-                ST.hidDisc++; stopPoll(); clearRumble(); if (nbTpPen) nbTpPen.reset();
+                ST.hidDisc++; stopPoll(); clearRumble(); tpReset();
                 try { S.dev.removeEventListener('inputreport', onInputReport); } catch (err) {}
                 S.dev = null; S.mode = null; S.trigActive = false; S.ledSent = false; logTx('연결 끊김(disconnect 이벤트)'); setStatus('연결 끊김 — 다시 꽂으면 자동 연결됩니다'); refreshUI();
                 startWatch();
@@ -7551,7 +7339,7 @@
             panel.querySelectorAll('[data-ds-need]').forEach(b => { b.disabled = !on; b.style.opacity = on ? '1' : '.4'; });
             const c = panel.querySelector('.nb-ds-conn'); if (c) c.textContent = on ? '연결 해제' : 'DualSense 연결';
         }
-        // ── 터치패드 탭: 글자 1·^·X·- 커스텀 문구 입력(굵게·줄바꿈) + 필기 연습/학습 ──
+        // ── 터치패드 탭: □ △ ○ × 커스텀 문구 입력(굵게·줄바꿈) + 터치패드 확인 ──
         function domToRuns(root) {   // 입력칸(contenteditable) → [[글자, 굵게0/1], …]  (줄바꿈은 글자 안의 \n)
             const runs = [], push = (t, b) => { if (t) runs.push([t, b ? 1 : 0]); };
             const bold = el => { const fw = el.style && el.style.fontWeight; return el.tagName === 'B' || el.tagName === 'STRONG' || fw === 'bold' || +fw >= 600; };
@@ -7588,13 +7376,13 @@
             const onSel = () => { if (!pane.isConnected) { document.removeEventListener('selectionchange', onSel); return; } syncBold(); };
             document.addEventListener('selectionchange', onSel);
             const hint = lab('Enter 줄바꿈 · @이름=슬랙 태그 · {기체} {다중} {띠띠}');
-            hint.title = '문구 복사: 터치패드로 1 · ^ · X · - 중 하나를 쓰고 3초 안에 우측 클릭하면 복사됩니다. 3초가 지나거나 유효한 글자가 없으면 아무것도 복사하지 않습니다.\n· Enter: 줄바꿈 / B 또는 Ctrl+B: 굵게\n· 끝에 담당 태그가 필요하면 문구에 cc. {다중} 처럼 적으세요\n· @이규은 또는 @이규은(0900-1800)(U): 근무자 명단에 있으면 슬랙에서 엔터 없이 바로 태그가 됩니다. 예) cc. @이규은(0900-1800)(U)\n· {기체}: 지금 보고 있는 기체명\n· {다중}: 현시각 다중 모니터링 담당 이름표(N시 담당 = (N-1):50 ~ N:50, {담당}도 같은 뜻)\n· {띠띠}: 현시각 부산국립과학관 담당 이름표(H:00 ~ 다음 H:00 정각, 임무가 그 한 시간에 걸치면 모두)\n· 터치패드 중앙 클릭: 인식된 글자를 확정하고 토스트로 확인(2초)';
-            const hint2 = lab('글자를 써서 인식 확인 · 틀리면 맞는 글자로 학습'); hint2.style.display = 'none';
+            hint.title = '문구 복사: 터치패드 우측(오른쪽 끝)을 누른 채로 □ △ ○ × 버튼 중 하나를 누르면 그 칸의 문구가 복사됩니다(복사된 뒤에는 어느 버튼을 먼저 떼도 상관없음). 우클릭만 하면 아무 일도 없습니다.\n· Enter: 줄바꿈 / B 또는 Ctrl+B: 굵게\n· 끝에 담당 태그가 필요하면 문구에 cc. {다중} 처럼 적으세요\n· @이규은 또는 @이규은(0900-1800)(U): 근무자 명단에 있으면 슬랙에서 엔터 없이 바로 태그가 됩니다. 예) cc. @이규은(0900-1800)(U)\n· {기체}: 지금 보고 있는 기체명\n· {다중}: 현시각 다중 모니터링 담당 이름표(N시 담당 = (N-1):50 ~ N:50, {담당}도 같은 뜻)\n· {띠띠}: 현시각 부산국립과학관 담당 이름표(H:00 ~ 다음 H:00 정각, 임무가 그 한 시간에 걸치면 모두)\n· 터치패드 중앙 클릭: 인식된 글자를 확정하고 토스트로 확인(2초)';
+            const hint2 = lab('터치패드 구역과 마지막 클릭/버튼 확인'); hint2.style.display = 'none';
             const spc = document.createElement('span'); spc.style.cssText = 'flex:1;min-width:4px;';
-            const viewBtn = mkBtn('✍ 필기 연습', () => { S.tpView = S.tpView === 'prac' ? 'phr' : 'prac'; showView(); }, '#7c3aed'); viewBtn.style.cssText += 'white-space:nowrap;flex:none;'; viewBtn.title = '터치패드에 글자를 써 보며 인식 결과를 확인하고, 내 필기를 학습시킵니다';
+            const viewBtn = mkBtn('🎯 터치패드 확인', () => { S.tpView = S.tpView === 'prac' ? 'phr' : 'prac'; showView(); }, '#7c3aed'); viewBtn.style.cssText += 'white-space:nowrap;flex:none;'; viewBtn.title = '터치패드 좌/중앙/우 구역과 마지막 클릭 위치, 마지막으로 누른 □△○× 를 확인합니다';
             const tools = row('', boldBtn, hint, hint2, spc, viewBtn); tools.style.flexWrap = 'nowrap'; pane.append(tools);
             const phr = document.createElement('div'); pane.appendChild(phr);
-            // 글자 1·^·X·- 입력칸(슬롯 1~4)
+            // □ △ ○ × 입력칸(슬롯 1~4)
             for (let n = 1; n <= NB_TP_N; n++) {
                 const lb = document.createElement('span'); lb.textContent = NB_TP_LABELS[n]; lb.style.cssText = `min-width:18px;height:22px;border-radius:6px;background:${T.accent};color:#fff;font-weight:800;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:none;`;
                 const ed = document.createElement('div'); ed.contentEditable = 'true'; ed.spellcheck = false; ed.className = 'nb-tp-ed'; ed.dataset.n = String(n); ed.dataset.ph = '커스텀 ' + NB_TP_LABELS[n] + ' 문구 (비워 두면 사용 안 함)';
@@ -7615,24 +7403,20 @@
                     t.split('\n').forEach((line, i) => { if (i) document.execCommand('insertLineBreak'); if (line) document.execCommand('insertText', false, line); });
                 });
                 ed.addEventListener('drop', e => e.preventDefault());
-                const cp = mkBtn('복사', () => nbCopyInfo.copyCustom(n), '#0e7490'); cp.title = '이 문구를 지금 복사해 봅니다(터치패드 우측 클릭과 같은 결과)'; cp.style.flex = 'none';
+                const cp = mkBtn('복사', () => nbCopyInfo.copyCustom(n), '#0e7490'); cp.title = '이 문구를 지금 복사해 봅니다(터치패드 우측 + 버튼과 같은 결과)'; cp.style.flex = 'none';
                 const r = row('', lb, ed, cp); r.style.flexWrap = 'nowrap'; r.style.alignItems = 'flex-start'; r.style.margin = '3px 0'; phr.appendChild(r);
             }
-            // 필기 연습/학습
+            // 터치패드 확인
             const prac = document.createElement('div'); prac.style.cssText = 'display:none;gap:8px;align-items:flex-start;margin-top:4px;';
             const CW = 168, CH = 95, cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; cv.style.cssText = `flex:none;width:${CW}px;height:${CH}px;border:1px solid ${T.line};border-radius:6px;background:${T.field};`;
             const side = document.createElement('div'); side.style.cssText = 'flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;';
             const info = document.createElement('div'); info.style.cssText = `font-size:11.5px;line-height:1.4;color:${T.muted};white-space:pre-wrap;`;
-            const learnSel = document.createElement('select'); learnSel.style.cssText = fieldCss() + 'width:50px;'; for (let n = 1; n <= NB_TP_N; n++) { const o = document.createElement('option'); o.value = n; o.textContent = NB_TP_LABELS[n]; learnSel.appendChild(o); }
-            const learnBtn = mkBtn('이 필기를 학습', () => { const n = +learnSel.value, v = nbTpPen && nbTpPen.view(); if (v && v.last && nbTpPen.learn(n)) { info.dataset.msg = NB_TP_LABELS[n] + ' 로 학습했어요'; paint(); } else { info.dataset.msg = '먼저 터치패드에 글자를 써 주세요'; paint(); } }, '#7c3aed');
-            const clrBtn = mkBtn('학습 지우기', () => { if (nbTpPen) nbTpPen.clearSamples(); info.dataset.msg = '학습한 필기를 모두 지웠어요'; paint(); }, '#6b7280');
-            const lr = row('', lab('글자'), learnSel, learnBtn, clrBtn); lr.style.margin = '0';
-            side.append(info, lr); prac.append(cv, side); pane.appendChild(prac);
+            side.append(info); prac.append(cv, side); pane.appendChild(prac);
             const showView = () => {
                 const pr = S.tpView === 'prac';
                 phr.style.display = pr ? 'none' : ''; prac.style.display = pr ? 'flex' : 'none';
                 boldBtn.style.display = hint.style.display = pr ? 'none' : ''; hint2.style.display = pr ? '' : 'none';
-                viewBtn.textContent = pr ? '◂ 문구' : '✍ 필기 연습'; if (pr) paint();
+                viewBtn.textContent = pr ? '◂ 문구' : '🎯 터치패드 확인'; if (pr) paint();
             };
             const paint = () => {
                 if (!cv.isConnected) return;
@@ -7640,22 +7424,13 @@
                 const sx = CW / 1920, sy = CH / 1080;
                 g.strokeStyle = T.line; g.lineWidth = 1; g.globalAlpha = .6; [TP_L, TP_R].forEach(x => { g.beginPath(); g.moveTo(x * sx, 0); g.lineTo(x * sx, CH); g.stroke(); }); g.globalAlpha = .12; g.fillStyle = T.accent; g.fillRect(TP_C0 * sx, 0, (TP_C1 - TP_C0) * sx, CH); g.globalAlpha = 1;   // 선 = 좌/우 경계, 옅은 면 = 중앙(관제 시작) 핵심
                 if (TP.last && Date.now() - TP.last.at < 4000) { g.fillStyle = TP.last.z === 'center' ? '#22c55e' : TP.last.z ? T.accent : '#9ca3af'; g.beginPath(); g.arc(TP.last.x * sx, TP.last.y * sy, 5, 0, 6.3); g.fill(); }   // 마지막 클릭 위치(4초)
-                const v = nbTpPen ? nbTpPen.view() : null;
-                const draw = (ss, col) => { g.strokeStyle = col; g.lineWidth = 2.5; g.lineCap = 'round'; g.lineJoin = 'round'; for (const s of ss) { g.beginPath(); s.forEach(([x, y], i) => i ? g.lineTo(x * sx, y * sy) : g.moveTo(x * sx, y * sy)); g.stroke(); } };
                 let txt;
-                if (!nbTpPen) txt = '터치패드 복사 기능이 꺼져 있어요(copyInfo 스위치)';
-                else if (!(S.dev && S.dev.opened && S.mode === 'usb')) txt = 'USB로 연결하면 터치패드에 글자를 쓸 수 있어요';
-                else if (v.strokes.length) { draw(v.strokes, T.accent); txt = v.live ? '쓰는 중…' : '인식 중…'; }
-                else if (v.last) {
-                    draw(v.last.ss, T.muted); const r = v.last.res;
-                    txt = r.n ? `인식: ${NB_TP_LABELS[r.n]}  (거리 ${r.d})  ${v.remain > 0 ? '· 유효 ' + (v.remain / 1000).toFixed(1) + '초 남음' : '· 3초 지나 무효'}` + (r.ranks[1] ? `\n다음 후보 ${NB_TP_LABELS[r.ranks[1].n]} (${r.ranks[1].d})` : '') : `인식 안 됨: ${r.why}` + (r.ranks[0] ? `\n가장 비슷한 글자 ${NB_TP_LABELS[r.ranks[0].n]} (${r.ranks[0].d})` : '');
-                } else txt = '터치패드에 1 · ^ · X · - 중 하나를 써 보세요 (X는 두 획, -는 ㅡ처럼 길게)';
-                const cnt = [1, 2, 3, 4].map(n => NB_TP_LABELS[n] + ':' + (nbTpPen ? nbTpPen.sampleCount(n) : 0)).join(' ');
+                if (!(S.dev && S.dev.opened && S.mode === 'usb')) txt = 'USB로 연결하면 터치패드/버튼 입력을 확인할 수 있어요';
+                else txt = '우측(오른쪽 1/3 끝)을 누른 채 □ △ ○ × 중 하나를 누르면 그 칸의 문구가 복사돼요';
                 const lc = TP.last && Date.now() - TP.last.at < 4000 ? '\n마지막 클릭: x=' + TP.last.x + ' → ' + ({ left: '좌측', right: '우측', center: '중앙(관제 시작 0.5초)', '': '애매한 자리/무시' }[TP.last.z]) : '';
-                info.textContent = txt + lc + (info.dataset.msg ? '\n▶ ' + info.dataset.msg : '') + '\n내 필기 학습 ' + cnt;
+                const lf = TP.lastFace && Date.now() - TP.lastFace.at < 4000 ? '\n마지막 선택: ' + NB_TP_LABELS[TP.lastFace.slot] + ' 복사 시도' : '';
+                info.textContent = txt + lc + lf + (info.dataset.msg ? '\n▶ ' + info.dataset.msg : '');
             };
-            let raf = 0; const sched = () => { if (!cv.isConnected) return false; if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); };
-            if (nbTpPen) nbTpPen.onChange(sched);
             tpPaint = paint; showView();
             return pane;
         }
