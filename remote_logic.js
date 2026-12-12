@@ -7302,9 +7302,12 @@
         // 클릭 구역: 우측 1/3(x ≥ 1280) = 방금 쓴(3초 이내) 글자의 커스텀 문구 복사(없으면 아무것도 복사하지 않음),
         //            중앙 = 0.5초 이상 누르면 '관제 시작' 단축키(Ctrl+F8 키 이벤트, 개입 요청 목록 화면에서만), 좌측 = 현시각 담당자 현황 토스트(다중·서브·과학관·강남구 이름만, 3초).
         // 손가락 좌표는 매 리포트마다 필기 모듈(nbTpPen, SECTION 13-4)에도 넘긴다 — 글자(1·^·X·-) 필기 인식용.
-        const TP = { click: false, x: -1, y: -1, lastAt: 0, n: 0, zone: '', cAt: 0 };   // cAt = 중앙 클릭을 누르기 시작한 시각(0 = 중앙 누름 아님/이미 실행함)
+        const TP = { click: false, x: -1, y: -1, lastAt: 0, n: 0, zone: '', cAt: 0, st: {}, last: null };   // cAt = 중앙 클릭을 누르기 시작한 시각(0 = 중앙 누름 아님/이미 실행함)
         const AUTOSTART_HOLD_MS = 500;
-        const TP_ZONES = [[640, 'left'], [1280, 'center'], [1921, 'right']];
+        // 구역(x 0~1919): 좌 < 700 · 우 ≥ 1220 · 중앙은 가운데 좁은 핵심(790~1130)만. 그 사이(700~790, 1130~1220)는 '애매한 띠' — 아무 동작도 안 한다(좌/우를 누르려다 중앙으로 걸리는 일이 없게).
+        // 중앙은 오작동 비용이 커서 더 엄격하다: ① 손가락이 처음 닿은 자리와 누른 자리가 모두 핵심 안 ② 손가락 하나일 때만 ③ 0.5초 누르는 동안 위치가 핵심 근처(740~1180)를 벗어나지 않을 때만.
+        const TP_L = 700, TP_R = 1220, TP_C0 = 790, TP_C1 = 1130, TP_CS0 = 740, TP_CS1 = 1180;
+        const tpZone = x => x < TP_L ? 'left' : x >= TP_R ? 'right' : (x >= TP_C0 && x <= TP_C1 ? 'center' : '');
         function tpScan(d) {
             if (d.byteLength < 40) return;
             const fing = [null, null]; let ax = -1, ay = -1;
@@ -7316,14 +7319,19 @@
                 if (ax < 0) { ax = x; ay = y; }
             }
             if (ax >= 0) { TP.x = ax; TP.y = ay; TP.lastAt = Date.now(); }
+            const live = fing.filter(Boolean);   // 손가락이 처음 닿은 x 를 기억(누르는 순간 손가락이 미끄러져도 '처음 의도한 자리'를 알 수 있게)
+            for (const f of live) if (!(f.id in TP.st)) TP.st[f.id] = f.x;
+            for (const k of Object.keys(TP.st)) if (!live.some(f => f.id === +k)) delete TP.st[k];
             if (nbTpPen) nbTpPen.touch(fing);
             const click = (d.getUint8(9) & 0x02) !== 0;
             if (click && !TP.click) {
                 if (nbTpPen) nbTpPen.clickEdge();   // 누르는 손가락의 획은 글자에서 빼고, 방금 쓴 글자는 지금 인식
                 const x = ax >= 0 ? ax : (Date.now() - TP.lastAt < 500 ? TP.x : -1);   // 클릭 순간 접촉이 안 읽히면 직전 좌표(0.5초 이내)
                 if (x >= 0) {
-                    const z = (TP_ZONES.find(([lim]) => x < lim) || [0, 'right'])[1];
-                    TP.n++; TP.zone = z;
+                    let z = tpZone(x);
+                    if (z === 'center') { const x0 = ax >= 0 && fing[0] ? TP.st[fing[0].id] : undefined; if (live.length !== 1 || (x0 != null && (x0 < TP_CS0 || x0 > TP_CS1))) z = ''; }   // 손가락 둘이거나 처음 닿은 자리가 중앙이 아니면 중앙으로 안 침
+                    TP.n++; TP.zone = z; TP.last = { x, y: ay >= 0 ? ay : TP.y, z, at: Date.now() };
+                    try { if (tpPaint) tpPaint(); } catch (e) {}
                     if (FEATURE_SWITCH.copyInfo) {
                         if (z === 'right') { const dg = nbTpPen ? nbTpPen.current() : 0; if (dg) nbCopyInfo.copyCustom(dg); else nbCopyInfo.noText(); }   // 유효한 글자가 없으면 아무것도 복사하지 않는다(기본 '기체명+123+cc.' 복사는 콘솔 nbCopy.copy() 로만)
                         else if (z === 'left') nbCopyInfo.roster();   // 현시각 담당자 현황(이름만, 3초)
@@ -7332,6 +7340,7 @@
                     if (TP.cAt && asOnList()) asBarStart();   // 중앙 상단 초록 진행바(0.5초 동안 차오름)
                 } else TP.cAt = 0;
             }
+            if (click && TP.cAt && ax >= 0 && (ax < TP_CS0 || ax > TP_CS1)) { TP.cAt = 0; asBarCancel(); }   // 누르는 동안 손가락이 중앙에서 벗어나면 취소
             if (click && TP.cAt && Date.now() - TP.cAt >= AUTOSTART_HOLD_MS) { TP.cAt = 0; autoStart(); }   // 누른 채 0.5초 — 한 번 누를 때 한 번만
             if (!click) { if (TP.cAt) asBarCancel(); TP.cAt = 0; }                                            // 0.5초 전에 놓았으면 무효(진행바 즉시 사라짐)
             TP.click = click;
@@ -7545,7 +7554,8 @@
                 if (!cv.isConnected) return;
                 const g = cv.getContext('2d'); g.clearRect(0, 0, CW, CH);
                 const sx = CW / 1920, sy = CH / 1080;
-                g.strokeStyle = T.line; g.lineWidth = 1; g.globalAlpha = .6; [640, 1280].forEach(x => { g.beginPath(); g.moveTo(x * sx, 0); g.lineTo(x * sx, CH); g.stroke(); }); g.globalAlpha = 1;
+                g.strokeStyle = T.line; g.lineWidth = 1; g.globalAlpha = .6; [TP_L, TP_R].forEach(x => { g.beginPath(); g.moveTo(x * sx, 0); g.lineTo(x * sx, CH); g.stroke(); }); g.globalAlpha = .12; g.fillStyle = T.accent; g.fillRect(TP_C0 * sx, 0, (TP_C1 - TP_C0) * sx, CH); g.globalAlpha = 1;   // 선 = 좌/우 경계, 옅은 면 = 중앙(관제 시작) 핵심
+                if (TP.last && Date.now() - TP.last.at < 4000) { g.fillStyle = TP.last.z === 'center' ? '#22c55e' : TP.last.z ? T.accent : '#9ca3af'; g.beginPath(); g.arc(TP.last.x * sx, TP.last.y * sy, 5, 0, 6.3); g.fill(); }   // 마지막 클릭 위치(4초)
                 const v = nbTpPen ? nbTpPen.view() : null;
                 const draw = (ss, col) => { g.strokeStyle = col; g.lineWidth = 2.5; g.lineCap = 'round'; g.lineJoin = 'round'; for (const s of ss) { g.beginPath(); s.forEach(([x, y], i) => i ? g.lineTo(x * sx, y * sy) : g.moveTo(x * sx, y * sy)); g.stroke(); } };
                 let txt;
@@ -7557,7 +7567,8 @@
                     txt = r.n ? `인식: ${NB_TP_LABELS[r.n]}  (거리 ${r.d})  ${v.remain > 0 ? '· 유효 ' + (v.remain / 1000).toFixed(1) + '초 남음' : '· 3초 지나 무효'}` + (r.ranks[1] ? `\n다음 후보 ${NB_TP_LABELS[r.ranks[1].n]} (${r.ranks[1].d})` : '') : `인식 안 됨: ${r.why}` + (r.ranks[0] ? `\n가장 비슷한 글자 ${NB_TP_LABELS[r.ranks[0].n]} (${r.ranks[0].d})` : '');
                 } else txt = '터치패드에 1 · ^ · X · - 중 하나를 써 보세요 (X는 두 획, -는 ㅡ처럼 길게)';
                 const cnt = [1, 2, 3, 4].map(n => NB_TP_LABELS[n] + ':' + (nbTpPen ? nbTpPen.sampleCount(n) : 0)).join(' ');
-                info.textContent = txt + (info.dataset.msg ? '\n▶ ' + info.dataset.msg : '') + '\n내 필기 학습 ' + cnt;
+                const lc = TP.last && Date.now() - TP.last.at < 4000 ? '\n마지막 클릭: x=' + TP.last.x + ' → ' + ({ left: '좌측', right: '우측', center: '중앙(관제 시작 0.5초)', '': '애매한 자리/무시' }[TP.last.z]) : '';
+                info.textContent = txt + lc + (info.dataset.msg ? '\n▶ ' + info.dataset.msg : '') + '\n내 필기 학습 ' + cnt;
             };
             let raf = 0; const sched = () => { if (!cv.isConnected) return false; if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); };
             if (nbTpPen) nbTpPen.onChange(sched);
