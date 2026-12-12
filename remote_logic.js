@@ -13,7 +13,7 @@
     //  drivingStatusBar 개입카드(/remote/multiple/driving) 페이지 레이아웃 재정렬 전체 —
     //                   상태바 상단 이동, 헤더/임무바/여백 압축, '다음 개입 요청' 자동 OFF
     //  hotkeys          게임패드 커스텀 핫키 전체 — D-PAD 밝기·화질·자동정지·지도·프리셋, R3 횡단하기
-    //  fanfare          히든 팡파레 모드 — 터치패드 좌우 5왕복 → LT+RT 1초 → 개입카드(주행) 화면에서만 20초간 크리스마스 크로스헤어(좌스틱 조준·RT 발사). 켜진 동안 페이지에는 좌스틱·LT/RT가 0으로 보임
+    //  fanfare          히든 팡파레 모드 — 터치패드 좌우 5왕복 → LT+RT 1초 → 개입카드(주행) 화면에서만 10초간 크리스마스 크로스헤어(좌스틱 조준·RT 발사). 켜진 동안 페이지에는 좌스틱·LT/RT가 0으로 보임
     //  dsHaptics        DualSense 햅틱 모듈(WebHID) — 어댑티브 트리거·R3 진동·라이트바 네온 보라 고정 (설정창: Alt+Q 대시보드 테마 버튼 오른쪽 🎮 버튼, 사용자명이 NB_DS_USERS 일 때만 보임)
     // ══════════════════════════════════════════════════════════════════════════
     const FEATURE_SWITCH = Object.freeze({
@@ -22,7 +22,7 @@
         hotkeys: true,
         dsHaptics: true,
         copyInfo: true,       // 슬랙 보고용 복사 — 터치패드: 글자 1·O·X·-를 쓰고 3초 안에 중앙 클릭(확정) → 이후 10분간 우측 클릭으로 그 번호의 커스텀 문구 복사(유효한 글자가 없으면 아무것도 복사 안 함) / 중앙 클릭: 인식된 숫자 확인 토스트 (콘솔 nbCopy.copy() = 기본 '기체명+123+cc.' 복사)
-        fanfare: true,        // 히든 팡파레 모드 — 터치패드 좌우 5왕복 → LT+RT 1초 홀드 → 개입카드(주행) 화면에서만 20초간 크리스마스 크로스헤어(좌스틱 조준·RT 발사). 켜져 있는 동안 페이지에는 좌스틱·LT/RT 입력이 0으로 보임. false면 모듈 전체 비활성
+        fanfare: true,        // 히든 팡파레 모드 — 터치패드 좌우 5왕복 → LT+RT 1초 홀드 → 개입카드(주행) 화면에서만 10초간 크리스마스 크로스헤어(좌스틱 조준·RT 발사). 켜져 있는 동안 페이지에는 좌스틱·LT/RT 입력이 0으로 보임. false면 모듈 전체 비활성
         dsLed: true,          // 패드 연결 시 라이트바를 네온 보라색 고정으로(연결당 1회만 전송, 패턴/타이머 없음). false면 LED는 전혀 건드리지 않음
     });
     window.nbSwitch = FEATURE_SWITCH;   // 콘솔 확인용(읽기 전용): nbSwitch
@@ -6788,12 +6788,12 @@
     if (FEATURE_SWITCH.copyInfo) window.nbTpPen = nbTpPen;
 
     /* ============================================================
-        SECTION 13-5. 팡파레 치트모드(히든) — 연말 크리스마스 크로스헤어 · 20초 한정 · 개입카드(주행) 화면에서만
+        SECTION 13-5. 팡파레 치트모드(히든) — 연말 크리스마스 크로스헤어 · 10초 한정 · 개입카드(주행) 화면에서만
        ------------------------------------------------------------
         · 켜는 법(주행 화면 /remote/multiple/driving 에서만 인식): 터치패드를 좌↔우로 5왕복(= 가장자리 사이를 10번 가로지르기, 한 번 가로지르는 데
-          1.5초 안) → 10초 안에 LT+RT 동시 1초 홀드 → 모드 ON. (준비 완료 순간 패드가 짧게 '징' — 켜는 동안 별도 화면 표시는 없음)
+          1.5초 안) → 5초 안에 LT+RT 동시 1초 홀드 → 모드 ON. (준비 완료 순간 패드가 짧게 '징' — 켜는 동안 별도 화면 표시는 없음)
         · ON 동안: 왼쪽 스틱으로 조준(크로스헤어), RT로 발사(0.33초 쿨다운) → 꽃가루·별·눈송이 팡파레. 입자 최대 380개, 그림자(blur) 없음 — 가벼움.
-        · 정확히 20초 뒤 완전히 꺼진다(화면 요소·타이머·입력 차단 모두 제거, '모드 종료' 안내만 2.5초). 다시 쓰려면 처음부터 다시 켜야 한다.
+        · 정확히 10초 뒤 완전히 꺼진다(화면 요소·타이머·입력 차단 모두 제거, '모드 종료' 안내만 2.5초). 다시 쓰려면 처음부터 다시 켜야 한다.
         · 주행 화면을 벗어나면(URL 변경·뒤로가기) 즉시 해제. 다른 화면에서는 스와이프/LT+RT를 아예 보지 않는다.
         · 안전장치: 준비 완료~종료 동안 페이지가 읽는 게임패드 값에서 왼쪽 스틱(축 0·1)과 LT/RT(버튼 6·7)만 0으로 가려, 조준하다가 로봇이 움직이지 않게 한다
           (이 스크립트 안의 D-PAD·R3 핫키 등은 그대로 동작). 입력은 WebHID(USB) 리포트에서 직접 읽는다 — USB 연결에서만 켜진다.
@@ -6801,9 +6801,9 @@
        ============================================================ */
     const nbFanfare = (() => {
         if (!FEATURE_SWITCH.fanfare) return null;
-        const MODE_MS = 20000, COOLDOWN = 330, MAX_P = 380, TAU = Math.PI * 2;
-        const SW_L = 600, SW_R = 1320, SW_GAP = 1500, SW_PASSES = 10, ARM_MS = 10000, HOLD_MS = 1000, TRIG_ON = 100, TRIG_FIRE = 153, TRIG_OFF = 77;
-        const hooks = { rumble: null };
+        const MODE_MS = 10000, COOLDOWN = 330, MAX_P = 380, TAU = Math.PI * 2;
+        const SW_L = 600, SW_R = 1320, SW_GAP = 1500, SW_PASSES = 10, ARM_MS = 5000, HOLD_MS = 1000, TRIG_ON = 100, TRIG_FIRE = 153, TRIG_OFF = 77;
+        const hooks = { rumble: null, shot: null };
         const onPage = () => location.pathname.includes('/remote/multiple/driving');
         const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[(Math.random() * a.length) | 0];
         const st = { passes: 0, zone: null, zoneAt: 0, armedUntil: 0, holdAt: 0, on: false, endAt: 0, lastFire: -1e9, lx: 128, ly: 128, r2: 0, r2Down: false, repAt: 0, ax: 0, ay: 0 };
@@ -6885,8 +6885,8 @@
             shieldOff(); parts = []; rings = []; pops = [];
             const showOver = why === 'timeout' && root;
             if (root) { if (showOver) { if (cv) cv.remove(); if (hud) hud.remove(); const ov = document.createElement('div'); ov.setAttribute('data-nb-fanfare-over', '1');
-                ov.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;';
-                ov.innerHTML = '<div style="background:rgba(17,24,39,.85);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:14px 22px;text-align:center;font-weight:700;color:#e8eef8;font-size:16px;">모드 종료 🎁<div style="margin-top:4px;color:#9ca3af;font-weight:500;font-size:13px;">20초가 지나 완전히 꺼졌어요 — 다시 켜야 사용할 수 있어요</div></div>';
+                ov.style.cssText = 'position:absolute;left:0;right:0;top:20vh;display:flex;justify-content:center;';
+                ov.innerHTML = '<div style="background:rgba(17,24,39,.85);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:14px 22px;text-align:center;font-weight:700;color:#e8eef8;font-size:16px;">모드 종료 🎁<div style="margin-top:4px;color:#9ca3af;font-weight:500;font-size:13px;">10초가 지나 완전히 꺼졌어요 — 다시 켜야 사용할 수 있어요</div></div>';
                 root.appendChild(ov); const r = root; clearTimeout(overTimer); overTimer = setTimeout(() => { r.remove(); if (root === r) { root = null; } }, 2500); cv = g = hud = secEl = barEl = null; }
               else { clearTimeout(overTimer); root.remove(); root = cv = g = hud = secEl = barEl = null; } }
         }
@@ -6914,7 +6914,7 @@
             root.style.cssText = 'position:fixed;inset:0;z-index:2147483600;pointer-events:none;';
             cv = document.createElement('canvas'); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;'; g = cv.getContext('2d');
             hud = document.createElement('div'); hud.style.cssText = 'position:absolute;bottom:22px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;';
-            hud.innerHTML = '<div style="padding:7px 16px;border-radius:999px;background:rgba(17,24,39,.82);border:1px solid rgba(252,211,77,.45);font-weight:700;font-size:14px;color:#e8eef8;display:flex;gap:10px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.4);">🎄 팡파레 모드 <b data-nb-ff-sec style="color:#fcd34d;font-variant-numeric:tabular-nums;min-width:2.6em;text-align:right;">20.0s</b></div>'
+            hud.innerHTML = '<div style="padding:7px 16px;border-radius:999px;background:rgba(17,24,39,.82);border:1px solid rgba(252,211,77,.45);font-weight:700;font-size:14px;color:#e8eef8;display:flex;gap:10px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.4);">🎄 팡파레 모드 <b data-nb-ff-sec style="color:#fcd34d;font-variant-numeric:tabular-nums;min-width:2.6em;text-align:right;">10.0s</b></div>'
                 + '<div style="width:220px;height:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;"><i data-nb-ff-bar style="display:block;height:100%;width:100%;background:linear-gradient(90deg,#ef4444,#fcd34d,#22c55e);transform-origin:left;"></i></div>';
             secEl = hud.querySelector('[data-nb-ff-sec]'); barEl = hud.querySelector('[data-nb-ff-bar]');
             root.appendChild(cv); root.appendChild(hud); document.body.appendChild(root);
@@ -6925,7 +6925,7 @@
         // ── 팡파레 ──
         function add(p) { if (parts.length >= MAX_P) parts.shift(); parts.push(p); }
         function fire() {
-            const now = performance.now(); if (!st.on || !g || now - st.lastFire < COOLDOWN) return; st.lastFire = now;
+            const now = performance.now(); if (!st.on || !g || now - st.lastFire < COOLDOWN) return; st.lastFire = now; try { if (hooks.shot) hooks.shot(); } catch (e) {}
             const x = st.ax, y = st.ay, S = sprites();
             rings.push({ x, y, t: 0, d: .45, r0: 8, r1: 120, c: '#fcd34d', w: 4 }, { x, y, t: -.08, d: .5, r0: 6, r1: 78, c: '#ffffff', w: 2.5 });
             parts.push({ k: 'flash', x, y, t: 0, d: .28 });
@@ -6959,9 +6959,9 @@
             // 조준(왼쪽 스틱) — 리포트가 0.3초 넘게 안 오면 스틱은 중립으로 본다
             let sx = 0, sy = 0;
             if (Date.now() - st.repAt < 300) { sx = (st.lx - 128) / 127; sy = (st.ly - 128) / 127; const m = Math.hypot(sx, sy), dz = .14; if (m > dz) { const k = (Math.min(1, m) - dz) / (1 - dz); sx = sx / m * k * k; sy = sy / m * k * k; } else sx = sy = 0; }
-            st.ax = Math.max(0, Math.min(W, st.ax + sx * 760 * dt)); st.ay = Math.max(0, Math.min(H, st.ay + sy * 760 * dt));
+            st.ax = Math.max(0, Math.min(W, st.ax + sx * 912 * dt)); st.ay = Math.max(0, Math.min(H, st.ay + sy * 912 * dt));
             const left = st.endAt - Date.now();
-            if (left > 0) { if (secEl) secEl.textContent = (left / 1000).toFixed(1) + 's'; if (barEl) { barEl.style.transform = 'scaleX(' + (left / MODE_MS) + ')'; barEl.style.opacity = left < 5000 ? (.55 + .45 * Math.abs(Math.sin(now / 160))) : 1; } }
+            if (left > 0) { if (secEl) secEl.textContent = (left / 1000).toFixed(1) + 's'; if (barEl) { barEl.style.transform = 'scaleX(' + (left / MODE_MS) + ')'; barEl.style.opacity = left < 3000 ? (.55 + .45 * Math.abs(Math.sin(now / 160))) : 1; } }
             g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
             for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; if (r.t < 0) continue; const u = r.t / r.d; if (u >= 1) { rings.splice(i, 1); continue; } const e = 1 - Math.pow(1 - u, 3);
                 g.globalAlpha = 1 - u; g.strokeStyle = r.c; g.lineWidth = Math.max(.5, r.w * (1 - u)); g.beginPath(); g.arc(r.x, r.y, r.r0 + (r.r1 - r.r0) * e, 0, TAU); g.stroke(); }
@@ -7188,7 +7188,7 @@
             return [on(clamp(ms || 300, 20, 3000))];                                        // 단순 — 길이 ms 동안 한 번
         }
         function clearRumble() { S.rumbleTimers.forEach(clearTimeout); S.rumbleTimers = []; }
-        if (nbFanfare) nbFanfare.hooks.rumble = () => { if (S.dev && S.dev.opened) rumble(140, 140, 160, 'simple'); };   // 팡파레 모드 '준비 완료' 신호 — 패드가 짧게 징
+        if (nbFanfare) { nbFanfare.hooks.rumble = () => { if (S.dev && S.dev.opened) rumble(140, 140, 160, 'simple'); }; nbFanfare.hooks.shot = () => { if (S.dev && S.dev.opened) rumble(70, 70, 70, 'simple'); }; }   // 준비 완료 '징' / 발사 '톡'(약하고 짧게)   // 팡파레 모드 '준비 완료' 신호 — 패드가 짧게 징
         function rumble(left, right, ms, pat) {
             clearRumble();
             const steps = patSteps(pat || 'simple', clamp(left, 0, 255), clamp(right, 0, 255), ms || S.rumble.ms);
