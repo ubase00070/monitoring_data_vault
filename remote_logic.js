@@ -22,7 +22,7 @@
         drivingStatusBar: true,
         hotkeys: true,
         dsHaptics: true,
-        copyInfo: true,       // 슬랙 보고용 복사 — 터치패드: 글자 1·O·X·-를 쓰고 3초 안에 우측 클릭 → 그 번호의 커스텀 문구 복사(3초가 지났거나 글자가 없으면 아무것도 복사 안 함, 따로 저장해 두지 않음) / 좌측 클릭: 현시각 담당자 현황 (콘솔 nbCopy.copy() = 기본 '기체명+123+cc.' 복사)
+        copyInfo: true,       // 슬랙 보고용 복사 — 터치패드: 글자 1·^·X·-를 쓰고 3초 안에 우측 클릭 → 그 번호의 커스텀 문구 복사(3초가 지났거나 글자가 없으면 아무것도 복사 안 함, 따로 저장해 두지 않음) / 좌측 클릭: 현시각 담당자 현황 (콘솔 nbCopy.copy() = 기본 '기체명+123+cc.' 복사)
         fanfare: true,        // 히든 팡파레 모드 — 터치패드 좌우 5왕복 → LT+RT 1초 홀드 → 개입카드(주행) 화면에서만 10초간 크리스마스 크로스헤어(좌스틱 조준·RT 발사). 켜져 있는 동안 페이지에는 좌스틱·LT/RT 입력이 0으로 보임. false면 모듈 전체 비활성
         autoStart: true,      // 터치패드 중앙을 0.2초 누르면 'NCC 개입요청 자동 관제 시작' 유저스크립트의 Ctrl+F8 과 같은 동작(개입 요청 목록 화면에서만). false면 중앙 누르기는 아무 일도 안 함
         dsLed: true,          // 패드 연결 시 라이트바를 네온 보라색 고정으로(연결당 1회만 전송, 패턴/타이머 없음). false면 LED는 전혀 건드리지 않음
@@ -6266,7 +6266,7 @@
           · 맨 위 = 지금 보고 있는 기체명, 123 = 붙여넣은 뒤 직접 고칠 자리, cc. = 현시각 모니터링 요원 이름표(N시 담당 = (N-1):50 ~ N:50).
           · 이름표는 근무자 명단(NB_PERSONNEL)의 '이름 + 근무시간'으로 만든다. 명단에 없으면 '@이름'만 붙인다.
         · 기본 복사 실행: 콘솔 nbCopy.copy() (터치패드 우측 클릭은 아래의 커스텀 문구 전용).
-        · 커스텀 문구(글자 1 · O · X · - 네 가지): 터치패드에 글자를 쓰고 3초 안에 우측 클릭하면 그 글자의 커스텀 문구를 복사한다(3초 안에는 반복 가능).
+        · 커스텀 문구(글자 1 · ^ · X · - 네 가지): 터치패드에 글자를 쓰고 3초 안에 우측 클릭하면 그 글자의 커스텀 문구를 복사한다(3초 안에는 반복 가능).
           유효한 글자가 없으면(3초 경과 / 못 알아봄) 아무것도 복사하지 않고 토스트로만 알린다. 따로 저장해 두는 시간은 없다 — 확정 단계(중앙 클릭)도 없다.
           · 위의 기본 복사(기체명+123+cc.)는 이제 터치패드에서는 동작하지 않고 콘솔 nbCopy.copy() 로만 실행된다.
           · 문구는 설정창(Alt+Q → 테마 버튼 오른쪽 🎮 → 터치패드 탭)에서 입력한다: 굵게(B / Ctrl+B)·줄바꿈 지원. 저장: localStorage neubie_tp_cfg (이 사이트 주소별로 따로 저장됨).
@@ -6287,7 +6287,7 @@
        ============================================================ */
     // 터치패드 설정(커스텀 문구 'ph' + 필기 학습 샘플 'smp')은 한 키에 함께 저장한다. 읽기/쓰기는 항상 '읽고 → 일부만 바꾸고 → 쓰기'로 서로 덮어쓰지 않게 한다.
     const NB_TP_KEY = 'neubie_tp_cfg';
-    const NB_TP_LABELS = ['', '1', 'O', 'X', '-'], NB_TP_N = 4;   // 터치패드 글자 4종: 슬롯 1~4 = '1' · 'O' · 'X' · '-'(ㅡ처럼 긴 가로선). 저장 키는 슬롯 번호(1~4)
+    const NB_TP_LABELS = ['', '1', '^', 'X', '-'], NB_TP_N = 4;   // 터치패드 글자 4종: 슬롯 1~4 = '1' · '^'(산 모양, 두 획도 가능) · 'X' · '-'(ㅡ처럼 긴 가로선). 저장 키는 슬롯 번호(1~4)
     function nbTpRead() {
         try {
             const c = JSON.parse(localStorage.getItem(NB_TP_KEY) || 'null');
@@ -6299,10 +6299,14 @@
                 if (Object.keys(lg).length) c.legacy = Object.assign(c.legacy || {}, lg);
                 c.v = 2;
             }
+            if (c.v === 2) {   // v2 → v3: 글자 2번이 'O'(원)에서 '^'(산 모양)로 바뀜 — 문구는 그대로 이어받고, 원 모양으로 학습시킨 '내 필기'만 legacy 로 옮겨 둔다(지우지는 않음)
+                if (c.smp && c.smp['2']) { c.legacy = Object.assign(c.legacy || {}, { smpO: c.smp['2'] }); delete c.smp['2']; }
+                c.v = 3;
+            }
             return c;
         } catch (e) { return {}; }
     }
-    function nbTpWrite(fn) { try { const c = nbTpRead(); fn(c); c.v = 2; localStorage.setItem(NB_TP_KEY, JSON.stringify(c)); return true; } catch (e) { return false; } }
+    function nbTpWrite(fn) { try { const c = nbTpRead(); fn(c); c.v = 3; localStorage.setItem(NB_TP_KEY, JSON.stringify(c)); return true; } catch (e) { return false; } }
     const NB_PERSONNEL = [
         ['김지훈', '(0700-1600)(U)', 'U07LD5HA6KC'], ['오정훈', '(0700-1600)(U)', 'U081BN7R3FX'], ['호덕진', '(0700-1600)(U)', 'U0AQ3C9SC2J'],
         ['이기완', '(0700-1600)(U)', 'U0ARS0PD2AW'], ['김경환', '(0800-1700)(U)', 'U0837ER4DH7'], ['박효선', '(0800-1700)(U)', 'U07PFT5K2GN'],
@@ -6467,7 +6471,7 @@
             toast('✅ 복사 완료!' + (b.names === null ? ' (근무자 확인 안 됨 — 이름표 없이 복사)' : !b.names.length ? ' (현시각 근무자 없음)' : '') + (ok === 'plain' ? ' (서식 없이)' : ''));
             return true;
         }
-        // ── 커스텀 문구(글자 1 · O · X · -) ──────────────────────────────────────────────
+        // ── 커스텀 문구(글자 1 · ^ · X · -) ──────────────────────────────────────────────
         // 문구는 [[글자, 굵게0/1], …] 조각 목록으로 저장한다(줄바꿈은 글자 안의 \n). 복사할 때마다 저장소에서 새로 읽는다.
         //  · @이름 또는 @이름(0900-1800)(U): 근무자 명단에 있으면 슬랙 멘션 링크로(엔터 없이 바로 태그), 없으면 글자 그대로.
         //  · {기체}: 지금 보고 있는 기체명 · {다중}(={담당}): 현시각 다중 모니터링 이름표(들) · {띠띠}: 현시각 과학관 이름표(들) — 글자 사이에 넣어 쓰는 선택 기능.
@@ -6616,7 +6620,7 @@
             return true;
         }
         function noText() {   // 터치패드 우측 클릭인데 복사할 문구가 없을 때: 아무것도 복사하지 않고 토스트로만 알린다(옛 클립보드를 그대로 붙여넣는 실수 방지)
-            toast('복사할 커스텀 문구 없음 — 1·O·X·- 중 하나를 쓰고 3초 안에 우측 클릭하세요', 'info');
+            toast('복사할 커스텀 문구 없음 — 1·^·X·- 중 하나를 쓰고 3초 안에 우측 클릭하세요', 'info');
         }
         return {
             copyCustom, noText, roster, ttiddiNames, gangnamNames, subNames, currentNames, phrase, setPhrase, customText: n => buildCustom(n).text, customHtml: n => buildCustom(n).html, toast,
@@ -6626,9 +6630,9 @@
     if (FEATURE_SWITCH.copyInfo) window.nbCopy = nbCopyInfo;
 
     /* ============================================================
-        SECTION 13-4. 터치패드 글자 필기(1 · O · X · -) — 획 모으기 · 인식 · 3초 유효
+        SECTION 13-4. 터치패드 글자 필기(1 · ^ · X · -) — 획 모으기 · 인식 · 3초 유효
        ------------------------------------------------------------
-        · DualSense 모듈(SECTION 14)이 터치패드 손가락 좌표를 매 리포트마다 넘겨주면, 여기서 '획'을 모아 1 · O · X · - 중 하나로 인식한다.
+        · DualSense 모듈(SECTION 14)이 터치패드 손가락 좌표를 매 리포트마다 넘겨주면, 여기서 '획'을 모아 1 · ^ · X · - 중 하나로 인식한다.
           (듀얼센스가 없거나 터치패드를 안 쓰면 이 모듈은 아무 일도 하지 않는다 — 타이머도 필기 중에만 잠깐 쓴다.)
         · 한 글자 = 마지막 획이 끝나고 0.6초 안에 이어 쓴 획들(X처럼 두 획인 글자도 가능). 0.6초가 지나면 인식해서 확정한다.
         · 인식된 글자는 '쓰고 나서' 딱 3초 안에(VALID_MS) 터치패드 우측 클릭으로 복사해야 한다. 3초가 지나면 무효 — 유효한 글자가 없으면 우측 클릭은 아무것도 복사하지 않는다.
@@ -6637,7 +6641,7 @@
         · 인식은 점 구름 비교($P 방식)다: 내장 모양(글자별 여러 가지) + 사용자가 설정창에서 '학습'시킨 내 필기(글자별 최대 8개)와 가장 가까운 글자를 고른다.
           너무 작은 터치(글자 크기 180 미만)나 어느 글자와도 닮지 않은 낙서는 인식하지 않는다(글자 없음).
           한 획짜리 곧은 선은 세로(수직에서 약 30° 이내)면 '1', 가로(수평에서 약 30° 이내)면 '-', 대각선이면 무시한다. '-'는 ㅡ처럼 길어야 한다(길이 300 이상, MIN_DASH).
-        · 콘솔: nbTpPen.current() (지금 유효한 글자의 슬롯 번호 1~4 = 1·O·X·-, 없으면 0) / nbTpPen.view() / nbTpPen.learn(n)
+        · 콘솔: nbTpPen.current() (지금 유효한 글자의 슬롯 번호 1~4 = 1·^·X·-, 없으면 0) / nbTpPen.view() / nbTpPen.learn(n)
        ============================================================ */
     const nbTpPen = (() => {
         if (!FEATURE_SWITCH.copyInfo) return null;
@@ -6645,10 +6649,10 @@
         const MAX_D = 0.10;          // 평균 점 거리(글자 크기 대비) 이 값을 넘으면 '어느 글자도 아님'
         const MARGIN = 1.10;         // 1등과 다른 글자 중 2등의 거리 비율이 이보다 작으면(너무 애매하면) 인식하지 않음 — 틀린 글자로 복사되는 것보다 다시 쓰는 편이 낫다
         const arc = (cx, cy, rx, ry, a0, a1, n = 14) => { const o = []; for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; o.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); } return o; };
-        // 내장 모양(0~1 상자, y는 아래로). 글자(슬롯)마다 여러 가지 쓰는 방식을 넣어 둔다. 1=세로선(+꺾임·밑줄 변형) · 2=O(원·열린 원·반원 두 획) · 3=X(두 획 교차) · 4=-(긴 가로선).
+        // 내장 모양(0~1 상자, y는 아래로). 글자(슬롯)마다 여러 가지 쓰는 방식을 넣어 둔다. 1=세로선(+꺾임·밑줄 변형) · 2=^(산 모양: 한 획 · 둥근 산 · 두 획) · 3=X(두 획 교차) · 4=-(긴 가로선).
         const BASE = {
             1: [[[[.5, 0], [.5, 1]]], [[[.2, .25], [.5, 0], [.5, 1]]], [[[.5, 0], [.5, 1]], [[.2, 1], [.85, 1]]], [[[.62, 0], [.4, 1]]], [[[.25, .22], [.55, 0], [.55, 1]], [[.2, 1], [.9, 1]]]],
-            2: [[arc(.5, .5, .5, .5, -90, 270, 28)], [arc(.5, .5, .5, .5, -90, 310, 28)], [arc(.5, .5, .5, .5, -60, 280, 28)], [arc(.5, .5, .5, .5, 180, 540, 28)], [arc(.5, .5, .5, .5, -90, 90, 14), arc(.5, .5, .5, .5, 90, 270, 14)], [arc(.5, .5, .5, .5, 270, -75, 28)]],
+            2: [[[[0, 1], [.5, 0], [1, 1]]], [[[0, 1], [.4, 0], [1, 1]]], [[[.05, .95], [.6, .05], [.95, 1]]], [[[1, 1], [.5, 0], [0, 1]]], [[[0, 1], [.2, .4], [.5, 0], [.8, .4], [1, 1]]], [[[0, 1], [.5, 0]], [[.5, 0], [1, 1]]], [[[0, 1], [.5, 0]], [[.55, .1], [1, 1]]], [[[.05, 1], [.5, 0]], [[.5, .05], [.95, 1]]]],
             3: [[[[0, 0], [1, 1]], [[1, 0], [0, 1]]], [[[.05, 0], [.95, 1]], [[.95, .05], [.1, 1]]], [[[0, 0], [.9, 1]], [[1, .1], [.15, .95]]], [[[0, .05], [.5, .5], [1, 1]], [[1, 0], [.5, .5], [.05, .95]]], [[[.1, 0], [.9, 1]], [[.9, 0], [.1, 1]]]],
             4: [[[[0, .5], [1, .5]]], [[[0, .45], [.5, .55], [1, .45]]], [[[0, .55], [.5, .45], [1, .55]]], [[[0, .4], [1, .6]]]]
         };
@@ -6702,7 +6706,7 @@
             return o;
         }
         function bbox(strokes) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const st of strokes) for (const p of st) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } return { w: x1 - x0, h: y1 - y0 }; }
-        // 반환: { n(슬롯 1~4 = '1'·'O'·'X'·'-', 못 알아보면 0), d(1등 거리), ranks:[{n,d}…(가까운 순)], why }
+        // 반환: { n(슬롯 1~4 = '1'·'^'·'X'·'-', 못 알아보면 0), d(1등 거리), ranks:[{n,d}…(가까운 순)], why }
         function recognize(strokes) {
             if (!strokes.length || strokes.length > 6) return { n: 0, d: 9, ranks: [], why: strokes.length ? '획이 너무 많아요' : '획 없음' };
             const bb = bbox(strokes), size = Math.max(bb.w, bb.h);
@@ -6719,7 +6723,7 @@
             for (const d of [1, 2, 3, 4]) { if (d === 4 && strokes.length > 1) { best[d] = 9; continue; }   // '-'는 한 획만(두 획 이상이면 + 같은 모양을 '-'로 보지 않음)
                 let m = 1e9; for (const t of T[d]) m = Math.min(m, dist(C, t)); for (const t of U[d]) m = Math.min(m, dist(C, t) * 0.9); best[d] = m; }   // 내 필기 샘플은 같은 거리여도 조금 유리하게
             const ranks = [1, 2, 3, 4].map(d => ({ n: d, d: +best[d].toFixed(4) })).sort((a, b) => a.d - b.d);
-            if (ranks[0].d > MAX_D) return { n: 0, d: ranks[0].d, ranks, why: '1·O·X·- 어느 것과도 달라요' };
+            if (ranks[0].d > MAX_D) return { n: 0, d: ranks[0].d, ranks, why: '1·^·X·- 어느 것과도 달라요' };
             if (ranks[1].d < ranks[0].d * MARGIN) return { n: 0, d: ranks[0].d, ranks, why: NB_TP_LABELS[ranks[0].n] + '/' + NB_TP_LABELS[ranks[1].n] + ' 구분이 애매해요' };
             return { n: ranks[0].n, d: ranks[0].d, ranks, why: '' };
         }
@@ -6779,8 +6783,8 @@
     /* ============================================================
         SECTION 13-5. 팡파레 치트모드(히든) — 연말 크리스마스 크로스헤어 · 10초 한정 · 개입카드(주행) 화면에서만
        ------------------------------------------------------------
-        · 켜는 법(주행 화면 /remote/multiple/driving 에서만 인식): 터치패드를 좌↔우로 5왕복(= 가장자리 사이를 10번 가로지르기, 한 번 가로지르는 데
-          1.5초 안) → 5초 안에 LT+RT 동시 1초 홀드 → 모드 ON. (준비 완료 순간 패드가 짧게 '징' — 켜는 동안 별도 화면 표시는 없음)
+        · 켜는 법(주행 화면 /remote/multiple/driving 에서만 인식): 터치패드를 좌↔우로 5왕복(= 가장자리 사이를 10번 가로지르기, 전부
+          2초 안에: SW_WIN) → 5초 안에 LT+RT 동시 1초 홀드 → 모드 ON. (준비 완료 순간 패드가 짧게 '징' — 켜는 동안 별도 화면 표시는 없음)
         · ON 동안: 왼쪽 스틱으로 조준(크로스헤어), RT로 발사(0.33초 쿨다운) → 꽃가루·별·눈송이 팡파레. 입자 최대 380개, 그림자(blur) 없음 — 가벼움.
         · 정확히 10초 뒤 완전히 꺼진다(화면 요소·타이머·입력 차단 모두 제거, '모드 종료' 안내만 2.5초). 다시 쓰려면 처음부터 다시 켜야 한다.
         · 주행 화면을 벗어나면(URL 변경·뒤로가기) 즉시 해제. 다른 화면에서는 스와이프/LT+RT를 아예 보지 않는다.
@@ -6791,11 +6795,11 @@
     const nbFanfare = (() => {
         if (!FEATURE_SWITCH.fanfare) return null;
         const MODE_MS = 10000, COOLDOWN = 330, MAX_P = 380, TAU = Math.PI * 2;
-        const SW_L = 600, SW_R = 1320, SW_GAP = 1500, SW_PASSES = 10, ARM_MS = 5000, HOLD_MS = 1000, TRIG_ON = 100, TRIG_FIRE = 153, TRIG_OFF = 77;
+        const SW_L = 600, SW_R = 1320, SW_WIN = 2000, SW_PASSES = 10, ARM_MS = 5000, HOLD_MS = 1000, TRIG_ON = 100, TRIG_FIRE = 153, TRIG_OFF = 77;
         const hooks = { rumble: null, shot: null };
         const onPage = () => location.pathname.includes('/remote/multiple/driving');
         const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[(Math.random() * a.length) | 0];
-        const st = { passes: 0, zone: null, zoneAt: 0, armedUntil: 0, holdAt: 0, on: false, endAt: 0, lastFire: -1e9, lx: 128, ly: 128, r2: 0, r2Down: false, repAt: 0, ax: 0, ay: 0 };
+        const st = { passes: [], zone: null, zoneAt: 0, armedUntil: 0, holdAt: 0, on: false, endAt: 0, lastFire: -1e9, lx: 128, ly: 128, r2: 0, r2Down: false, repAt: 0, ax: 0, ay: 0 };
         let root = null, cv = null, g = null, hud = null, secEl = null, barEl = null, rafId = 0, endTimer = 0, pageTimer = 0, armTimer = 0, overTimer = 0, W = 0, H = 0, dpr = 1, lastT = 0, t0 = 0;
         let parts = [], rings = [], pops = [], SPR = null, shield = null;
         const COLORS = ['#ef4444', '#22c55e', '#fcd34d', '#f8fafc', '#38bdf8', '#f472b6'];
@@ -6819,7 +6823,7 @@
         // ── 준비(arm) 단계 ──
         function disarm() { st.armedUntil = 0; st.holdAt = 0; clearInterval(armTimer); armTimer = 0; if (!st.on) shieldOff(); }
         function arm(now) {
-            st.passes = 0; st.zone = null; st.armedUntil = now + ARM_MS; st.holdAt = 0; shieldOn();
+            st.passes = []; st.zone = null; st.armedUntil = now + ARM_MS; st.holdAt = 0; shieldOn();
             clearInterval(armTimer); armTimer = setInterval(() => { if (!onPage() || (!st.on && Date.now() >= st.armedUntil)) disarm(); }, 200);
             try { if (hooks.rumble) hooks.rumble(); } catch (e) {}
         }
@@ -6834,7 +6838,7 @@
                 if (r2 >= TRIG_FIRE && !st.r2Down) { st.r2Down = true; fire(); } else if (r2 < TRIG_OFF) st.r2Down = false;
                 return;
             }
-            if (!onPage()) { if (st.passes || st.zone || st.armedUntil) { st.passes = 0; st.zone = null; disarm(); } return; }
+            if (!onPage()) { if (st.passes.length || st.zone || st.armedUntil) { st.passes = []; st.zone = null; disarm(); } return; }
             if (st.armedUntil) {
                 if (now >= st.armedUntil) { disarm(); return; }
                 const l = d.getUint8(4) >= TRIG_ON || (d.getUint8(8) & 0x04) !== 0, r = d.getUint8(5) >= TRIG_ON || (d.getUint8(8) & 0x08) !== 0;
@@ -6843,15 +6847,15 @@
                 return;
             }
             // 터치패드 왕복 세기
-            if (st.zone && now - st.zoneAt > SW_GAP) { st.zone = null; st.passes = 0; }
+            while (st.passes.length && now - st.passes[0] > SW_WIN) st.passes.shift();   // 2초보다 오래된 가로지름은 버린다
             const o = 32, c = d.getUint8(o);
             if (c & 0x80) return;
             const x = d.getUint8(o + 1) | ((d.getUint8(o + 2) & 0x0F) << 8), z = x < SW_L ? 'L' : x > SW_R ? 'R' : null;
             if (!z) return;
             if (z === st.zone) { st.zoneAt = now; return; }
-            if (st.zone && now - st.zoneAt <= SW_GAP) st.passes++; else st.passes = 0;
+            if (st.zone) st.passes.push(now);   // 반대쪽 가장자리에 닿음 = 한 번 가로지름
             st.zone = z; st.zoneAt = now;
-            if (st.passes >= SW_PASSES) arm(now);
+            if (st.passes.length >= SW_PASSES) arm(now);   // 최근 2초 안에 10번(= 5왕복)
         }
 
         // ── 켜기 / 끄기 ──
@@ -6868,7 +6872,7 @@
         function onPop() { if (st.on && !onPage()) stop('leave'); }
         function stop(why) {
             if (!st.on && !root) return;
-            st.on = false; st.r2Down = false; st.passes = 0; st.zone = null; st.armedUntil = 0; st.holdAt = 0;
+            st.on = false; st.r2Down = false; st.passes = []; st.zone = null; st.armedUntil = 0; st.holdAt = 0;
             cancelAnimationFrame(rafId); rafId = 0; clearInterval(endTimer); clearInterval(pageTimer); clearInterval(armTimer); endTimer = pageTimer = armTimer = 0;
             window.removeEventListener('popstate', onPop); window.removeEventListener('resize', resize);
             shieldOff(); parts = []; rings = []; pops = [];
@@ -6966,7 +6970,7 @@
                 g.font = '800 22px system-ui,-apple-system,"Malgun Gothic",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = 'rgba(127,29,29,.95)'; g.strokeText(p.s, 0, 0); g.fillStyle = '#fff7c2'; g.fillText(p.s, 0, 0); g.restore(); }
             g.globalAlpha = 1; drawCrosshair(t);
         }
-        return { feed, stop, hooks, get on() { return st.on; }, get armed() { return st.armedUntil > Date.now(); }, state: () => ({ passes: st.passes, zone: st.zone, armed: st.armedUntil > Date.now(), on: st.on, parts: parts.length, shield: !!shield, ax: st.ax, ay: st.ay }), MODE_MS, SW_PASSES, ARM_MS, HOLD_MS, COOLDOWN, MAX_P };
+        return { feed, stop, hooks, get on() { return st.on; }, get armed() { return st.armedUntil > Date.now(); }, state: () => ({ passes: st.passes.length, zone: st.zone, armed: st.armedUntil > Date.now(), on: st.on, parts: parts.length, shield: !!shield, ax: st.ax, ay: st.ay }), MODE_MS, SW_PASSES, ARM_MS, HOLD_MS, COOLDOWN, MAX_P };
     })();
     if (nbFanfare) window.nbFanfare = nbFanfare;
 
@@ -7297,7 +7301,7 @@
         // 손가락 4바이트: [0] bit7=1이면 접촉 없음(하위 7비트=ID) · x = [1] | ([2]&0x0F)<<8 (0~1919) · y = [2]>>4 | [3]<<4 (0~1079)
         // 클릭 구역: 우측 1/3(x ≥ 1280) = 방금 쓴(3초 이내) 글자의 커스텀 문구 복사(없으면 아무것도 복사하지 않음),
         //            중앙 = 0.2초 이상 누르면 '관제 시작' 단축키(Ctrl+F8 키 이벤트, 개입 요청 목록 화면에서만), 좌측 = 현시각 담당자 현황 토스트(다중·서브·과학관·강남구 이름만, 3초).
-        // 손가락 좌표는 매 리포트마다 필기 모듈(nbTpPen, SECTION 13-4)에도 넘긴다 — 글자(1·O·X·-) 필기 인식용.
+        // 손가락 좌표는 매 리포트마다 필기 모듈(nbTpPen, SECTION 13-4)에도 넘긴다 — 글자(1·^·X·-) 필기 인식용.
         const TP = { click: false, x: -1, y: -1, lastAt: 0, n: 0, zone: '', cAt: 0 };   // cAt = 중앙 클릭을 누르기 시작한 시각(0 = 중앙 누름 아님/이미 실행함)
         const AUTOSTART_HOLD_MS = 200;
         const TP_ZONES = [[640, 'left'], [1280, 'center'], [1921, 'right']];
@@ -7325,18 +7329,44 @@
                         else if (z === 'left') nbCopyInfo.roster();   // 현시각 담당자 현황(이름만, 3초)
                     }
                     TP.cAt = (z === 'center' && FEATURE_SWITCH.autoStart) ? Date.now() : 0;   // 중앙 누르기 시작 — 0.2초 이상 누르고 있으면 '관제 시작' 단축키(아래)
+                    if (TP.cAt && asOnList()) asBarStart();   // 중앙 상단 초록 진행바(0.2초 동안 차오름)
                 } else TP.cAt = 0;
             }
             if (click && TP.cAt && Date.now() - TP.cAt >= AUTOSTART_HOLD_MS) { TP.cAt = 0; autoStart(); }   // 누른 채 0.2초 — 한 번 누를 때 한 번만
-            if (!click) TP.cAt = 0;                                                                           // 0.2초 전에 놓았으면 무효
+            if (!click) { if (TP.cAt) asBarCancel(); TP.cAt = 0; }                                            // 0.2초 전에 놓았으면 무효(진행바 즉시 사라짐)
             TP.click = click;
         }
         // 중앙 0.2초 누르기 → 'NCC 개입요청 자동 관제 시작' 유저스크립트의 Ctrl+F8 과 같은 동작: 그 스크립트가 window 의 keydown(캡처)을 듣고
         // e.code/ctrlKey 만 보므로(isTrusted 검사 없음) 같은 키 이벤트를 만들어 보낸다. 그 스크립트는 개입 요청 '목록'(…/remote/multiple/driving)에서만 의미가 있고,
         // 개입 중 화면(…/driving/숫자)에서 보내면 카드를 못 찾아 실패 처리 → 이전 화면 복귀(AHK)가 걸릴 수 있어, 목록 화면에서만 보낸다.
+        const asOnList = () => /\/remote\/multiple\/driving\/?$/.test(location.pathname);
+        // 중앙 상단의 작고 초록색인 진행바: 누르는 순간 0 → 0.2초 동안 차오르고, 반영(키 이벤트 전송)되면 밝은 초록 + '✓ 반영'으로 잠깐 머문 뒤 사라진다. 0.2초 전에 놓으면 바로 사라진다.
+        const AB = { el: null, fill: null, txt: null, t: 0 };
+        function asBarMake() {
+            if (AB.el && AB.el.isConnected) return;
+            const el = document.createElement('div'); el.id = 'nb-autostart-bar'; el.setAttribute('aria-hidden', 'true');
+            el.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:2147483500;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:3px;opacity:0;transition:opacity .12s;';
+            el.innerHTML = '<div style="width:120px;height:7px;border-radius:4px;background:rgba(17,24,39,.6);border:1px solid rgba(255,255,255,.28);overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.3);"><i data-f style="display:block;height:100%;width:0;background:#22c55e;"></i></div>'
+                + '<span data-t style="font:700 11px system-ui,-apple-system,sans-serif;color:#fff;background:rgba(17,24,39,.7);border-radius:6px;padding:1px 7px;">관제 시작</span>';
+            (document.body || document.documentElement).appendChild(el);
+            AB.el = el; AB.fill = el.querySelector('[data-f]'); AB.txt = el.querySelector('[data-t]');
+        }
+        function asBarStart() {
+            asBarMake(); clearTimeout(AB.t);
+            AB.fill.style.transition = 'none'; AB.fill.style.width = '0'; AB.fill.style.background = '#22c55e'; AB.txt.textContent = '관제 시작'; AB.txt.style.color = '#fff';
+            AB.el.style.opacity = '1'; void AB.fill.offsetWidth;
+            AB.fill.style.transition = 'width ' + AUTOSTART_HOLD_MS + 'ms linear'; AB.fill.style.width = '100%';
+        }
+        function asBarDone() {
+            if (!AB.el || !AB.el.isConnected) return;
+            AB.fill.style.transition = 'none'; AB.fill.style.width = '100%'; AB.fill.style.background = '#4ade80'; AB.txt.textContent = '✓ 반영'; AB.txt.style.color = '#86efac';
+            AB.el.style.opacity = '1'; clearTimeout(AB.t); AB.t = setTimeout(asBarCancel, 600);
+        }
+        function asBarCancel() { clearTimeout(AB.t); if (AB.el) { AB.el.style.opacity = '0'; const el = AB.el; AB.t = setTimeout(() => { if (el.style.opacity === '0') { el.remove(); if (AB.el === el) AB.el = null; } }, 200); } }
         function autoStart() {
-            if (!/\/remote\/multiple\/driving\/?$/.test(location.pathname)) { try { nbCopyInfo.toast('관제 시작 단축키는 개입 요청 목록 화면에서만 동작해요', 'info'); } catch (e) {} return; }
+            if (!asOnList()) { try { nbCopyInfo.toast('관제 시작 단축키는 개입 요청 목록 화면에서만 동작해요', 'info'); } catch (e) {} return; }
             window.dispatchEvent(new KeyboardEvent('keydown', { code: 'F8', key: 'F8', ctrlKey: true, bubbles: true, cancelable: true }));
+            asBarDone();
         }
         function onInputReport(e) {   // USB 입력 리포트 0x01: data[8] bit7 = R3, bit6 = L3
             if (e.reportId !== 0x01 || S.mode !== 'usb' || e.data.byteLength < 9) return;
@@ -7428,7 +7458,7 @@
             panel.querySelectorAll('[data-ds-need]').forEach(b => { b.disabled = !on; b.style.opacity = on ? '1' : '.4'; });
             const c = panel.querySelector('.nb-ds-conn'); if (c) c.textContent = on ? '연결 해제' : 'DualSense 연결';
         }
-        // ── 터치패드 탭: 글자 1·O·X·- 커스텀 문구 입력(굵게·줄바꿈) + 필기 연습/학습 ──
+        // ── 터치패드 탭: 글자 1·^·X·- 커스텀 문구 입력(굵게·줄바꿈) + 필기 연습/학습 ──
         function domToRuns(root) {   // 입력칸(contenteditable) → [[글자, 굵게0/1], …]  (줄바꿈은 글자 안의 \n)
             const runs = [], push = (t, b) => { if (t) runs.push([t, b ? 1 : 0]); };
             const bold = el => { const fw = el.style && el.style.fontWeight; return el.tagName === 'B' || el.tagName === 'STRONG' || fw === 'bold' || +fw >= 600; };
@@ -7465,13 +7495,13 @@
             const onSel = () => { if (!pane.isConnected) { document.removeEventListener('selectionchange', onSel); return; } syncBold(); };
             document.addEventListener('selectionchange', onSel);
             const hint = lab('Enter 줄바꿈 · @이름=슬랙 태그 · {기체} {다중} {띠띠}');
-            hint.title = '문구 복사: 터치패드로 1 · O · X · - 중 하나를 쓰고 3초 안에 우측 클릭하면 복사됩니다. 3초가 지나거나 유효한 글자가 없으면 아무것도 복사하지 않습니다.\n· Enter: 줄바꿈 / B 또는 Ctrl+B: 굵게\n· 끝에 담당 태그가 필요하면 문구에 cc. {다중} 처럼 적으세요\n· @이규은 또는 @이규은(0900-1800)(U): 근무자 명단에 있으면 슬랙에서 엔터 없이 바로 태그가 됩니다. 예) cc. @이규은(0900-1800)(U)\n· {기체}: 지금 보고 있는 기체명\n· {다중}: 현시각 다중 모니터링 담당 이름표(N시 담당 = (N-1):50 ~ N:50, {담당}도 같은 뜻)\n· {띠띠}: 현시각 부산국립과학관 담당 이름표(H:00 ~ 다음 H:00 정각, 임무가 그 한 시간에 걸치면 모두)\n· 터치패드 중앙 클릭: 인식된 글자를 확정하고 토스트로 확인(2초)';
+            hint.title = '문구 복사: 터치패드로 1 · ^ · X · - 중 하나를 쓰고 3초 안에 우측 클릭하면 복사됩니다. 3초가 지나거나 유효한 글자가 없으면 아무것도 복사하지 않습니다.\n· Enter: 줄바꿈 / B 또는 Ctrl+B: 굵게\n· 끝에 담당 태그가 필요하면 문구에 cc. {다중} 처럼 적으세요\n· @이규은 또는 @이규은(0900-1800)(U): 근무자 명단에 있으면 슬랙에서 엔터 없이 바로 태그가 됩니다. 예) cc. @이규은(0900-1800)(U)\n· {기체}: 지금 보고 있는 기체명\n· {다중}: 현시각 다중 모니터링 담당 이름표(N시 담당 = (N-1):50 ~ N:50, {담당}도 같은 뜻)\n· {띠띠}: 현시각 부산국립과학관 담당 이름표(H:00 ~ 다음 H:00 정각, 임무가 그 한 시간에 걸치면 모두)\n· 터치패드 중앙 클릭: 인식된 글자를 확정하고 토스트로 확인(2초)';
             const hint2 = lab('글자를 써서 인식 확인 · 틀리면 맞는 글자로 학습'); hint2.style.display = 'none';
             const spc = document.createElement('span'); spc.style.cssText = 'flex:1;min-width:4px;';
             const viewBtn = mkBtn('✍ 필기 연습', () => { S.tpView = S.tpView === 'prac' ? 'phr' : 'prac'; showView(); }, '#7c3aed'); viewBtn.style.cssText += 'white-space:nowrap;flex:none;'; viewBtn.title = '터치패드에 글자를 써 보며 인식 결과를 확인하고, 내 필기를 학습시킵니다';
             const tools = row('', boldBtn, hint, hint2, spc, viewBtn); tools.style.flexWrap = 'nowrap'; pane.append(tools);
             const phr = document.createElement('div'); pane.appendChild(phr);
-            // 글자 1·O·X·- 입력칸(슬롯 1~4)
+            // 글자 1·^·X·- 입력칸(슬롯 1~4)
             for (let n = 1; n <= NB_TP_N; n++) {
                 const lb = document.createElement('span'); lb.textContent = NB_TP_LABELS[n]; lb.style.cssText = `min-width:18px;height:22px;border-radius:6px;background:${T.accent};color:#fff;font-weight:800;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:none;`;
                 const ed = document.createElement('div'); ed.contentEditable = 'true'; ed.spellcheck = false; ed.className = 'nb-tp-ed'; ed.dataset.n = String(n); ed.dataset.ph = '커스텀 ' + NB_TP_LABELS[n] + ' 문구 (비워 두면 사용 안 함)';
@@ -7525,7 +7555,7 @@
                 else if (v.last) {
                     draw(v.last.ss, T.muted); const r = v.last.res;
                     txt = r.n ? `인식: ${NB_TP_LABELS[r.n]}  (거리 ${r.d})  ${v.remain > 0 ? '· 유효 ' + (v.remain / 1000).toFixed(1) + '초 남음' : '· 3초 지나 무효'}` + (r.ranks[1] ? `\n다음 후보 ${NB_TP_LABELS[r.ranks[1].n]} (${r.ranks[1].d})` : '') : `인식 안 됨: ${r.why}` + (r.ranks[0] ? `\n가장 비슷한 글자 ${NB_TP_LABELS[r.ranks[0].n]} (${r.ranks[0].d})` : '');
-                } else txt = '터치패드에 1 · O · X · - 중 하나를 써 보세요 (X는 두 획, -는 ㅡ처럼 길게)';
+                } else txt = '터치패드에 1 · ^ · X · - 중 하나를 써 보세요 (X는 두 획, -는 ㅡ처럼 길게)';
                 const cnt = [1, 2, 3, 4].map(n => NB_TP_LABELS[n] + ':' + (nbTpPen ? nbTpPen.sampleCount(n) : 0)).join(' ');
                 info.textContent = txt + (info.dataset.msg ? '\n▶ ' + info.dataset.msg : '') + '\n내 필기 학습 ' + cnt;
             };
