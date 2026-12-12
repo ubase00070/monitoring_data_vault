@@ -13,6 +13,7 @@
     //  drivingStatusBar 개입카드(/remote/multiple/driving) 페이지 레이아웃 재정렬 전체 —
     //                   상태바 상단 이동, 헤더/임무바/여백 압축, '다음 개입 요청' 자동 OFF
     //  hotkeys          게임패드 커스텀 핫키 전체 — D-PAD 밝기·화질·자동정지·지도·프리셋, R3 횡단하기
+    //  fanfare          히든 팡파레 모드 — 터치패드 좌우 5왕복 → LT+RT 1초 → 개입카드(주행) 화면에서만 20초간 크리스마스 크로스헤어(좌스틱 조준·RT 발사). 켜진 동안 페이지에는 좌스틱·LT/RT가 0으로 보임
     //  dsHaptics        DualSense 햅틱 모듈(WebHID) — 어댑티브 트리거·R3 진동·라이트바 네온 보라 고정 (설정창: Alt+Q 대시보드 테마 버튼 오른쪽 🎮 버튼, 사용자명이 NB_DS_USERS 일 때만 보임)
     // ══════════════════════════════════════════════════════════════════════════
     const FEATURE_SWITCH = Object.freeze({
@@ -21,6 +22,7 @@
         hotkeys: true,
         dsHaptics: true,
         copyInfo: true,       // 슬랙 보고용 복사 — 터치패드: 글자 1·O·X·-를 쓰고 3초 안에 중앙 클릭(확정) → 이후 10분간 우측 클릭으로 그 번호의 커스텀 문구 복사(유효한 글자가 없으면 아무것도 복사 안 함) / 중앙 클릭: 인식된 숫자 확인 토스트 (콘솔 nbCopy.copy() = 기본 '기체명+123+cc.' 복사)
+        fanfare: true,        // 히든 팡파레 모드 — 터치패드 좌우 5왕복 → LT+RT 1초 홀드 → 개입카드(주행) 화면에서만 20초간 크리스마스 크로스헤어(좌스틱 조준·RT 발사). 켜져 있는 동안 페이지에는 좌스틱·LT/RT 입력이 0으로 보임. false면 모듈 전체 비활성
         dsLed: true,          // 패드 연결 시 라이트바를 네온 보라색 고정으로(연결당 1회만 전송, 패턴/타이머 없음). false면 LED는 전혀 건드리지 않음
     });
     window.nbSwitch = FEATURE_SWITCH;   // 콘솔 확인용(읽기 전용): nbSwitch
@@ -6786,6 +6788,200 @@
     if (FEATURE_SWITCH.copyInfo) window.nbTpPen = nbTpPen;
 
     /* ============================================================
+        SECTION 13-5. 팡파레 치트모드(히든) — 연말 크리스마스 크로스헤어 · 20초 한정 · 개입카드(주행) 화면에서만
+       ------------------------------------------------------------
+        · 켜는 법(주행 화면 /remote/multiple/driving 에서만 인식): 터치패드를 좌↔우로 5왕복(= 가장자리 사이를 10번 가로지르기, 한 번 가로지르는 데
+          1.5초 안) → 10초 안에 LT+RT 동시 1초 홀드 → 모드 ON. (준비 완료 순간 패드가 짧게 '징' — 켜는 동안 별도 화면 표시는 없음)
+        · ON 동안: 왼쪽 스틱으로 조준(크로스헤어), RT로 발사(0.33초 쿨다운) → 꽃가루·별·눈송이 팡파레. 입자 최대 380개, 그림자(blur) 없음 — 가벼움.
+        · 정확히 20초 뒤 완전히 꺼진다(화면 요소·타이머·입력 차단 모두 제거, '모드 종료' 안내만 2.5초). 다시 쓰려면 처음부터 다시 켜야 한다.
+        · 주행 화면을 벗어나면(URL 변경·뒤로가기) 즉시 해제. 다른 화면에서는 스와이프/LT+RT를 아예 보지 않는다.
+        · 안전장치: 준비 완료~종료 동안 페이지가 읽는 게임패드 값에서 왼쪽 스틱(축 0·1)과 LT/RT(버튼 6·7)만 0으로 가려, 조준하다가 로봇이 움직이지 않게 한다
+          (이 스크립트 안의 D-PAD·R3 핫키 등은 그대로 동작). 입력은 WebHID(USB) 리포트에서 직접 읽는다 — USB 연결에서만 켜진다.
+        · 비상 스위치: FEATURE_SWITCH.fanfare = false 면 이 모듈은 아무것도 하지 않는다.
+       ============================================================ */
+    const nbFanfare = (() => {
+        if (!FEATURE_SWITCH.fanfare) return null;
+        const MODE_MS = 20000, COOLDOWN = 330, MAX_P = 380, TAU = Math.PI * 2;
+        const SW_L = 600, SW_R = 1320, SW_GAP = 1500, SW_PASSES = 10, ARM_MS = 10000, HOLD_MS = 1000, TRIG_ON = 100, TRIG_FIRE = 153, TRIG_OFF = 77;
+        const hooks = { rumble: null };
+        const onPage = () => location.pathname.includes('/remote/multiple/driving');
+        const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[(Math.random() * a.length) | 0];
+        const st = { passes: 0, zone: null, zoneAt: 0, armedUntil: 0, holdAt: 0, on: false, endAt: 0, lastFire: -1e9, lx: 128, ly: 128, r2: 0, r2Down: false, repAt: 0, ax: 0, ay: 0 };
+        let root = null, cv = null, g = null, hud = null, secEl = null, barEl = null, rafId = 0, endTimer = 0, pageTimer = 0, armTimer = 0, overTimer = 0, W = 0, H = 0, dpr = 1, lastT = 0, t0 = 0;
+        let parts = [], rings = [], pops = [], SPR = null, shield = null;
+        const COLORS = ['#ef4444', '#22c55e', '#fcd34d', '#f8fafc', '#38bdf8', '#f472b6'];
+
+        // ── 게임패드 가리개: 페이지가 읽는 값에서만 왼쪽 스틱·LT/RT를 0으로 ──
+        function shieldOn() {
+            if (shield || !navigator.getGamepads) return;
+            const own = Object.getOwnPropertyDescriptor(navigator, 'getGamepads'), real = navigator.getGamepads.bind(navigator);
+            const mask = p => ({ id: p.id, index: p.index, connected: p.connected, mapping: p.mapping, timestamp: p.timestamp,
+                axes: Array.from(p.axes || [], (v, i) => i < 2 ? 0 : v),
+                buttons: Array.from(p.buttons || [], (b, i) => (i === 6 || i === 7) ? { pressed: false, touched: false, value: 0 } : b),
+                vibrationActuator: p.vibrationActuator, hapticActuators: p.hapticActuators });
+            shield = { own, real };
+            try { Object.defineProperty(navigator, 'getGamepads', { configurable: true, writable: true, value: function () { const ps = real() || []; return Array.from(ps, p => p && /054c|dualsense|wireless controller/i.test(p.id) ? mask(p) : p); } }); } catch (e) { shield = null; }
+        }
+        function shieldOff() {
+            if (!shield) return; const s = shield; shield = null;
+            try { if (s.own) Object.defineProperty(navigator, 'getGamepads', s.own); else delete navigator.getGamepads; } catch (e) {}
+        }
+
+        // ── 준비(arm) 단계 ──
+        function disarm() { st.armedUntil = 0; st.holdAt = 0; clearInterval(armTimer); armTimer = 0; if (!st.on) shieldOff(); }
+        function arm(now) {
+            st.passes = 0; st.zone = null; st.armedUntil = now + ARM_MS; st.holdAt = 0; shieldOn();
+            clearInterval(armTimer); armTimer = setInterval(() => { if (!onPage() || (!st.on && Date.now() >= st.armedUntil)) disarm(); }, 200);
+            try { if (hooks.rumble) hooks.rumble(); } catch (e) {}
+        }
+
+        // ── 입력(DualSense USB 입력 리포트 0x01 — data[0..1] 왼쪽 스틱, [4] L2, [5] R2, [8] 디지털 버튼(bit2 L2, bit3 R2), [32..35] 터치 1) ──
+        function feed(d) {
+            if (!d || d.byteLength < 40) return;
+            const now = Date.now();
+            if (st.on) {
+                st.lx = d.getUint8(0); st.ly = d.getUint8(1); st.repAt = now;
+                const r2 = Math.max(d.getUint8(5), (d.getUint8(8) & 0x08) ? 255 : 0); st.r2 = r2;
+                if (r2 >= TRIG_FIRE && !st.r2Down) { st.r2Down = true; fire(); } else if (r2 < TRIG_OFF) st.r2Down = false;
+                return;
+            }
+            if (!onPage()) { if (st.passes || st.zone || st.armedUntil) { st.passes = 0; st.zone = null; disarm(); } return; }
+            if (st.armedUntil) {
+                if (now >= st.armedUntil) { disarm(); return; }
+                const l = d.getUint8(4) >= TRIG_ON || (d.getUint8(8) & 0x04) !== 0, r = d.getUint8(5) >= TRIG_ON || (d.getUint8(8) & 0x08) !== 0;
+                if (l && r) { if (!st.holdAt) st.holdAt = now; else if (now - st.holdAt >= HOLD_MS) activate(); }
+                else st.holdAt = 0;
+                return;
+            }
+            // 터치패드 왕복 세기
+            if (st.zone && now - st.zoneAt > SW_GAP) { st.zone = null; st.passes = 0; }
+            const o = 32, c = d.getUint8(o);
+            if (c & 0x80) return;
+            const x = d.getUint8(o + 1) | ((d.getUint8(o + 2) & 0x0F) << 8), z = x < SW_L ? 'L' : x > SW_R ? 'R' : null;
+            if (!z) return;
+            if (z === st.zone) { st.zoneAt = now; return; }
+            if (st.zone && now - st.zoneAt <= SW_GAP) st.passes++; else st.passes = 0;
+            st.zone = z; st.zoneAt = now;
+            if (st.passes >= SW_PASSES) arm(now);
+        }
+
+        // ── 켜기 / 끄기 ──
+        function activate() {
+            if (st.on || !onPage()) return;
+            st.on = true; st.endAt = Date.now() + MODE_MS; st.armedUntil = 0; st.holdAt = 0; st.lastFire = -1e9; st.r2Down = true; st.lx = st.ly = 128; st.repAt = Date.now();
+            clearInterval(armTimer); armTimer = 0; shieldOn(); build();
+            rings.push({ x: st.ax, y: st.ay, t: 0, d: .5, r0: 20, r1: 150, c: '#fcd34d', w: 3 });
+            endTimer = setInterval(() => { if (Date.now() >= st.endAt) stop('timeout'); }, 200);
+            pageTimer = setInterval(() => { if (!onPage()) stop('leave'); }, 300);
+            window.addEventListener('popstate', onPop);
+            lastT = performance.now(); t0 = lastT; rafId = requestAnimationFrame(loop);
+        }
+        function onPop() { if (st.on && !onPage()) stop('leave'); }
+        function stop(why) {
+            if (!st.on && !root) return;
+            st.on = false; st.r2Down = false; st.passes = 0; st.zone = null; st.armedUntil = 0; st.holdAt = 0;
+            cancelAnimationFrame(rafId); rafId = 0; clearInterval(endTimer); clearInterval(pageTimer); clearInterval(armTimer); endTimer = pageTimer = armTimer = 0;
+            window.removeEventListener('popstate', onPop); window.removeEventListener('resize', resize);
+            shieldOff(); parts = []; rings = []; pops = [];
+            const showOver = why === 'timeout' && root;
+            if (root) { if (showOver) { if (cv) cv.remove(); if (hud) hud.remove(); const ov = document.createElement('div'); ov.setAttribute('data-nb-fanfare-over', '1');
+                ov.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;';
+                ov.innerHTML = '<div style="background:rgba(17,24,39,.85);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:14px 22px;text-align:center;font-weight:700;color:#e8eef8;font-size:16px;">모드 종료 🎁<div style="margin-top:4px;color:#9ca3af;font-weight:500;font-size:13px;">20초가 지나 완전히 꺼졌어요 — 다시 켜야 사용할 수 있어요</div></div>';
+                root.appendChild(ov); const r = root; clearTimeout(overTimer); overTimer = setTimeout(() => { r.remove(); if (root === r) { root = null; } }, 2500); cv = g = hud = secEl = barEl = null; }
+              else { clearTimeout(overTimer); root.remove(); root = cv = g = hud = secEl = barEl = null; } }
+        }
+
+        // ── 화면 요소 ──
+        function sprite(sz, fn) { const c = document.createElement('canvas'); c.width = c.height = sz; fn(c.getContext('2d'), sz); return c; }
+        function sprites() {
+            if (SPR) return SPR;
+            const flakeShape = (c, cx, cy, R, w) => { c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R; c.moveTo(cx, cy); c.lineTo(x, y); const bx = cx + Math.cos(a) * R * .6, by = cy + Math.sin(a) * R * .6;
+                for (const dd of [-1, 1]) { const a2 = a + dd * .7; c.moveTo(bx, by); c.lineTo(bx + Math.cos(a2) * R * .32, by + Math.sin(a2) * R * .32); } } c.stroke(); };
+            SPR = {
+                glow: sprite(128, (c, s) => { const r = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); r.addColorStop(0, 'rgba(255,248,200,1)'); r.addColorStop(.3, 'rgba(252,211,77,.7)'); r.addColorStop(1, 'rgba(252,211,77,0)'); c.fillStyle = r; c.fillRect(0, 0, s, s); }),
+                flake: sprite(48, (c, s) => { c.strokeStyle = '#e0f2fe'; flakeShape(c, s / 2, s / 2, s / 2 - 3, 2.2); }),
+                flakeBlue: sprite(48, (c, s) => { c.strokeStyle = '#7dd3fc'; flakeShape(c, s / 2, s / 2, s / 2 - 3, 2.4); }),
+                sparkle: sprite(48, (c, s) => { c.fillStyle = '#fff7c2'; c.beginPath(); const m = s / 2; c.moveTo(m, 1); c.quadraticCurveTo(m, m, s - 1, m); c.quadraticCurveTo(m, m, m, s - 1); c.quadraticCurveTo(m, m, 1, m); c.quadraticCurveTo(m, m, m, 1); c.fill(); }),
+                star5: sprite(40, (c, s) => { c.fillStyle = '#fcd34d'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? s * .2 : s * .48; c.lineTo(s / 2 + Math.cos(a) * r, s / 2 + Math.sin(a) * r); } c.closePath(); c.fill(); }),
+            };
+            return SPR;
+        }
+        function resize() { if (!cv) return; dpr = Math.min(window.devicePixelRatio || 1, 1.5); W = window.innerWidth; H = window.innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); st.ax = Math.max(0, Math.min(W, st.ax)); st.ay = Math.max(0, Math.min(H, st.ay)); }
+        function build() {
+            if (root) { clearTimeout(overTimer); root.remove(); }
+            sprites();
+            root = document.createElement('div'); root.id = 'nb-fanfare-root'; root.setAttribute('aria-hidden', 'true');
+            root.style.cssText = 'position:fixed;inset:0;z-index:2147483600;pointer-events:none;';
+            cv = document.createElement('canvas'); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;'; g = cv.getContext('2d');
+            hud = document.createElement('div'); hud.style.cssText = 'position:absolute;bottom:22px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;';
+            hud.innerHTML = '<div style="padding:7px 16px;border-radius:999px;background:rgba(17,24,39,.82);border:1px solid rgba(252,211,77,.45);font-weight:700;font-size:14px;color:#e8eef8;display:flex;gap:10px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.4);">🎄 팡파레 모드 <b data-nb-ff-sec style="color:#fcd34d;font-variant-numeric:tabular-nums;min-width:2.6em;text-align:right;">20.0s</b></div>'
+                + '<div style="width:220px;height:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;"><i data-nb-ff-bar style="display:block;height:100%;width:100%;background:linear-gradient(90deg,#ef4444,#fcd34d,#22c55e);transform-origin:left;"></i></div>';
+            secEl = hud.querySelector('[data-nb-ff-sec]'); barEl = hud.querySelector('[data-nb-ff-bar]');
+            root.appendChild(cv); root.appendChild(hud); document.body.appendChild(root);
+            W = window.innerWidth; H = window.innerHeight; st.ax = W / 2; st.ay = H / 2; resize(); st.ax = W / 2; st.ay = H / 2;
+            window.addEventListener('resize', resize);
+        }
+
+        // ── 팡파레 ──
+        function add(p) { if (parts.length >= MAX_P) parts.shift(); parts.push(p); }
+        function fire() {
+            const now = performance.now(); if (!st.on || !g || now - st.lastFire < COOLDOWN) return; st.lastFire = now;
+            const x = st.ax, y = st.ay, S = sprites();
+            rings.push({ x, y, t: 0, d: .45, r0: 8, r1: 120, c: '#fcd34d', w: 4 }, { x, y, t: -.08, d: .5, r0: 6, r1: 78, c: '#ffffff', w: 2.5 });
+            parts.push({ k: 'flash', x, y, t: 0, d: .28 });
+            for (let i = 0; i < 64; i++) { const up = i < 44, a = up ? rnd(-Math.PI * .92, -Math.PI * .08) : rnd(0, TAU), sp = up ? rnd(260, 700) : rnd(120, 360);
+                add({ k: 'conf', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, rot: rnd(0, TAU), vr: rnd(-9, 9), w: rnd(5, 10), h: rnd(3, 6), c: pick(COLORS), t: 0, d: rnd(1.1, 1.8), g: 780, drag: .5, round: Math.random() < .25 }); }
+            for (let i = 0; i < 9; i++) { const a = rnd(0, TAU), sp = rnd(120, 330); add({ k: 'img', img: i % 2 ? S.star5 : S.sparkle, x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, rot: rnd(0, TAU), vr: rnd(-3, 3), s: rnd(14, 26), t: 0, d: rnd(.7, 1.15), g: 260, drag: 1.4 }); }
+            for (let i = 0; i < 8; i++) { const a = rnd(0, TAU), sp = rnd(90, 240); add({ k: 'img', img: i % 2 ? S.flake : S.flakeBlue, x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, rot: rnd(0, TAU), vr: rnd(-2, 2), s: rnd(16, 30), t: 0, d: rnd(1.3, 1.9), g: 90, drag: 1.6 }); }
+            pops.push({ x, y: y - 46, t: 0, d: 1.2, s: pick(['메리 크리스마스!', '해피 홀리데이!', 'Merry Xmas! 🎄']) });
+        }
+        function drawCrosshair(t) {
+            const S = SPR, x = st.ax, y = st.ay, R = 34, spin = t * .35;
+            g.save(); g.translate(x, y); g.globalAlpha = 1;
+            g.lineWidth = 5; g.setLineDash([11, 11]); g.lineCap = 'butt';
+            g.strokeStyle = '#ef4444'; g.lineDashOffset = 0; g.beginPath(); g.arc(0, 0, R, spin, spin + TAU); g.stroke();
+            g.strokeStyle = '#f8fafc'; g.lineDashOffset = -11; g.beginPath(); g.arc(0, 0, R, spin, spin + TAU); g.stroke();
+            g.setLineDash([]);
+            g.lineWidth = 2; g.strokeStyle = 'rgba(34,197,94,.9)'; g.beginPath(); g.arc(0, 0, R - 8, 0, TAU); g.stroke();
+            g.lineCap = 'round';
+            for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * Math.PI / 2);
+                g.strokeStyle = '#f8fafc'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(R + 4, 0); g.lineTo(R + 20, 0); g.stroke();
+                g.strokeStyle = '#ef4444'; g.beginPath(); g.moveTo(R + 8, 0); g.lineTo(R + 11, 0); g.moveTo(R + 15, 0); g.lineTo(R + 18, 0); g.stroke(); g.restore(); }
+            g.save(); g.rotate(-spin * 1.4); g.drawImage(S.flake, -12, -12, 24, 24); g.restore();
+            g.drawImage(S.glow, -11, -11, 22, 22);
+            g.fillStyle = '#fff7c2'; g.beginPath(); g.arc(0, 0, 2.4, 0, TAU); g.fill();
+            g.globalAlpha = .6 + .4 * Math.sin(t * 4); for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; g.drawImage(S.sparkle, Math.cos(a) * (R + 22) - 6, Math.sin(a) * (R + 22) - 6, 12, 12); }
+            g.restore();
+        }
+        function loop(now) {
+            if (!st.on || !g) return; rafId = requestAnimationFrame(loop);
+            const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; const t = (now - t0) / 1000, S = SPR;
+            // 조준(왼쪽 스틱) — 리포트가 0.3초 넘게 안 오면 스틱은 중립으로 본다
+            let sx = 0, sy = 0;
+            if (Date.now() - st.repAt < 300) { sx = (st.lx - 128) / 127; sy = (st.ly - 128) / 127; const m = Math.hypot(sx, sy), dz = .14; if (m > dz) { const k = (Math.min(1, m) - dz) / (1 - dz); sx = sx / m * k * k; sy = sy / m * k * k; } else sx = sy = 0; }
+            st.ax = Math.max(0, Math.min(W, st.ax + sx * 760 * dt)); st.ay = Math.max(0, Math.min(H, st.ay + sy * 760 * dt));
+            const left = st.endAt - Date.now();
+            if (left > 0) { if (secEl) secEl.textContent = (left / 1000).toFixed(1) + 's'; if (barEl) { barEl.style.transform = 'scaleX(' + (left / MODE_MS) + ')'; barEl.style.opacity = left < 5000 ? (.55 + .45 * Math.abs(Math.sin(now / 160))) : 1; } }
+            g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+            for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; if (r.t < 0) continue; const u = r.t / r.d; if (u >= 1) { rings.splice(i, 1); continue; } const e = 1 - Math.pow(1 - u, 3);
+                g.globalAlpha = 1 - u; g.strokeStyle = r.c; g.lineWidth = Math.max(.5, r.w * (1 - u)); g.beginPath(); g.arc(r.x, r.y, r.r0 + (r.r1 - r.r0) * e, 0, TAU); g.stroke(); }
+            for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.t += dt; const u = p.t / p.d; if (u >= 1) { parts.splice(i, 1); continue; }
+                if (p.k === 'flash') { const s = 70 + 190 * u; g.globalAlpha = (1 - u) * .9; g.drawImage(S.glow, p.x - s, p.y - s, s * 2, s * 2); continue; }
+                const k = Math.exp(-p.drag * dt); p.vx *= k; p.vy = p.vy * k + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+                g.globalAlpha = u > .65 ? 1 - (u - .65) / .35 : 1;
+                if (p.k === 'conf') { g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.fillStyle = p.c; const sq = Math.abs(Math.cos(p.rot * 1.7)) * .8 + .2;
+                    if (p.round) { g.beginPath(); g.arc(0, 0, p.h * .7, 0, TAU); g.fill(); } else g.fillRect(-p.w / 2, -p.h * sq / 2, p.w, p.h * sq); g.restore(); }
+                else { const s = p.s * (p.img === S.sparkle ? (.6 + .4 * Math.sin(p.t * 18)) : 1); g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.drawImage(p.img, -s / 2, -s / 2, s, s); g.restore(); } }
+            for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i]; p.t += dt; const u = p.t / p.d; if (u >= 1) { pops.splice(i, 1); continue; }
+                const sc = u < .15 ? .7 + u / .15 * .35 : 1.05 - Math.min(.05, (u - .15)); g.save(); g.globalAlpha = u > .6 ? 1 - (u - .6) / .4 : 1; g.translate(p.x, p.y - u * 26); g.scale(sc, sc);
+                g.font = '800 22px system-ui,-apple-system,"Malgun Gothic",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = 'rgba(127,29,29,.95)'; g.strokeText(p.s, 0, 0); g.fillStyle = '#fff7c2'; g.fillText(p.s, 0, 0); g.restore(); }
+            g.globalAlpha = 1; drawCrosshair(t);
+        }
+        return { feed, stop, hooks, get on() { return st.on; }, get armed() { return st.armedUntil > Date.now(); }, state: () => ({ passes: st.passes, zone: st.zone, armed: st.armedUntil > Date.now(), on: st.on, parts: parts.length, shield: !!shield, ax: st.ax, ay: st.ay }), MODE_MS, SW_PASSES, ARM_MS, HOLD_MS, COOLDOWN, MAX_P };
+    })();
+    if (nbFanfare) window.nbFanfare = nbFanfare;
+
+    /* ============================================================
         SECTION 14. DualSense 햅틱 모듈 (WebHID) — 어댑티브 트리거 + 진동
        ------------------------------------------------------------
         · 크롬 게임패드 API(getGamepads)에는 어댑티브 트리거/DualSense 진동 제어가 없어서,
@@ -6992,6 +7188,7 @@
             return [on(clamp(ms || 300, 20, 3000))];                                        // 단순 — 길이 ms 동안 한 번
         }
         function clearRumble() { S.rumbleTimers.forEach(clearTimeout); S.rumbleTimers = []; }
+        if (nbFanfare) nbFanfare.hooks.rumble = () => { if (S.dev && S.dev.opened) rumble(140, 140, 160, 'simple'); };   // 팡파레 모드 '준비 완료' 신호 — 패드가 짧게 징
         function rumble(left, right, ms, pat) {
             clearRumble();
             const steps = patSteps(pat || 'simple', clamp(left, 0, 255), clamp(right, 0, 255), ms || S.rumble.ms);
@@ -7145,6 +7342,7 @@
         function onInputReport(e) {   // USB 입력 리포트 0x01: data[8] bit7 = R3, bit6 = L3
             if (e.reportId !== 0x01 || S.mode !== 'usb' || e.data.byteLength < 9) return;
             if (FEATURE_SWITCH.copyInfo) tpScan(e.data);
+            if (nbFanfare) nbFanfare.feed(e.data);   // 히든 팡파레 모드(SECTION 13-5) — 터치패드 왕복·LT+RT·좌스틱·RT
             const b8 = e.data.getUint8(8);
             [['R3', 0x80], ['L3', 0x40]].forEach(([k, m]) => { const down = (b8 & m) !== 0; if (down && !S.hidBtn[k]) onBtn(k); S.hidBtn[k] = down; });
         }
