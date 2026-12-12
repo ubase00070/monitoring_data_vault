@@ -14,6 +14,7 @@
     //                   상태바 상단 이동, 헤더/임무바/여백 압축, '다음 개입 요청' 자동 OFF
     //  hotkeys          게임패드 커스텀 핫키 전체 — D-PAD 밝기·화질·자동정지·지도·프리셋, R3 횡단하기
     //  fanfare          히든 팡파레 모드 — 터치패드 좌우 5왕복 → LT+RT 1초 → 개입카드(주행) 화면에서만 10초간 크리스마스 크로스헤어(좌스틱 조준·RT 발사). 켜진 동안 페이지에는 좌스틱·LT/RT가 0으로 보임
+    //  autoStart        터치패드 중앙 0.2초 누르기 → 별도 유저스크립트(관제 시작 자동 클릭)의 Ctrl+F8 키 이벤트를 대신 발생(개입 요청 목록 화면에서만)
     //  dsHaptics        DualSense 햅틱 모듈(WebHID) — 어댑티브 트리거·R3 진동·라이트바 네온 보라 고정 (설정창: Alt+Q 대시보드 테마 버튼 오른쪽 🎮 버튼, 사용자명이 NB_DS_USERS 일 때만 보임)
     // ══════════════════════════════════════════════════════════════════════════
     const FEATURE_SWITCH = Object.freeze({
@@ -21,8 +22,9 @@
         drivingStatusBar: true,
         hotkeys: true,
         dsHaptics: true,
-        copyInfo: true,       // 슬랙 보고용 복사 — 터치패드: 글자 1·O·X·-를 쓰고 3초 안에 중앙 클릭(확정) → 이후 10분간 우측 클릭으로 그 번호의 커스텀 문구 복사(유효한 글자가 없으면 아무것도 복사 안 함) / 중앙 클릭: 인식된 숫자 확인 토스트 (콘솔 nbCopy.copy() = 기본 '기체명+123+cc.' 복사)
+        copyInfo: true,       // 슬랙 보고용 복사 — 터치패드: 글자 1·O·X·-를 쓰고 3초 안에 우측 클릭 → 그 번호의 커스텀 문구 복사(3초가 지났거나 글자가 없으면 아무것도 복사 안 함, 따로 저장해 두지 않음) / 좌측 클릭: 현시각 담당자 현황 (콘솔 nbCopy.copy() = 기본 '기체명+123+cc.' 복사)
         fanfare: true,        // 히든 팡파레 모드 — 터치패드 좌우 5왕복 → LT+RT 1초 홀드 → 개입카드(주행) 화면에서만 10초간 크리스마스 크로스헤어(좌스틱 조준·RT 발사). 켜져 있는 동안 페이지에는 좌스틱·LT/RT 입력이 0으로 보임. false면 모듈 전체 비활성
+        autoStart: true,      // 터치패드 중앙을 0.2초 누르면 'NCC 개입요청 자동 관제 시작' 유저스크립트의 Ctrl+F8 과 같은 동작(개입 요청 목록 화면에서만). false면 중앙 누르기는 아무 일도 안 함
         dsLed: true,          // 패드 연결 시 라이트바를 네온 보라색 고정으로(연결당 1회만 전송, 패턴/타이머 없음). false면 LED는 전혀 건드리지 않음
     });
     window.nbSwitch = FEATURE_SWITCH;   // 콘솔 확인용(읽기 전용): nbSwitch
@@ -6264,8 +6266,8 @@
           · 맨 위 = 지금 보고 있는 기체명, 123 = 붙여넣은 뒤 직접 고칠 자리, cc. = 현시각 모니터링 요원 이름표(N시 담당 = (N-1):50 ~ N:50).
           · 이름표는 근무자 명단(NB_PERSONNEL)의 '이름 + 근무시간'으로 만든다. 명단에 없으면 '@이름'만 붙인다.
         · 기본 복사 실행: 콘솔 nbCopy.copy() (터치패드 우측 클릭은 아래의 커스텀 문구 전용).
-        · 커스텀 문구(글자 1 · O · X · - 네 가지): 터치패드에 글자를 쓰면(SECTION 13-4) 3초 안에 중앙 클릭으로 확정해야 하고, 확정하면 그때부터 10분간 우측 클릭으로 복사할 수 있다.
-          · 중앙 클릭 → '커스텀 N' 토스트(2초) = 인식된 글자 확정 · 우측 클릭 → 그 글자의 커스텀 문구를 복사(10분 안에는 반복 가능). 유효한 글자가 없으면(3초 안에 확정 못 함 / 확정 후 10분 경과) 아무것도 복사하지 않고 토스트로만 알린다.
+        · 커스텀 문구(글자 1 · O · X · - 네 가지): 터치패드에 글자를 쓰고 3초 안에 우측 클릭하면 그 글자의 커스텀 문구를 복사한다(3초 안에는 반복 가능).
+          유효한 글자가 없으면(3초 경과 / 못 알아봄) 아무것도 복사하지 않고 토스트로만 알린다. 따로 저장해 두는 시간은 없다 — 확정 단계(중앙 클릭)도 없다.
           · 위의 기본 복사(기체명+123+cc.)는 이제 터치패드에서는 동작하지 않고 콘솔 nbCopy.copy() 로만 실행된다.
           · 문구는 설정창(Alt+Q → 테마 버튼 오른쪽 🎮 → 터치패드 탭)에서 입력한다: 굵게(B / Ctrl+B)·줄바꿈 지원. 저장: localStorage neubie_tp_cfg (이 사이트 주소별로 따로 저장됨).
           · 문구 안의 @이름 / @이름(0900-1800)(U): 근무자 명단에 있으면 슬랙 멘션 링크로 복사 → 슬랙에서 엔터 없이 바로 태그. 명단에 없는 이름은 글자 그대로.
@@ -6613,15 +6615,11 @@
             toast('✅ 커스텀 ' + NB_TP_LABELS[n] + ' 복사 완료!' + b.notes.map(x => ' (' + x + ')').join('') + (ok === 'plain' ? ' (서식 없이)' : ''));
             return true;
         }
-        function noText(expired) {   // 터치패드 우측 클릭인데 복사할 문구가 없을 때: 아무것도 복사하지 않고 토스트로만 알린다(옛 클립보드를 그대로 붙여넣는 실수 방지)
-            toast(expired ? '확정 후 10분이 지나 복사하지 않았어요 — 글자를 다시 써 주세요' : '복사할 커스텀 문구 없음 — 1·O·X·- 중 하나를 쓰고 중앙 클릭으로 확정하세요', 'info');
-        }
-        function preview(n) {   // 터치패드 중앙 클릭: 지금 인식된 글자가 어느 문구인지 토스트로 확인(2초)
-            if (!n) { toast('입력된 글자 없음', 'info'); return; }
-            if (buildCustom(n).empty) toast('커스텀 ' + NB_TP_LABELS[n] + ' (문구 비어 있음)', true); else toast('커스텀 ' + NB_TP_LABELS[n], 'info');
+        function noText() {   // 터치패드 우측 클릭인데 복사할 문구가 없을 때: 아무것도 복사하지 않고 토스트로만 알린다(옛 클립보드를 그대로 붙여넣는 실수 방지)
+            toast('복사할 커스텀 문구 없음 — 1·O·X·- 중 하나를 쓰고 3초 안에 우측 클릭하세요', 'info');
         }
         return {
-            copyCustom, preview, noText, roster, ttiddiNames, gangnamNames, subNames, currentNames, phrase, setPhrase, customText: n => buildCustom(n).text, customHtml: n => buildCustom(n).html, toast,
+            copyCustom, noText, roster, ttiddiNames, gangnamNames, subNames, currentNames, phrase, setPhrase, customText: n => buildCustom(n).text, customHtml: n => buildCustom(n).html, toast,
             copy, text: () => build().text, html: () => build().html, tagMode(m) { if (m === 'name' || m === 'id') { tagMode = m; try { localStorage.setItem(KEY, JSON.stringify({ tagMode: m })); } catch (e) {} } return tagMode; },
         };
     })();
@@ -6633,8 +6631,8 @@
         · DualSense 모듈(SECTION 14)이 터치패드 손가락 좌표를 매 리포트마다 넘겨주면, 여기서 '획'을 모아 1 · O · X · - 중 하나로 인식한다.
           (듀얼센스가 없거나 터치패드를 안 쓰면 이 모듈은 아무 일도 하지 않는다 — 타이머도 필기 중에만 잠깐 쓴다.)
         · 한 글자 = 마지막 획이 끝나고 0.6초 안에 이어 쓴 획들(X처럼 두 획인 글자도 가능). 0.6초가 지나면 인식해서 확정한다.
-        · 인식된 글자는 '쓰고 나서' 딱 3초 안에 터치패드 중앙 클릭으로 확정해야 한다(VALID_MS). 확정하면 그때부터 10분간(CONFIRM_MS) 우측 클릭으로 복사할 수 있고,
-          10분이 지나면 무효 — 유효한 글자가 없으면 우측 클릭은 아무것도 복사하지 않는다. (확정 없이 쓰고 3초 안에 바로 우측 클릭해도 복사된다.) 새 글자를 쓰면 이전 숫자는 대체된다.
+        · 인식된 글자는 '쓰고 나서' 딱 3초 안에(VALID_MS) 터치패드 우측 클릭으로 복사해야 한다. 3초가 지나면 무효 — 유효한 글자가 없으면 우측 클릭은 아무것도 복사하지 않는다.
+          새 글자를 쓰면 이전 글자는 대체된다. (중앙 클릭 확정·10분 보관은 없어졌다 — 중앙은 이제 '관제 시작' 단축키.)
         · 터치패드를 '누르는' 손가락의 획은 글자에서 뺀다(중앙/우측 클릭이 글자 일부로 섞이지 않게). 두 손가락이 동시에 닿은 획도 뺀다.
         · 인식은 점 구름 비교($P 방식)다: 내장 모양(글자별 여러 가지) + 사용자가 설정창에서 '학습'시킨 내 필기(글자별 최대 8개)와 가장 가까운 글자를 고른다.
           너무 작은 터치(글자 크기 180 미만)나 어느 글자와도 닮지 않은 낙서는 인식하지 않는다(글자 없음).
@@ -6643,7 +6641,7 @@
        ============================================================ */
     const nbTpPen = (() => {
         if (!FEATURE_SWITCH.copyInfo) return null;
-        const GAP_MS = 600, VALID_MS = 3000, CONFIRM_MS = 600000, MIN_SIZE = 180, MIN_DASH = 300, MIN_PATH = 90, N_PTS = 32, MAX_PTS = 1500, MAX_SMP = 8;
+        const GAP_MS = 600, VALID_MS = 3000, MIN_SIZE = 180, MIN_DASH = 300, MIN_PATH = 90, N_PTS = 32, MAX_PTS = 1500, MAX_SMP = 8;
         const MAX_D = 0.10;          // 평균 점 거리(글자 크기 대비) 이 값을 넘으면 '어느 글자도 아님'
         const MARGIN = 1.10;         // 1등과 다른 글자 중 2등의 거리 비율이 이보다 작으면(너무 애매하면) 인식하지 않음 — 틀린 글자로 복사되는 것보다 다시 쓰는 편이 낫다
         const arc = (cx, cy, rx, ry, a0, a1, n = 14) => { const o = []; for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; o.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); } return o; };
@@ -6727,7 +6725,7 @@
         }
 
         // ── 획 모으기 ──
-        let strokes = [], cur = null, timer = 0, lastEnd = 0, armed = { n: 0, at: 0 }, confirmed = { n: 0, at: 0 }, last = null;   // armed = 방금 쓴 글자(3초 안에 중앙 클릭으로 확정) · confirmed = 중앙 클릭으로 확정한 글자(확정 후 10분간 우측 클릭 가능)
+        let strokes = [], cur = null, timer = 0, lastEnd = 0, armed = { n: 0, at: 0 }, last = null;   // armed = 방금 쓴 글자(쓴 뒤 3초 안에 우측 클릭하면 복사)
         const subs = [];
         const emit = () => { for (let i = subs.length - 1; i >= 0; i--) { try { if (subs[i]() === false) subs.splice(i, 1); } catch (e) { subs.splice(i, 1); } } };
         function endStroke() {
@@ -6744,7 +6742,6 @@
             const res = recognize(ss);
             last = { ss, res, at: Date.now() };
             armed = res.n ? { n: res.n, at: lastEnd } : { n: 0, at: 0 };   // 못 알아본 필기는 이전 글자도 지움(엉뚱한 글자로 복사되지 않게)
-            confirmed = { n: 0, at: 0 };                                     // 새로 쓴 글자는 이전에 확정해 둔 글자를 대체한다
             emit();
         }
         // cur2: 이번 리포트의 손가락 [{id,x,y}|null, {id,x,y}|null]
@@ -6758,20 +6755,12 @@
             const p = cur.pts, q = p[p.length - 1];
             if (!q || q[0] !== f.x || q[1] !== f.y) { if (p.length < MAX_PTS) p.push([f.x, f.y]); else cur.bad = true; emit(); }
         }
-        // 터치패드 클릭 순간: 누르는 손가락의 획은 버리고, 이미 끝난 획들은 지금 바로 한 글자로 확정한다.
+        // 터치패드 클릭 순간: 누르는 손가락의 획은 버리고, 이미 끝난 획들은 지금 바로 한 글자로 인식한다.
         function clickEdge() { if (cur) cur.bad = true; if (strokes.length) finalize(); }
-        // 우측 클릭에 쓸 글자(슬롯 1~4): 확정(중앙 클릭)한 지 10분 이내면 그 글자, 아니면 방금 쓴 지 3초 이내인 글자, 둘 다 아니면 0.
-        function current(now) { const t = now == null ? Date.now() : now; if (confirmed.n && t - confirmed.at <= CONFIRM_MS) return confirmed.n; if (armed.n && t - armed.at <= VALID_MS) return armed.n; return 0; }
-        // 중앙 클릭: 방금 쓴 글자(3초 이내)를 확정하고 확정 시계를 시작(10분). 이미 확정된 글자가 살아 있으면 시계를 다시 시작. 반환: 슬롯 번호 / 없으면 0
-        function confirm(now) {
-            const t = now == null ? Date.now() : now;
-            if (armed.n && t - armed.at <= VALID_MS) { confirmed = { n: armed.n, at: t }; armed = { n: 0, at: 0 }; emit(); return confirmed.n; }
-            if (confirmed.n && t - confirmed.at <= CONFIRM_MS) { confirmed.at = t; emit(); return confirmed.n; }
-            return 0;
-        }
-        function expired(now) { const t = now == null ? Date.now() : now; return !!(confirmed.n && t - confirmed.at > CONFIRM_MS); }   // 확정했던 글자가 10분이 지나 만료된 상태인가
-        function kind(now) { const t = now == null ? Date.now() : now; return confirmed.n && t - confirmed.at <= CONFIRM_MS ? 'confirmed' : (armed.n && t - armed.at <= VALID_MS ? 'armed' : ''); }
-        function remaining(now) { const t = now == null ? Date.now() : now, k = kind(t); return k === 'confirmed' ? CONFIRM_MS - (t - confirmed.at) : k === 'armed' ? VALID_MS - (t - armed.at) : 0; }
+        // 우측 클릭에 쓸 글자(슬롯 1~4): 방금 쓴 지 3초 이내인 글자, 아니면 0. (따로 저장해 두지 않는다 — 3초가 지나면 다시 써야 한다)
+        function current(now) { const t = now == null ? Date.now() : now; return armed.n && t - armed.at <= VALID_MS ? armed.n : 0; }
+        function kind(now) { return current(now) ? 'armed' : ''; }
+        function remaining(now) { const t = now == null ? Date.now() : now; return current(t) ? VALID_MS - (t - armed.at) : 0; }
         function norm(strokesArr) { return cloud(strokesArr); }
         function learn(n) {   // 마지막으로 확정된 필기를 슬롯 n(1~4)의 '내 필기'로 저장
             if (!(n >= 1 && n <= NB_TP_N) || !last || !last.ss.length) return false;
@@ -6780,10 +6769,10 @@
         }
         function sampleCount(n) { const c = nbTpRead(); return ((c.smp && c.smp[n]) || []).length; }
         function clearSamples() { return nbTpWrite(c => { delete c.smp; }); }
-        function view() { return { strokes: strokes.concat(cur && !cur.bad && cur.pts.length > 1 ? [cur.pts] : []), live: !!cur, last, armed: Object.assign({}, armed), confirmed: Object.assign({}, confirmed), kind: kind(), expired: expired(), remain: remaining() }; }
+        function view() { return { strokes: strokes.concat(cur && !cur.bad && cur.pts.length > 1 ? [cur.pts] : []), live: !!cur, last, armed: Object.assign({}, armed), kind: kind(), remain: remaining() }; }
         function onChange(fn) { subs.push(fn); }
-        function reset() { clearTimeout(timer); timer = 0; strokes = []; cur = null; armed = { n: 0, at: 0 }; confirmed = { n: 0, at: 0 }; last = null; }
-        return { touch, clickEdge, current, confirm, expired, kind, remaining, view, onChange, learn, sampleCount, clearSamples, recognize, reset, VALID_MS, CONFIRM_MS };
+        function reset() { clearTimeout(timer); timer = 0; strokes = []; cur = null; armed = { n: 0, at: 0 }; last = null; }
+        return { touch, clickEdge, current, kind, remaining, view, onChange, learn, sampleCount, clearSamples, recognize, reset, VALID_MS };
     })();
     if (FEATURE_SWITCH.copyInfo) window.nbTpPen = nbTpPen;
 
@@ -7306,10 +7295,11 @@
         // ── 터치패드(USB 입력 리포트): 손가락 좌표 + 클릭 → 구역(좌/중앙/우) ──
         // 입력 리포트(리포트ID 제외) 구조: [9] 버튼2(bit1 = 터치패드 클릭), [32..35] 손가락1, [36..39] 손가락2.
         // 손가락 4바이트: [0] bit7=1이면 접촉 없음(하위 7비트=ID) · x = [1] | ([2]&0x0F)<<8 (0~1919) · y = [2]>>4 | [3]<<4 (0~1079)
-        // 클릭 구역: 우측 1/3(x ≥ 1280) = 유효한 글자의 커스텀 문구 복사(없으면 아무것도 복사하지 않음),
-        //            중앙 = 방금 쓴 글자를 확정하고 '커스텀 1/O/X/-' 토스트(확정 후 10분간 우측 클릭 가능), 좌측 = 현시각 담당자 현황 토스트(다중·서브·과학관·강남구 이름만, 3초).
+        // 클릭 구역: 우측 1/3(x ≥ 1280) = 방금 쓴(3초 이내) 글자의 커스텀 문구 복사(없으면 아무것도 복사하지 않음),
+        //            중앙 = 0.2초 이상 누르면 '관제 시작' 단축키(Ctrl+F8 키 이벤트, 개입 요청 목록 화면에서만), 좌측 = 현시각 담당자 현황 토스트(다중·서브·과학관·강남구 이름만, 3초).
         // 손가락 좌표는 매 리포트마다 필기 모듈(nbTpPen, SECTION 13-4)에도 넘긴다 — 글자(1·O·X·-) 필기 인식용.
-        const TP = { click: false, x: -1, y: -1, lastAt: 0, n: 0, zone: '' };
+        const TP = { click: false, x: -1, y: -1, lastAt: 0, n: 0, zone: '', cAt: 0 };   // cAt = 중앙 클릭을 누르기 시작한 시각(0 = 중앙 누름 아님/이미 실행함)
+        const AUTOSTART_HOLD_MS = 200;
         const TP_ZONES = [[640, 'left'], [1280, 'center'], [1921, 'right']];
         function tpScan(d) {
             if (d.byteLength < 40) return;
@@ -7325,23 +7315,32 @@
             if (nbTpPen) nbTpPen.touch(fing);
             const click = (d.getUint8(9) & 0x02) !== 0;
             if (click && !TP.click) {
-                if (nbTpPen) nbTpPen.clickEdge();   // 누르는 손가락의 획은 글자에서 빼고, 방금 쓴 글자는 지금 확정
+                if (nbTpPen) nbTpPen.clickEdge();   // 누르는 손가락의 획은 글자에서 빼고, 방금 쓴 글자는 지금 인식
                 const x = ax >= 0 ? ax : (Date.now() - TP.lastAt < 500 ? TP.x : -1);   // 클릭 순간 접촉이 안 읽히면 직전 좌표(0.5초 이내)
                 if (x >= 0) {
                     const z = (TP_ZONES.find(([lim]) => x < lim) || [0, 'right'])[1];
                     TP.n++; TP.zone = z;
                     if (FEATURE_SWITCH.copyInfo) {
-                        if (z === 'right') { const dg = nbTpPen ? nbTpPen.current() : 0; if (dg) nbCopyInfo.copyCustom(dg); else nbCopyInfo.noText(nbTpPen && nbTpPen.expired()); }   // 유효한 글자가 없으면 아무것도 복사하지 않는다(기본 '기체명+123+cc.' 복사는 콘솔 nbCopy.copy() 로만)
-                        else if (z === 'center') nbCopyInfo.preview(nbTpPen ? nbTpPen.confirm() : 0);   // 방금 쓴 글자 확정(10분 시작) + '커스텀 …' 토스트
+                        if (z === 'right') { const dg = nbTpPen ? nbTpPen.current() : 0; if (dg) nbCopyInfo.copyCustom(dg); else nbCopyInfo.noText(); }   // 유효한 글자가 없으면 아무것도 복사하지 않는다(기본 '기체명+123+cc.' 복사는 콘솔 nbCopy.copy() 로만)
                         else if (z === 'left') nbCopyInfo.roster();   // 현시각 담당자 현황(이름만, 3초)
                     }
-                }
+                    TP.cAt = (z === 'center' && FEATURE_SWITCH.autoStart) ? Date.now() : 0;   // 중앙 누르기 시작 — 0.2초 이상 누르고 있으면 '관제 시작' 단축키(아래)
+                } else TP.cAt = 0;
             }
+            if (click && TP.cAt && Date.now() - TP.cAt >= AUTOSTART_HOLD_MS) { TP.cAt = 0; autoStart(); }   // 누른 채 0.2초 — 한 번 누를 때 한 번만
+            if (!click) TP.cAt = 0;                                                                           // 0.2초 전에 놓았으면 무효
             TP.click = click;
+        }
+        // 중앙 0.2초 누르기 → 'NCC 개입요청 자동 관제 시작' 유저스크립트의 Ctrl+F8 과 같은 동작: 그 스크립트가 window 의 keydown(캡처)을 듣고
+        // e.code/ctrlKey 만 보므로(isTrusted 검사 없음) 같은 키 이벤트를 만들어 보낸다. 그 스크립트는 개입 요청 '목록'(…/remote/multiple/driving)에서만 의미가 있고,
+        // 개입 중 화면(…/driving/숫자)에서 보내면 카드를 못 찾아 실패 처리 → 이전 화면 복귀(AHK)가 걸릴 수 있어, 목록 화면에서만 보낸다.
+        function autoStart() {
+            if (!/\/remote\/multiple\/driving\/?$/.test(location.pathname)) { try { nbCopyInfo.toast('관제 시작 단축키는 개입 요청 목록 화면에서만 동작해요', 'info'); } catch (e) {} return; }
+            window.dispatchEvent(new KeyboardEvent('keydown', { code: 'F8', key: 'F8', ctrlKey: true, bubbles: true, cancelable: true }));
         }
         function onInputReport(e) {   // USB 입력 리포트 0x01: data[8] bit7 = R3, bit6 = L3
             if (e.reportId !== 0x01 || S.mode !== 'usb' || e.data.byteLength < 9) return;
-            if (FEATURE_SWITCH.copyInfo) tpScan(e.data);
+            if (FEATURE_SWITCH.copyInfo || FEATURE_SWITCH.autoStart) tpScan(e.data);
             if (nbFanfare) nbFanfare.feed(e.data);   // 히든 팡파레 모드(SECTION 13-5) — 터치패드 왕복·LT+RT·좌스틱·RT
             const b8 = e.data.getUint8(8);
             [['R3', 0x80], ['L3', 0x40]].forEach(([k, m]) => { const down = (b8 & m) !== 0; if (down && !S.hidBtn[k]) onBtn(k); S.hidBtn[k] = down; });
@@ -7466,7 +7465,7 @@
             const onSel = () => { if (!pane.isConnected) { document.removeEventListener('selectionchange', onSel); return; } syncBold(); };
             document.addEventListener('selectionchange', onSel);
             const hint = lab('Enter 줄바꿈 · @이름=슬랙 태그 · {기체} {다중} {띠띠}');
-            hint.title = '문구 복사: 터치패드로 1 · O · X · - 중 하나를 쓰고 3초 안에 중앙 클릭(확정) → 이후 10분간 우측 클릭으로 복사. 확정 후 10분이 지나거나 유효한 글자가 없으면 아무것도 복사하지 않습니다.\n· Enter: 줄바꿈 / B 또는 Ctrl+B: 굵게\n· 끝에 담당 태그가 필요하면 문구에 cc. {다중} 처럼 적으세요\n· @이규은 또는 @이규은(0900-1800)(U): 근무자 명단에 있으면 슬랙에서 엔터 없이 바로 태그가 됩니다. 예) cc. @이규은(0900-1800)(U)\n· {기체}: 지금 보고 있는 기체명\n· {다중}: 현시각 다중 모니터링 담당 이름표(N시 담당 = (N-1):50 ~ N:50, {담당}도 같은 뜻)\n· {띠띠}: 현시각 부산국립과학관 담당 이름표(H:00 ~ 다음 H:00 정각, 임무가 그 한 시간에 걸치면 모두)\n· 터치패드 중앙 클릭: 인식된 글자를 확정하고 토스트로 확인(2초)';
+            hint.title = '문구 복사: 터치패드로 1 · O · X · - 중 하나를 쓰고 3초 안에 우측 클릭하면 복사됩니다. 3초가 지나거나 유효한 글자가 없으면 아무것도 복사하지 않습니다.\n· Enter: 줄바꿈 / B 또는 Ctrl+B: 굵게\n· 끝에 담당 태그가 필요하면 문구에 cc. {다중} 처럼 적으세요\n· @이규은 또는 @이규은(0900-1800)(U): 근무자 명단에 있으면 슬랙에서 엔터 없이 바로 태그가 됩니다. 예) cc. @이규은(0900-1800)(U)\n· {기체}: 지금 보고 있는 기체명\n· {다중}: 현시각 다중 모니터링 담당 이름표(N시 담당 = (N-1):50 ~ N:50, {담당}도 같은 뜻)\n· {띠띠}: 현시각 부산국립과학관 담당 이름표(H:00 ~ 다음 H:00 정각, 임무가 그 한 시간에 걸치면 모두)\n· 터치패드 중앙 클릭: 인식된 글자를 확정하고 토스트로 확인(2초)';
             const hint2 = lab('글자를 써서 인식 확인 · 틀리면 맞는 글자로 학습'); hint2.style.display = 'none';
             const spc = document.createElement('span'); spc.style.cssText = 'flex:1;min-width:4px;';
             const viewBtn = mkBtn('✍ 필기 연습', () => { S.tpView = S.tpView === 'prac' ? 'phr' : 'prac'; showView(); }, '#7c3aed'); viewBtn.style.cssText += 'white-space:nowrap;flex:none;'; viewBtn.title = '터치패드에 글자를 써 보며 인식 결과를 확인하고, 내 필기를 학습시킵니다';
