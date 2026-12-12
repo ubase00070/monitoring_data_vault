@@ -6638,16 +6638,18 @@
         · 인식된 글자는 '쓰고 나서' 딱 3초 안에(VALID_MS) 터치패드 우측 클릭으로 복사해야 한다. 3초가 지나면 무효 — 유효한 글자가 없으면 우측 클릭은 아무것도 복사하지 않는다.
           새 글자를 쓰면 이전 글자는 대체된다. (중앙 클릭 확정·10분 보관은 없어졌다 — 중앙은 이제 '관제 시작' 단축키.)
         · 터치패드를 '누르는' 손가락의 획은 글자에서 뺀다(중앙/우측 클릭이 글자 일부로 섞이지 않게). 두 손가락이 동시에 닿은 획도 뺀다.
-        · 인식은 점 구름 비교($P 방식)다: 내장 모양(글자별 여러 가지) + 사용자가 설정창에서 '학습'시킨 내 필기(글자별 최대 8개)와 가장 가까운 글자를 고른다.
-          너무 작은 터치(글자 크기 180 미만)나 어느 글자와도 닮지 않은 낙서는 인식하지 않는다(글자 없음).
-          한 획짜리 곧은 선은 세로(수직에서 약 30° 이내)면 '1', 가로(수평에서 약 30° 이내)면 '-', 대각선이면 무시한다. '-'는 ㅡ처럼 길어야 한다(길이 300 이상, MIN_DASH).
+        · 인식은 두 단계다(휘갈겨 써도 알아보도록): ① 모양 규칙 — 1 = 세로로 길쭉한 선(기울거나 휘거나 위 갈고리·밑줄이 있어도) · ^ = 가운데가 솟은 산(한 획·둥근 산·두 획 /\) ·
+          X = 반대 기울기의 두 대각선이 교차 · - = 가로로 긴 선(기울거나 물결쳐도). 규칙에 딱 하나 맞으면 그 글자. ② 규칙에 안 맞으면 점 구름 비교($P 방식, ^·X 는 ±18° 기울인 모양까지)로 한 번 더 확인하되 엄격하게(MAX_D·MARGIN).
+          사용자가 설정창에서 '학습'시킨 내 필기(글자별 최대 8개)와 거의 똑같으면(거리 0.05 미만) 규칙보다 우선한다. 너무 작은 터치(MIN_SIZE)나 어느 글자와도 닮지 않은 낙서는 인식하지 않는다(글자 없음).
+          한 획짜리 곧은 선은 세로(수직에서 약 35° 이내)면 '1', 가로(수평에서 약 35° 이내)면 '-', 대각선이면 무시한다. '-'는 ㅡ처럼 길어야 한다(길이 250 이상, MIN_DASH).
         · 콘솔: nbTpPen.current() (지금 유효한 글자의 슬롯 번호 1~4 = 1·^·X·-, 없으면 0) / nbTpPen.view() / nbTpPen.learn(n)
        ============================================================ */
     const nbTpPen = (() => {
         if (!FEATURE_SWITCH.copyInfo) return null;
-        const GAP_MS = 600, VALID_MS = 3000, MIN_SIZE = 180, MIN_DASH = 300, MIN_PATH = 90, N_PTS = 32, MAX_PTS = 1500, MAX_SMP = 8;
-        const MAX_D = 0.10;          // 평균 점 거리(글자 크기 대비) 이 값을 넘으면 '어느 글자도 아님'
-        const MARGIN = 1.10;         // 1등과 다른 글자 중 2등의 거리 비율이 이보다 작으면(너무 애매하면) 인식하지 않음 — 틀린 글자로 복사되는 것보다 다시 쓰는 편이 낫다
+        const GAP_MS = 600, VALID_MS = 3000, MIN_SIZE = 160, MIN_DASH = 250, MIN_PATH = 90, N_PTS = 32, MAX_PTS = 1500, MAX_SMP = 8;
+        const RULE_FALLBACK = true;   // 규칙에 안 맞을 때 점 구름 비교로 한 번 더 확인할지
+        const MAX_D = 0.07;          // 평균 점 거리(글자 크기 대비) 이 값을 넘으면 '어느 글자도 아님'
+        const MARGIN = 1.25;         // 1등과 다른 글자 중 2등의 거리 비율이 이보다 작으면(너무 애매하면) 인식하지 않음 — 틀린 글자로 복사되는 것보다 다시 쓰는 편이 낫다
         const arc = (cx, cy, rx, ry, a0, a1, n = 14) => { const o = []; for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; o.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); } return o; };
         // 내장 모양(0~1 상자, y는 아래로). 글자(슬롯)마다 여러 가지 쓰는 방식을 넣어 둔다. 1=세로선(+꺾임·밑줄 변형) · 2=^(산 모양: 한 획 · 둥근 산 · 두 획) · 3=X(두 획 교차) · 4=-(긴 가로선).
         const BASE = {
@@ -6696,7 +6698,9 @@
             tplCache = {};
             for (const d of [1, 2, 3, 4]) {
                 tplCache[d] = [];
-                for (const t of BASE[d]) for (const wx of [0.7, 1, 1.35]) tplCache[d].push(cloud(t.map(st => st.map(p => [p[0] * wx, p[1]]))));   // 가로 폭 3가지
+                const rots = d === 2 || d === 3 ? [-18, -9, 0, 9, 18] : [0];   // ^ 와 X 는 기울여 쓴 것도 받아 준다(±18°)
+                for (const t of BASE[d]) for (const wx of [0.7, 1, 1.35]) for (const rd of rots) { const c = Math.cos(rd * DEG), sn = Math.sin(rd * DEG);
+                    tplCache[d].push(cloud(t.map(st => st.map(p => { const x = (p[0] - .5) * wx, y = p[1] - .5; return [x * c - y * sn, x * sn + y * c]; })))); }   // 가로 폭 3가지 × 기울기
             }
             return tplCache;
         }
@@ -6706,23 +6710,103 @@
             return o;
         }
         function bbox(strokes) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const st of strokes) for (const p of st) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } return { w: x1 - x0, h: y1 - y0 }; }
+        // ── 규칙(모양 특징) 인식: 휘갈겨 써도 각 글자의 '본질'만 본다 — 기울어짐·삐뚤빼뚤·모서리 둥글림·꼬리 정도는 허용 ──
+        //   1 = 세로로 길쭉한 선(조금 기울거나 휘어도 · 위쪽 갈고리/아래 밑줄 허용) · ^ = 가운데가 위로 솟은 산(한 획 · 두 획 /\) · X = 두 대각선이 교차 · - = 가로로 긴 선(기울거나 물결쳐도)
+        const PI = Math.PI, DEG = PI / 180;
+        function feat(st, n = 33) {   // 균일 간격으로 다시 뽑은 점들 + 상자 + 길이
+            const P = resampleStroke(st, n); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+            for (const p of P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+            const a = P[0], b = P[P.length - 1], chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
+            return { P, x0, x1, y0, y1, w: x1 - x0, h: y1 - y0, len: lenOf(st), chord, a, b };
+        }
+        function devOf(P, i0, i1) {   // P[i0..i1] 이 그 양끝을 잇는 직선에서 벗어난 최대 거리 / 직선 길이 (0 = 완전 직선)
+            const a = P[i0], b = P[i1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 1e-6) return 9;
+            let m = 0; for (let i = i0; i <= i1; i++) m = Math.max(m, Math.abs((P[i][0] - a[0]) * dy - (P[i][1] - a[1]) * dx) / L); return m / L;
+        }
+        const angH = (a, b) => Math.abs(Math.atan2(b[1] - a[1], b[0] - a[0]));   // 가로선과의 각(0~π)
+        const fromHoriz = (a, b) => { const t = angH(a, b); return t > PI / 2 ? PI - t : t; };   // 0(가로)~π/2(세로)
+        function isCaret1(f) {   // 한 획 ^ : 꼭대기가 가운데쯤, 양 끝은 꼭대기보다 한참 아래, 두 다리는 서로 반대쪽으로 벌어짐
+            const P = f.P, n = P.length; let k = 0; for (let i = 1; i < n; i++) if (P[i][1] < P[k][1]) k = i;
+            if (k < 4 || k > n - 5 || f.h < 80) return false;
+            const ap = P[k], dS = P[0][1] - ap[1], dE = P[n - 1][1] - ap[1];
+            if (dS < 0.45 * f.h || dE < 0.45 * f.h) return false;
+            const sx = ap[0] - P[0][0], ex = P[n - 1][0] - ap[0];
+            if (sx * ex <= 0 || Math.abs(sx) < 0.1 * f.w || Math.abs(ex) < 0.1 * f.w) return false;   // 양쪽으로 벌어져야 함(1 의 갈고리·7 등 제외)
+            if (fromHoriz(P[0], ap) < 22 * DEG || fromHoriz(ap, P[n - 1]) < 22 * DEG) return false;     // 다리가 너무 눕지 않게
+            if (devOf(P, 0, k) > 0.38 || devOf(P, k, n - 1) > 0.38) return false;
+            return f.w <= 3.2 * f.h;
+        }
+        function isDash(f) {   // 가로로 긴 한 줄
+            if (f.w < MIN_DASH * 0.9 || f.chord < MIN_DASH * 0.8) return false;
+            if (fromHoriz(f.a, f.b) > 38 * DEG) return false;
+            if (f.len > 1.6 * f.chord) return false;
+            return devOf(f.P, 0, f.P.length - 1) <= 0.2 && f.h <= 0.45 * f.w;
+        }
+        function stemOk(f) {   // 세로로 길쭉한 줄기(위 갈고리·아래 꼬리는 제외하고 가운데 60% 로 판단)
+            const P = f.P, n = P.length, i0 = Math.round(n * 0.2), i1 = Math.round(n * 0.8) - 1, a = P[i0], b = P[i1];
+            if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.35 * f.h) return false;
+            if (fromHoriz(a, b) < 58 * DEG) return false;                        // 수직에서 32° 이내
+            return devOf(P, i0, i1) <= 0.2 && f.h >= 1.7 * Math.min(f.w, f.h * 0.9) && f.h >= MIN_SIZE * 0.9;
+        }
+        function isOne1(f) { return stemOk(f) && f.w <= 0.62 * f.h; }
+        function segCross(A, B) {   // 두 선분(연장 15%)이 교차하는가
+            const d1x = A.b[0] - A.a[0], d1y = A.b[1] - A.a[1], d2x = B.b[0] - B.a[0], d2y = B.b[1] - B.a[1], den = d1x * d2y - d1y * d2x; if (Math.abs(den) < 1e-6) return false;
+            const t = ((B.a[0] - A.a[0]) * d2y - (B.a[1] - A.a[1]) * d2x) / den, u = ((B.a[0] - A.a[0]) * d1y - (B.a[1] - A.a[1]) * d1x) / den;
+            return t > -0.15 && t < 1.15 && u > -0.15 && u < 1.15;
+        }
+        const diagOk = f => { const t = fromHoriz(f.a, f.b); return t > 18 * DEG && t < 72 * DEG && f.chord >= 0.5 * Math.max(f.w, f.h) && devOf(f.P, 0, f.P.length - 1) <= 0.3; };
+        const slopeSign = f => Math.sign((f.b[0] - f.a[0]) * (f.b[1] - f.a[1]));   // + : 오른쪽 아래로 \ · - : 오른쪽 위로 /
+        function isX2(fs) {
+            const [A, B] = fs; if (!diagOk(A) || !diagOk(B)) return false;
+            if (slopeSign(A) * slopeSign(B) >= 0) return false;                  // 기울기가 반대여야 함(/ 와 \)
+            return segCross(A, B);
+        }
+        function isCaret2(fs) {   // 두 획 ^ : '/' 와 '\' 의 윗끝이 서로 가깝고 아랫끝은 멀리 벌어짐
+            const [A, B] = fs; if (A.chord < 0.4 * Math.max(A.chord, B.chord) || B.chord < 0.4 * Math.max(A.chord, B.chord)) return false;
+            if (slopeSign(A) * slopeSign(B) >= 0) return false;
+            const ends = f => f.a[1] <= f.b[1] ? { top: f.a, low: f.b } : { top: f.b, low: f.a }, ea = ends(A), eb = ends(B), size = Math.max(A.chord, B.chord);
+            if (fromHoriz(A.a, A.b) < 25 * DEG || fromHoriz(B.a, B.b) < 25 * DEG) return false;
+            if (devOf(A.P, 0, A.P.length - 1) > 0.3 || devOf(B.P, 0, B.P.length - 1) > 0.3) return false;
+            if (Math.hypot(ea.top[0] - eb.top[0], ea.top[1] - eb.top[1]) > 0.38 * size) return false;           // 윗끝이 모여 있어야 함
+            if (Math.abs(ea.low[0] - eb.low[0]) < 0.55 * size) return false;                                   // 아랫끝은 벌어져야 함
+            return Math.min(ea.low[1], eb.low[1]) - Math.max(ea.top[1], eb.top[1]) > 0.3 * size;                // 윗끝이 아랫끝보다 확실히 위
+        }
+        function isOne2(fs) {   // 세로줄 + 위/아래 짧은 가로 획(1 의 윗 갈고리·밑줄)
+            const [A, B] = fs[0].len >= fs[1].len ? fs : [fs[1], fs[0]];
+            if (!stemOk(A) || A.w > 0.62 * A.h) return false;
+            if (fromHoriz(B.a, B.b) > 40 * DEG || B.len > 1.1 * A.len || B.len < 0.12 * A.len) return false;
+            const my = (B.a[1] + B.b[1]) / 2; return my >= A.y1 - 0.25 * A.h || my <= A.y0 + 0.25 * A.h;
+        }
+        // 규칙으로 맞는 글자 슬롯들(보통 0~1개)
+        function ruleCands(strokes) {
+            const fs = strokes.map(st => feat(st)), out = [];
+            if (fs.length === 1) { const f = fs[0]; if (isCaret1(f)) out.push(2); if (isDash(f)) out.push(4); if (isOne1(f)) out.push(1); }
+            else if (fs.length === 2) { if (isX2(fs)) out.push(3); if (isCaret2(fs)) out.push(2); if (isOne2(fs)) out.push(1); }
+            return out;
+        }
         // 반환: { n(슬롯 1~4 = '1'·'^'·'X'·'-', 못 알아보면 0), d(1등 거리), ranks:[{n,d}…(가까운 순)], why }
         function recognize(strokes) {
             if (!strokes.length || strokes.length > 6) return { n: 0, d: 9, ranks: [], why: strokes.length ? '획이 너무 많아요' : '획 없음' };
             const bb = bbox(strokes), size = Math.max(bb.w, bb.h);
             if (size < MIN_SIZE) return { n: 0, d: 9, ranks: [], why: '너무 작아요' };
-            if (strokes.length === 1) {   // 곧은 선 한 줄: 세로에 가까우면(수직에서 약 30° 이내) '1', 가로에 가까우면(수평에서 약 30° 이내) '-', 대각선은 글자가 아님
+            if (strokes.length === 1) {   // 곧은 선 한 줄: 세로에 가까우면(수직에서 약 35° 이내) '1', 가로에 가까우면(수평에서 약 35° 이내) '-', 대각선은 글자가 아님
                 const st = strokes[0], dx = st[st.length - 1][0] - st[0][0], dy = st[st.length - 1][1] - st[0][1], chord = Math.hypot(dx, dy);
                 if (chord > 0 && lenOf(st) <= 1.15 * chord) {
-                    if (Math.abs(dx) <= 0.6 * Math.abs(dy)) return { n: 1, d: 0, ranks: [{ n: 1, d: 0 }], why: '세로선' };
-                    if (Math.abs(dy) <= 0.6 * Math.abs(dx)) return chord >= MIN_DASH ? { n: 4, d: 0, ranks: [{ n: 4, d: 0 }], why: '가로선' } : { n: 0, d: 9, ranks: [], why: '가로선이 너무 짧아요(ㅡ처럼 길게)' };
+                    if (Math.abs(dx) <= 0.7 * Math.abs(dy)) return { n: 1, d: 0, ranks: [{ n: 1, d: 0 }], why: '세로선' };
+                    if (Math.abs(dy) <= 0.7 * Math.abs(dx)) return chord >= MIN_DASH ? { n: 4, d: 0, ranks: [{ n: 4, d: 0 }], why: '가로선' } : { n: 0, d: 9, ranks: [], why: '가로선이 너무 짧아요(ㅡ처럼 길게)' };
                     return { n: 0, d: 9, ranks: [], why: '곧은 선(세로·가로가 아님)' };
                 }
             }
-            const C = cloud(strokes), T = templates(), U = userSamples(), best = {};
-            for (const d of [1, 2, 3, 4]) { if (d === 4 && strokes.length > 1) { best[d] = 9; continue; }   // '-'는 한 획만(두 획 이상이면 + 같은 모양을 '-'로 보지 않음)
-                let m = 1e9; for (const t of T[d]) m = Math.min(m, dist(C, t)); for (const t of U[d]) m = Math.min(m, dist(C, t) * 0.9); best[d] = m; }   // 내 필기 샘플은 같은 거리여도 조금 유리하게
+            const C = cloud(strokes), T = templates(), U = userSamples(), best = {}, ubest = {};
+            for (const d of [1, 2, 3, 4]) { if (d === 4 && strokes.length > 1) { best[d] = 9; ubest[d] = 9; continue; }   // '-'는 한 획만(두 획 이상이면 + 같은 모양을 '-'로 보지 않음)
+                let m = 1e9, um = 1e9; for (const t of T[d]) m = Math.min(m, dist(C, t)); for (const t of U[d]) um = Math.min(um, dist(C, t) * 0.9); best[d] = Math.min(m, um); ubest[d] = um; }   // 내 필기 샘플은 같은 거리여도 조금 유리하게
             const ranks = [1, 2, 3, 4].map(d => ({ n: d, d: +best[d].toFixed(4) })).sort((a, b) => a.d - b.d);
+            // 1) 내가 '학습'시킨 필기와 거의 똑같으면 그 글자(규칙보다 우선) 2) 모양 규칙에 딱 하나 맞으면 그 글자(둘 이상이면 점 구름 거리가 가까운 쪽) 3) 규칙에 안 맞으면 점 구름 비교(기존 방식)로 확인
+            const uk = [1, 2, 3, 4].filter(d => ubest[d] < 0.05).sort((a, b) => ubest[a] - ubest[b]);
+            if (uk.length) return { n: uk[0], d: +ubest[uk[0]].toFixed(4), ranks, why: '' };
+            const rc = ruleCands(strokes);
+            if (rc.length) { const n = rc.slice().sort((a, b) => best[a] - best[b])[0]; return { n, d: +best[n].toFixed(4), ranks, why: '' }; }
+            if (!RULE_FALLBACK) return { n: 0, d: ranks[0].d, ranks, why: '1·^·X·- 모양이 아니에요' };
             if (ranks[0].d > MAX_D) return { n: 0, d: ranks[0].d, ranks, why: '1·^·X·- 어느 것과도 달라요' };
             if (ranks[1].d < ranks[0].d * MARGIN) return { n: 0, d: ranks[0].d, ranks, why: NB_TP_LABELS[ranks[0].n] + '/' + NB_TP_LABELS[ranks[1].n] + ' 구분이 애매해요' };
             return { n: ranks[0].n, d: ranks[0].d, ranks, why: '' };
