@@ -14,7 +14,7 @@
     //                   상태바 상단 이동, 헤더/임무바/여백 압축, '다음 개입 요청' 자동 OFF
     //  hotkeys          게임패드 커스텀 핫키 전체 — D-PAD 밝기·화질·자동정지·지도·프리셋, R3 횡단하기
     //  fanfare          히든 팡파레 모드 — 터치패드 좌우 5왕복 → LT+RT 1초 → 개입카드(주행) 화면에서만 10초간 크리스마스 크로스헤어(좌스틱 조준·RT 발사). 켜진 동안 페이지에는 좌스틱·LT/RT가 0으로 보임
-    //  autoStart        터치패드 중앙 0.2초 누르기 → 별도 유저스크립트(관제 시작 자동 클릭)의 Ctrl+F8 키 이벤트를 대신 발생(개입 요청 목록 화면에서만)
+    //  autoStart        터치패드 중앙 0.5초 누르기 → 별도 유저스크립트(관제 시작 자동 클릭)의 Ctrl+F8 키 이벤트를 대신 발생(개입 요청 목록 화면에서만)
     //  dsHaptics        DualSense 햅틱 모듈(WebHID) — 어댑티브 트리거·R3 진동·라이트바 네온 보라 고정 (설정창: Alt+Q 대시보드 테마 버튼 오른쪽 🎮 버튼, 사용자명이 NB_DS_USERS 일 때만 보임)
     // ══════════════════════════════════════════════════════════════════════════
     const FEATURE_SWITCH = Object.freeze({
@@ -24,7 +24,7 @@
         dsHaptics: true,
         copyInfo: true,       // 슬랙 보고용 복사 — 터치패드: 글자 1·^·X·-를 쓰고 3초 안에 우측 클릭 → 그 번호의 커스텀 문구 복사(3초가 지났거나 글자가 없으면 아무것도 복사 안 함, 따로 저장해 두지 않음) / 좌측 클릭: 현시각 담당자 현황 (콘솔 nbCopy.copy() = 기본 '기체명+123+cc.' 복사)
         fanfare: true,        // 히든 팡파레 모드 — 터치패드 좌우 5왕복 → LT+RT 1초 홀드 → 개입카드(주행) 화면에서만 10초간 크리스마스 크로스헤어(좌스틱 조준·RT 발사). 켜져 있는 동안 페이지에는 좌스틱·LT/RT 입력이 0으로 보임. false면 모듈 전체 비활성
-        autoStart: true,      // 터치패드 중앙을 0.2초 누르면 'NCC 개입요청 자동 관제 시작' 유저스크립트의 Ctrl+F8 과 같은 동작(개입 요청 목록 화면에서만). false면 중앙 누르기는 아무 일도 안 함
+        autoStart: true,      // 터치패드 중앙을 0.5초 누르면 'NCC 개입요청 자동 관제 시작' 유저스크립트의 Ctrl+F8 과 같은 동작(개입 요청 목록 화면에서만). false면 중앙 누르기는 아무 일도 안 함
         dsLed: true,          // 패드 연결 시 라이트바를 네온 보라색 고정으로(연결당 1회만 전송, 패턴/타이머 없음). false면 LED는 전혀 건드리지 않음
     });
     window.nbSwitch = FEATURE_SWITCH;   // 콘솔 확인용(읽기 전용): nbSwitch
@@ -7300,10 +7300,10 @@
         // 입력 리포트(리포트ID 제외) 구조: [9] 버튼2(bit1 = 터치패드 클릭), [32..35] 손가락1, [36..39] 손가락2.
         // 손가락 4바이트: [0] bit7=1이면 접촉 없음(하위 7비트=ID) · x = [1] | ([2]&0x0F)<<8 (0~1919) · y = [2]>>4 | [3]<<4 (0~1079)
         // 클릭 구역: 우측 1/3(x ≥ 1280) = 방금 쓴(3초 이내) 글자의 커스텀 문구 복사(없으면 아무것도 복사하지 않음),
-        //            중앙 = 0.2초 이상 누르면 '관제 시작' 단축키(Ctrl+F8 키 이벤트, 개입 요청 목록 화면에서만), 좌측 = 현시각 담당자 현황 토스트(다중·서브·과학관·강남구 이름만, 3초).
+        //            중앙 = 0.5초 이상 누르면 '관제 시작' 단축키(Ctrl+F8 키 이벤트, 개입 요청 목록 화면에서만), 좌측 = 현시각 담당자 현황 토스트(다중·서브·과학관·강남구 이름만, 3초).
         // 손가락 좌표는 매 리포트마다 필기 모듈(nbTpPen, SECTION 13-4)에도 넘긴다 — 글자(1·^·X·-) 필기 인식용.
         const TP = { click: false, x: -1, y: -1, lastAt: 0, n: 0, zone: '', cAt: 0 };   // cAt = 중앙 클릭을 누르기 시작한 시각(0 = 중앙 누름 아님/이미 실행함)
-        const AUTOSTART_HOLD_MS = 200;
+        const AUTOSTART_HOLD_MS = 500;
         const TP_ZONES = [[640, 'left'], [1280, 'center'], [1921, 'right']];
         function tpScan(d) {
             if (d.byteLength < 40) return;
@@ -7328,19 +7328,19 @@
                         if (z === 'right') { const dg = nbTpPen ? nbTpPen.current() : 0; if (dg) nbCopyInfo.copyCustom(dg); else nbCopyInfo.noText(); }   // 유효한 글자가 없으면 아무것도 복사하지 않는다(기본 '기체명+123+cc.' 복사는 콘솔 nbCopy.copy() 로만)
                         else if (z === 'left') nbCopyInfo.roster();   // 현시각 담당자 현황(이름만, 3초)
                     }
-                    TP.cAt = (z === 'center' && FEATURE_SWITCH.autoStart) ? Date.now() : 0;   // 중앙 누르기 시작 — 0.2초 이상 누르고 있으면 '관제 시작' 단축키(아래)
-                    if (TP.cAt && asOnList()) asBarStart();   // 중앙 상단 초록 진행바(0.2초 동안 차오름)
+                    TP.cAt = (z === 'center' && FEATURE_SWITCH.autoStart) ? Date.now() : 0;   // 중앙 누르기 시작 — 0.5초 이상 누르고 있으면 '관제 시작' 단축키(아래)
+                    if (TP.cAt && asOnList()) asBarStart();   // 중앙 상단 초록 진행바(0.5초 동안 차오름)
                 } else TP.cAt = 0;
             }
-            if (click && TP.cAt && Date.now() - TP.cAt >= AUTOSTART_HOLD_MS) { TP.cAt = 0; autoStart(); }   // 누른 채 0.2초 — 한 번 누를 때 한 번만
-            if (!click) { if (TP.cAt) asBarCancel(); TP.cAt = 0; }                                            // 0.2초 전에 놓았으면 무효(진행바 즉시 사라짐)
+            if (click && TP.cAt && Date.now() - TP.cAt >= AUTOSTART_HOLD_MS) { TP.cAt = 0; autoStart(); }   // 누른 채 0.5초 — 한 번 누를 때 한 번만
+            if (!click) { if (TP.cAt) asBarCancel(); TP.cAt = 0; }                                            // 0.5초 전에 놓았으면 무효(진행바 즉시 사라짐)
             TP.click = click;
         }
-        // 중앙 0.2초 누르기 → 'NCC 개입요청 자동 관제 시작' 유저스크립트의 Ctrl+F8 과 같은 동작: 그 스크립트가 window 의 keydown(캡처)을 듣고
+        // 중앙 0.5초 누르기 → 'NCC 개입요청 자동 관제 시작' 유저스크립트의 Ctrl+F8 과 같은 동작: 그 스크립트가 window 의 keydown(캡처)을 듣고
         // e.code/ctrlKey 만 보므로(isTrusted 검사 없음) 같은 키 이벤트를 만들어 보낸다. 그 스크립트는 개입 요청 '목록'(…/remote/multiple/driving)에서만 의미가 있고,
         // 개입 중 화면(…/driving/숫자)에서 보내면 카드를 못 찾아 실패 처리 → 이전 화면 복귀(AHK)가 걸릴 수 있어, 목록 화면에서만 보낸다.
         const asOnList = () => /\/remote\/multiple\/driving\/?$/.test(location.pathname);
-        // 중앙 상단의 작고 초록색인 진행바: 누르는 순간 0 → 0.2초 동안 차오르고, 반영(키 이벤트 전송)되면 밝은 초록 + '✓ 반영'으로 잠깐 머문 뒤 사라진다. 0.2초 전에 놓으면 바로 사라진다.
+        // 중앙 상단의 작고 초록색인 진행바: 누르는 순간 0 → 0.5초 동안 차오르고, 반영(키 이벤트 전송)되면 밝은 초록 + '✓ 반영'으로 잠깐 머문 뒤 사라진다. 0.5초 전에 놓으면 바로 사라진다.
         const AB = { el: null, fill: null, txt: null, t: 0 };
         function asBarMake() {
             if (AB.el && AB.el.isConnected) return;
