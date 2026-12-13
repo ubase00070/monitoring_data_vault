@@ -144,14 +144,14 @@
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "03:00",
-    "subUser": "이준"
+    "subUser": "이지윤"
   },
   {
     "user": "임다연",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "04:00",
-    "subUser": "이지윤"
+    "subUser": "최선호"
   },
   {
     "user": "안대관",
@@ -294,7 +294,7 @@
     "rawTime": "20:00"
   },
   {
-    "user": "이준",
+    "user": "신지섭",
     "type": "task",
     "content": "[23:00] 무선충전 기체 주차 상태 (충전중⚡) 확인",
     "rawTime": "23:00"
