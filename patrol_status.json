@@ -1,6 +1,131 @@
 {
-  "updatedAt": "2026-12-16 18:54:45",
+  "updatedAt": "2026-12-16 19:39:45",
   "recentHistory": [
+    {
+      "at": "2026-12-16 19:39:45",
+      "changes": [
+        {
+          "type": "변경",
+          "site": "두루아이 3",
+          "status": "suspended",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "중앙대",
+          "status": "suspended",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "두루아이 3",
+          "status": "suspended",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "중앙대",
+          "status": "suspended",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "두루아이 3",
+          "status": "suspended",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "중앙대",
+          "status": "suspended",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "인재개발원",
+          "status": "suspended",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "두루아이 3",
+          "status": "suspended",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "중앙대",
+          "status": "suspended",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "두루아이 3",
+          "status": "suspended",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "중앙대",
+          "status": "suspended",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "인재개발원",
+          "status": "suspended",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "중앙대",
+          "status": "suspended",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "두루아이 3",
+          "status": "suspended",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "두루아이 3",
+          "status": "suspended",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "중앙대",
+          "status": "suspended",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "중앙대",
+          "status": "suspended",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "[상태변경] 두루아이 3: active → suspended",
+          "status": "uncertain",
+          "reason": "[상태변경] 두루아이 3: active → suspended"
+        },
+        {
+          "type": "변경",
+          "site": "[상태변경] 중앙대: active → suspended",
+          "status": "uncertain",
+          "reason": "[상태변경] 중앙대: active → suspended"
+        },
+        {
+          "type": "변경",
+          "site": "[상태변경] 인재개발원: active → suspended",
+          "status": "uncertain",
+          "reason": "[상태변경] 인재개발원: active → suspended"
+        }
+      ]
+    },
     {
       "at": "2026-12-16 18:54:45",
       "changes": [
@@ -325,35 +450,6 @@
           "site": "[상태변경] 인력개발원: suspended → active",
           "status": "uncertain",
           "reason": "[상태변경] 인력개발원: suspended → active"
-        }
-      ]
-    },
-    {
-      "at": "2026-12-14 22:54:45",
-      "changes": [
-        {
-          "type": "삭제",
-          "site": "경동원",
-          "status": "active",
-          "reason": "[삭제] 22:00 - [22:00] LIT_경동원 두루아이 5호기 - 순찰"
-        },
-        {
-          "type": "삭제",
-          "site": "경동원",
-          "status": "active",
-          "reason": "[삭제] 00:00 - [00:00] LIT_경동원 두루아이 5호기 - 순찰"
-        },
-        {
-          "type": "삭제",
-          "site": "경동원",
-          "status": "active",
-          "reason": "[삭제] 02:00 - [02:00] LIT_경동원 두루아이 5호기 - 순찰"
-        },
-        {
-          "type": "삭제",
-          "site": "경동원",
-          "status": "active",
-          "reason": "[삭제] 04:00 - [04:30] LIT_경동원 두루아이 5호기 - 순찰"
         }
       ]
     }
@@ -1111,7 +1207,7 @@
       },
       {
         "task": "[19:30] [자동출차] 롯데이노베이트_구관 - 순찰",
-        "note": "",
+        "note": "순찰중단(스케줄삭제)",
         "dispatchTag": ""
       },
       {
@@ -1203,7 +1299,7 @@
       },
       {
         "task": "[20:00] LIT_중앙대학교 - 순찰",
-        "note": "",
+        "note": "순찰중단(스케줄삭제)",
         "dispatchTag": "예약 배차"
       },
       {
@@ -1235,7 +1331,7 @@
     "21:00": [
       {
         "task": "[21:00] [자동출차] 롯데이노베이트_구관 - 순찰",
-        "note": "",
+        "note": "순찰중단(스케줄삭제)",
         "dispatchTag": ""
       },
       {
@@ -1280,7 +1376,7 @@
       },
       {
         "task": "[21:20] LIT_중앙대학교 - 순찰",
-        "note": "",
+        "note": "순찰중단(스케줄삭제)",
         "dispatchTag": "예약 배차"
       },
       {
@@ -1372,7 +1468,7 @@
       },
       {
         "task": "[22:30] [자동출차] 롯데이노베이트_구관 - 순찰",
-        "note": "",
+        "note": "순찰중단(스케줄삭제)",
         "dispatchTag": ""
       },
       {
@@ -1392,7 +1488,7 @@
       },
       {
         "task": "[22:35] LIT_중앙대학교 - 순찰",
-        "note": "",
+        "note": "순찰중단(스케줄삭제)",
         "dispatchTag": "예약 배차"
       },
       {
@@ -1469,7 +1565,7 @@
       },
       {
         "task": "[23:30] 에스원_인재개발원 1호기 - 순찰",
-        "note": "",
+        "note": "순찰중단(스케줄삭제)",
         "dispatchTag": "예약 배차"
       },
       {
@@ -1496,7 +1592,7 @@
       },
       {
         "task": "[00:00] [자동출차] 롯데이노베이트_구관 - 순찰",
-        "note": "",
+        "note": "순찰중단(스케줄삭제)",
         "dispatchTag": ""
       },
       {
@@ -1536,7 +1632,7 @@
       },
       {
         "task": "[00:00] LIT_중앙대학교 - 순찰",
-        "note": "",
+        "note": "순찰중단(스케줄삭제)",
         "dispatchTag": "예약 배차"
       },
       {
@@ -1598,7 +1694,7 @@
       },
       {
         "task": "[01:30] [자동출차] 롯데이노베이트_구관 - 순찰",
-        "note": "",
+        "note": "순찰중단(스케줄삭제)",
         "dispatchTag": ""
       },
       {
@@ -1648,7 +1744,7 @@
       },
       {
         "task": "[01:20] LIT_중앙대학교 - 순찰",
-        "note": "",
+        "note": "순찰중단(스케줄삭제)",
         "dispatchTag": "예약 배차"
       },
       {
@@ -1720,7 +1816,7 @@
       },
       {
         "task": "[02:30] 에스원_인재개발원 1호기 - 순찰",
-        "note": "",
+        "note": "순찰중단(스케줄삭제)",
         "dispatchTag": "예약 배차"
       },
       {
@@ -1730,7 +1826,7 @@
       },
       {
         "task": "[02:35] LIT_중앙대학교 - 순찰",
-        "note": "",
+        "note": "순찰중단(스케줄삭제)",
         "dispatchTag": "예약 배차"
       }
     ],
@@ -1762,7 +1858,7 @@
       },
       {
         "task": "[03:00] [자동출차] 롯데이노베이트_구관 - 순찰",
-        "note": "",
+        "note": "순찰중단(스케줄삭제)",
         "dispatchTag": ""
       },
       {
@@ -1864,12 +1960,12 @@
       },
       {
         "task": "[04:30] [자동출차] 롯데이노베이트_구관 - 순찰",
-        "note": "",
+        "note": "순찰중단(스케줄삭제)",
         "dispatchTag": ""
       },
       {
         "task": "[04:00] LIT_중앙대학교 - 순찰",
-        "note": "",
+        "note": "순찰중단(스케줄삭제)",
         "dispatchTag": "예약 배차"
       },
       {
@@ -1901,7 +1997,7 @@
       },
       {
         "task": "[05:20] LIT_중앙대학교 - 순찰",
-        "note": "",
+        "note": "순찰중단(스케줄삭제)",
         "dispatchTag": "예약 배차"
       },
       {
@@ -1942,361 +2038,361 @@
     "서강대": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "성남 율동": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "성남 야탑": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "용인 고진": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "경희대 1": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "수원센트럴 1": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "수원센트럴 2": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "수원 힐스 1": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "수원 힐스 2": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "부산 호반 1": {
       "status": "suspended",
       "reason": "바퀴틀어짐",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "부산 수자인 1": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "구리 롯데캐슬": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "한미반도체": {
       "status": "uncertain",
       "reason": "09:00~11:00 순찰",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "장애인고용공단 1": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "파주": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "리센츠 1": {
       "status": "suspended",
       "reason": "단지공사",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "리센츠 2": {
       "status": "suspended",
       "reason": "단지공사",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "평택 1": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "평택 2": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "부천 위브": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "성남 판교": {
       "status": "suspended",
       "reason": "우측캠파손",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "부산 호반 2": {
       "status": "suspended",
       "reason": "타이어마모",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "부산 수자인 2": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "고양 래미안": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "성남 서현": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "잠실 레이크": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "동대문구 회기동": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "순천향": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "강동현대홈타운": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "장애인고용공단 2": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "인력개발원": {
       "status": "suspended",
       "reason": "캘리필요",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "엘스": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "한성대": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "창원대 1": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "창원대 2": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "김포 풍무": {
       "status": "suspended",
       "reason": "전원off",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "부경대": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "더샵지제 1": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "더샵지제 2": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "김포 1": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "김포 2": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "더샵남천": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "지제": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "가평 자이": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "두루아이 3": {
-      "status": "active",
-      "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "status": "suspended",
+      "reason": "스케줄삭제",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "잠실 르엘": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "신대양": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "중앙대": {
-      "status": "active",
-      "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "status": "suspended",
+      "reason": "스케줄삭제",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "두루아이 4": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "부산 서면": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "청담 르엘": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "전주천": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "전주천(덕진구)": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "전주천(완산구)": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "신동백": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "동백SK": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "아주대 1": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "아주대 2": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "인재개발원": {
-      "status": "active",
-      "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "status": "suspended",
+      "reason": "스케줄삭제",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     },
     "쉴더스": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-16 18:54:45",
+      "updatedAt": "2026-12-16 19:39:45",
       "syncIssue": false
     }
   }
