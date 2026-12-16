@@ -4728,10 +4728,10 @@
           "raw": "휴무"
         },
         "12/16": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "12/17": {
           "status": "work",
@@ -4764,10 +4764,10 @@
           "raw": "휴무"
         },
         "12/22": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "12/23": {
           "status": "work",
@@ -9299,6 +9299,6 @@
     "12/31"
   ],
   "mainMonth": 12,
-  "updatedAt": "2026-12-15T03:53:04.554Z",
+  "updatedAt": "2026-12-16T03:53:03.571Z",
   "sheetName": "2026년_12월 스케줄"
 }
