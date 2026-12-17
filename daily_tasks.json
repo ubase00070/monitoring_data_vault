@@ -25,7 +25,7 @@
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "10:00",
-    "subUser": "이규은"
+    "subUser": "김지훈"
   },
   {
     "user": "신현철",
@@ -53,7 +53,7 @@
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "14:00",
-    "subUser": "김지훈"
+    "subUser": "이규은"
   },
   {
     "user": "이민수",
@@ -330,7 +330,7 @@
     "rawTime": "18:00"
   },
   {
-    "user": "권재윤",
+    "user": "이규순",
     "type": "task",
     "content": "[20:00~20:30] 반포 트리니원(20시OFF) / 성수동1가, 송도신도시, 역삼요기요 영업 종료 - 기체 전원 임무 OFF",
     "rawTime": "20:00"
