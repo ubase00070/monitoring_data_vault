@@ -6655,7 +6655,8 @@
        ------------------------------------------------------------
         · 켜는 법(주행 화면 /remote/multiple/driving 에서만 인식): 터치패드를 좌↔우로 5왕복(= 가장자리 사이를 10번 가로지르기, 전부
           3초 안에: SW_WIN) → 5초 안에 LT+RT 동시 1초 홀드 → 모드 ON. (준비 완료 순간 패드가 짧게 '징' — 켜는 동안 별도 화면 표시는 없음)
-        · ON 동안: 왼쪽 스틱으로 조준(크로스헤어), RT로 발사(0.33초 쿨다운) → 꽃가루·별·눈송이 팡파레. 입자 최대 380개, 그림자(blur) 없음 — 가벼움.
+        · ON 동안: 왼쪽 스틱으로 조준(크로스헤어, 속도 1094px/초), RT로 발사(연사 제한 없음) → 꽃가루·별·눈송이 팡파레. 입자 최대 380개, 그림자(blur) 없음 — 가벼움.
+        · 표적: 크리스마스 쿠키(진저맨·별·트리·눈사람·슈가쿠키, 표정 10가지 랜덤)가 초당 약 2개씩 랜덤 위치에 나타났다 2.6~3.6초 뒤 사라진다. 조준점에서 RT를 쏘면 부서지고(HUD 🍪 개수), 종료 안내에 명중 수가 나온다.
         · 정확히 10초 뒤 완전히 꺼진다(화면 요소·타이머·입력 차단 모두 제거, '모드 종료' 안내만 2.5초). 다시 쓰려면 처음부터 다시 켜야 한다.
         · 주행 화면을 벗어나면(URL 변경·뒤로가기) 즉시 해제. 다른 화면에서는 스와이프/LT+RT를 아예 보지 않는다.
         · 안전장치: 준비 완료~종료 동안 페이지가 읽는 게임패드 값에서 왼쪽 스틱(축 0·1)과 LT/RT(버튼 6·7)만 0으로 가려, 조준하다가 로봇이 움직이지 않게 한다
@@ -6664,7 +6665,8 @@
        ============================================================ */
     const nbFanfare = (() => {
         if (!FEATURE_SWITCH.fanfare) return null;
-        const MODE_MS = 10000, COOLDOWN = 330, MAX_P = 380, TAU = Math.PI * 2;
+        const MODE_MS = 10000, COOLDOWN = 0, MAX_P = 380, TAU = Math.PI * 2;   // COOLDOWN 0 = 연사 제한 없음(RT를 누를 때마다 발사)
+        const AIM_SPD = 1094, SPAWN_MIN = .25, SPAWN_MAX = .75, TGT_MAX = 16;   // 조준 속도(px/초, 예전 912 의 +20%) · 표적 등장 간격(평균 0.5초 = 초당 2개) · 동시에 떠 있는 표적 상한
         const SW_L = 700, SW_R = 1220, SW_WIN = 3000, SW_PASSES = 10, ARM_MS = 5000, HOLD_MS = 1000, TRIG_ON = 60, TRIG_FIRE = 153, TRIG_OFF = 77;
         const hooks = { rumble: null, shot: null };
         // 진단 기록(콘솔 nbFanfare.log()): 최근 40개 사건 — 준비·LT+RT 홀드 시작/끊김(그때 L2/R2 값)·켜짐·꺼짐·오류. 개인정보 없음, 저장 안 함.
@@ -6674,7 +6676,8 @@
         const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[(Math.random() * a.length) | 0];
         const st = { passes: [], zone: null, zoneAt: 0, armedUntil: 0, holdAt: 0, on: false, endAt: 0, lastFire: -1e9, lx: 128, ly: 128, r2: 0, r2Down: false, repAt: 0, ax: 0, ay: 0 };
         let root = null, cv = null, g = null, hud = null, secEl = null, barEl = null, rafId = 0, endTimer = 0, pageTimer = 0, armTimer = 0, overTimer = 0, W = 0, H = 0, dpr = 1, lastT = 0, t0 = 0;
-        let parts = [], rings = [], pops = [], SPR = null;
+        let parts = [], rings = [], pops = [], SPR = null, targets = [], hits = 0, shots = 0, nextSpawn = 0, hitEl = null, spawned = 0;
+        const COOKIES = {};   // 쿠키 표적 스프라이트 캐시(모양×표정, 처음 쓸 때 한 번만 그림)
         const COLORS = ['#ef4444', '#22c55e', '#fcd34d', '#f8fafc', '#38bdf8', '#f472b6'];
 
         // ── 게임패드 가리개: 페이지가 읽는 값에서만 왼쪽 스틱·LT/RT를 0으로(공용 nbPadShield 의 'fan') ──
@@ -6742,13 +6745,13 @@
             st.on = false; st.r2Down = false; st.passes = []; st.zone = null; st.armedUntil = 0; st.holdAt = 0;
             cancelAnimationFrame(rafId); rafId = 0; clearInterval(endTimer); clearInterval(pageTimer); clearInterval(armTimer); endTimer = pageTimer = armTimer = 0;
             window.removeEventListener('popstate', onPop); window.removeEventListener('resize', resize);
-            shieldOff(); parts = []; rings = []; pops = [];
+            shieldOff(); parts = []; rings = []; pops = []; targets = []; const fHits = hits, fShots = shots;
             const showOver = why === 'timeout' && root;
             if (root) { if (showOver) { if (cv) cv.remove(); if (hud) hud.remove(); const ov = document.createElement('div'); ov.setAttribute('data-nb-fanfare-over', '1');
                 ov.style.cssText = 'position:absolute;left:0;right:0;top:20vh;display:flex;justify-content:center;';
-                ov.innerHTML = '<div style="background:rgba(17,24,39,.85);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:14px 22px;text-align:center;font-weight:700;color:#e8eef8;font-size:16px;">모드 종료 🎁<div style="margin-top:4px;color:#9ca3af;font-weight:500;font-size:13px;">10초가 지나 완전히 꺼졌어요 — 다시 켜야 사용할 수 있어요</div></div>';
-                root.appendChild(ov); const r = root; clearTimeout(overTimer); overTimer = setTimeout(() => { r.remove(); if (root === r) { root = null; } }, 2500); cv = g = hud = secEl = barEl = null; }
-              else { clearTimeout(overTimer); root.remove(); root = cv = g = hud = secEl = barEl = null; } }
+                ov.innerHTML = '<div style="background:rgba(17,24,39,.85);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:14px 22px;text-align:center;font-weight:700;color:#e8eef8;font-size:16px;">모드 종료 🎁<div style="margin-top:4px;color:#9ca3af;font-weight:500;font-size:13px;">🍪 쿠키 ' + fHits + '개 명중 (' + fShots + '발) · 10초가 지나 완전히 꺼졌어요 — 다시 켜야 사용할 수 있어요</div></div>';
+                root.appendChild(ov); const r = root; clearTimeout(overTimer); overTimer = setTimeout(() => { r.remove(); if (root === r) { root = null; } }, 2500); cv = g = hud = secEl = barEl = hitEl = null; }
+              else { clearTimeout(overTimer); root.remove(); root = cv = g = hud = secEl = barEl = hitEl = null; } }
         }
 
         // ── 화면 요소 ──
@@ -6769,26 +6772,93 @@
         function resize() { if (!cv) return; dpr = Math.min(window.devicePixelRatio || 1, 1.5); W = window.innerWidth; H = window.innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); st.ax = Math.max(0, Math.min(W, st.ax)); st.ay = Math.max(0, Math.min(H, st.ay)); }
         function build() {
             if (root) { clearTimeout(overTimer); root.remove(); }
-            sprites();
+            sprites(); targets = []; hits = 0; shots = 0; spawned = 0; nextSpawn = .15;
             root = document.createElement('div'); root.id = 'nb-fanfare-root'; root.setAttribute('aria-hidden', 'true');
             root.style.cssText = 'position:fixed;inset:0;z-index:2147483600;pointer-events:none;';
             cv = document.createElement('canvas'); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;'; g = cv.getContext('2d');
             hud = document.createElement('div'); hud.style.cssText = 'position:absolute;bottom:22px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;';
-            hud.innerHTML = '<div style="padding:7px 16px;border-radius:999px;background:rgba(17,24,39,.82);border:1px solid rgba(252,211,77,.45);font-weight:700;font-size:14px;color:#e8eef8;display:flex;gap:10px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.4);">🎄 팡파레 모드 <b data-nb-ff-sec style="color:#fcd34d;font-variant-numeric:tabular-nums;min-width:2.6em;text-align:right;">10.0s</b></div>'
+            hud.innerHTML = '<div style="padding:7px 16px;border-radius:999px;background:rgba(17,24,39,.82);border:1px solid rgba(252,211,77,.45);font-weight:700;font-size:14px;color:#e8eef8;display:flex;gap:10px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.4);">🎄 팡파레 모드 <span style="opacity:.9;">🍪 <b data-nb-ff-hit style="color:#fcd34d;font-variant-numeric:tabular-nums;">0</b></span> <b data-nb-ff-sec style="color:#fcd34d;font-variant-numeric:tabular-nums;min-width:2.6em;text-align:right;">10.0s</b></div>'
                 + '<div style="width:220px;height:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;"><i data-nb-ff-bar style="display:block;height:100%;width:100%;background:linear-gradient(90deg,#ef4444,#fcd34d,#22c55e);transform-origin:left;"></i></div>';
-            secEl = hud.querySelector('[data-nb-ff-sec]'); barEl = hud.querySelector('[data-nb-ff-bar]');
+            hitEl = hud.querySelector('[data-nb-ff-hit]'); secEl = hud.querySelector('[data-nb-ff-sec]'); barEl = hud.querySelector('[data-nb-ff-bar]');
             root.appendChild(cv); root.appendChild(hud); document.body.appendChild(root);
             W = window.innerWidth; H = window.innerHeight; st.ax = W / 2; st.ay = H / 2; resize(); st.ax = W / 2; st.ay = H / 2;
             window.addEventListener('resize', resize);
+        }
+
+        // ── 크리스마스 쿠키 표적(진저맨·별·트리·눈사람·슈가쿠키 × 표정 10가지) — 캔버스에 한 번만 그려 두고 drawImage 로만 쓴다(그림자/blur 없음) ──
+        const CK_SHAPES = 5, CK_FACES = 10, FACE_INK = '#2b1708';
+        function cookieParts(c, si) {   // 모양마다 [윤곽 부품들(채움/테두리 공통), 색, 얼굴 중심(x,y,반지름), 장식 그리기]
+            const rr = (x, y, w, h, r) => () => c.roundRect(x, y, w, h, r), ci = (x, y, r) => () => c.arc(x, y, r, 0, TAU);
+            if (si === 0) return { p: [ci(64, 34, 29), rr(36, 56, 56, 46, 14), rr(8, 58, 112, 20, 10), rr(36, 86, 24, 36, 11), rr(68, 86, 24, 36, 11)], fill: '#c9823f', edge: '#6b3a1a', face: [64, 34, 21],
+                deco() { c.fillStyle = '#ef4444'; c.beginPath(); c.arc(64, 70, 4.5, 0, TAU); c.fill(); c.fillStyle = '#22c55e'; c.beginPath(); c.arc(64, 86, 4.5, 0, TAU); c.fill();
+                    c.strokeStyle = '#fff'; c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(14, 68); c.lineTo(30, 68); c.moveTo(98, 68); c.lineTo(114, 68); c.moveTo(40, 110); c.lineTo(56, 110); c.moveTo(72, 110); c.lineTo(88, 110); c.stroke(); } };
+            if (si === 1) return { p: [() => { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 34 : 62; c[i ? 'lineTo' : 'moveTo'](64 + Math.cos(a) * r, 68 + Math.sin(a) * r); } c.closePath(); }], fill: '#f5cc62', edge: '#a06d12', face: [64, 74, 24],
+                deco() { c.fillStyle = '#ef4444'; [[64, 22], [100, 52], [88, 100], [40, 100], [28, 52]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y + (y > 90 ? -4 : 6), 3.6, 0, TAU); c.fill(); }); } };
+            if (si === 2) return { p: [() => { c.moveTo(64, 6); c.lineTo(94, 50); c.lineTo(34, 50); c.closePath(); }, () => { c.moveTo(64, 26); c.lineTo(104, 80); c.lineTo(24, 80); c.closePath(); }, () => { c.moveTo(64, 48); c.lineTo(116, 110); c.lineTo(12, 110); c.closePath(); }, rr(52, 104, 24, 18, 4)], fill: '#52b46b', edge: '#1f6b34', face: [64, 82, 24],
+                deco() { [['#ef4444', 50, 40], ['#fcd34d', 80, 62], ['#fff', 36, 70], ['#38bdf8', 94, 96], ['#ef4444', 30, 100], ['#fcd34d', 64, 18]].forEach(([k, x, y]) => { c.fillStyle = k; c.beginPath(); c.arc(x, y, 4, 0, TAU); c.fill(); }); } };
+            if (si === 3) return { p: [ci(64, 84, 38), ci(64, 38, 29)], fill: '#f1f5f9', edge: '#7c8ea5', face: [64, 38, 21],
+                deco() { c.fillStyle = '#ef4444'; c.beginPath(); c.roundRect(36, 62, 56, 11, 5); c.fill(); c.fillRect(74, 68, 10, 24); c.fillStyle = '#1f2937'; [[64, 90], [64, 106]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 4, 0, TAU); c.fill(); }); } };
+            return { p: [() => { for (let i = 0; i < 12; i++) { const a2 = (i + .5) * TAU / 12, bx = 64 + Math.cos(a2) * 46, by = 64 + Math.sin(a2) * 46; c.moveTo(bx + 17, by); c.arc(bx, by, 17, 0, TAU); } }, ci(64, 64, 48)], fill: '#f6dcae', edge: '#b9803a', face: [64, 66, 26],
+                deco() { c.strokeStyle = '#f9a8d4'; c.lineWidth = 7; c.beginPath(); c.arc(64, 64, 41, 0, TAU); c.stroke(); [['#22c55e', 22, 40], ['#ef4444', 104, 38], ['#38bdf8', 108, 90], ['#fcd34d', 20, 92], ['#ef4444', 64, 14], ['#22c55e', 64, 116]].forEach(([k, x, y]) => { c.fillStyle = k; c.beginPath(); c.arc(x, y, 3.6, 0, TAU); c.fill(); }); } };
+        }
+        function cookieFace(c, cx, cy, r, fi) {   // 표정 10가지(눈·입·눈썹·땀방울 등) — 얼굴 반지름 r 안에 그린다
+            const ex = r * .42, ey = cy - r * .12, er = r * .13, my = cy + r * .42;
+            c.strokeStyle = FACE_INK; c.fillStyle = FACE_INK; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = Math.max(2.2, r * .13);
+            const dot = (x, y, k) => { c.beginPath(); c.arc(x, y, er * (k || 1), 0, TAU); c.fill(); };
+            const arc = (x, y, rad, a0, a1) => { c.beginPath(); c.arc(x, y, rad, a0, a1); c.stroke(); };
+            const smile = (w, d) => { c.beginPath(); c.moveTo(cx - w, my - d * .3); c.quadraticCurveTo(cx, my + d, cx + w, my - d * .3); c.stroke(); };
+            const blush = () => { c.fillStyle = 'rgba(255,110,110,.55)'; c.beginPath(); c.arc(cx - r * .72, cy + r * .28, r * .17, 0, TAU); c.arc(cx + r * .72, cy + r * .28, r * .17, 0, TAU); c.fill(); c.fillStyle = FACE_INK; };
+            switch (fi) {
+                case 0: blush(); dot(cx - ex, ey); dot(cx + ex, ey); smile(r * .4, r * .38); break;                                                  // 방긋
+                case 1: dot(cx - ex, ey); dot(cx + ex, ey); c.beginPath(); c.moveTo(cx - r * .45, my - r * .12); c.lineTo(cx + r * .45, my - r * .12); c.quadraticCurveTo(cx, my + r * .75, cx - r * .45, my - r * .12); c.fill(); c.fillStyle = '#fff'; c.fillRect(cx - r * .3, my - r * .1, r * .6, r * .13); break;   // 활짝
+                case 2: dot(cx - ex, ey); arc(cx + ex, ey + er * .6, er * 1.3, Math.PI * 1.1, Math.PI * 1.9); smile(r * .38, r * .34); blush(); break;   // 윙크
+                case 3: c.fillStyle = '#fff'; [-1, 1].forEach(k => { c.beginPath(); c.arc(cx + k * ex, ey, er * 1.9, 0, TAU); c.fill(); c.lineWidth = 1.6; c.stroke(); c.lineWidth = Math.max(2.2, r * .13); }); c.fillStyle = FACE_INK; dot(cx - ex, ey, 1.05); dot(cx + ex, ey, 1.05);
+                    c.beginPath(); c.ellipse(cx, my + r * .08, r * .17, r * .24, 0, 0, TAU); c.fill(); arc(cx - ex, ey - er * 3.3, er * 1.6, Math.PI * 1.15, Math.PI * 1.85); arc(cx + ex, ey - er * 3.3, er * 1.6, Math.PI * 1.15, Math.PI * 1.85); break;   // 깜짝
+                case 4: arc(cx - ex, ey, er * 1.5, 0, Math.PI); arc(cx + ex, ey, er * 1.5, 0, Math.PI); c.beginPath(); c.ellipse(cx + r * .05, my + r * .08, r * .13, r * .1, 0, 0, TAU); c.fill(); c.font = '800 ' + Math.round(r * .55) + 'px sans-serif'; c.textAlign = 'center'; c.fillText('z', cx + r * .95, cy - r * .5); blush(); break;   // 쿨쿨
+                case 5: dot(cx - ex, ey); dot(cx + ex, ey); smile(r * .42, r * .4); c.fillStyle = '#f472b6'; c.beginPath(); c.roundRect(cx + r * .02, my + r * .02, r * .3, r * .42, r * .13); c.fill(); c.fillStyle = FACE_INK; blush(); break;   // 메롱
+                case 6: c.beginPath(); c.roundRect(cx - r * .82, ey - er * 1.6, r * .74, er * 3.4, er); c.roundRect(cx + r * .08, ey - er * 1.6, r * .74, er * 3.4, er); c.fill(); c.beginPath(); c.moveTo(cx - r * .1, ey); c.lineTo(cx + r * .1, ey); c.stroke(); c.beginPath(); c.moveTo(cx - r * .3, my); c.quadraticCurveTo(cx + r * .1, my + r * .3, cx + r * .42, my - r * .14); c.stroke(); break;   // 선글라스
+                case 7: dot(cx - ex, ey + er * .4); dot(cx + ex, ey + er * .4); c.beginPath(); c.moveTo(cx - ex - er * 1.6, ey - er * 2.7); c.lineTo(cx - ex + er * 1.6, ey - er * 1.9); c.moveTo(cx + ex + er * 1.6, ey - er * 2.7); c.lineTo(cx + ex - er * 1.6, ey - er * 1.9); c.stroke();
+                    c.beginPath(); c.moveTo(cx - r * .38, my + r * .26); c.quadraticCurveTo(cx, my - r * .22, cx + r * .38, my + r * .26); c.stroke(); c.fillStyle = '#38bdf8'; c.beginPath(); c.moveTo(cx + r * .98, cy - r * .5); c.quadraticCurveTo(cx + r * 1.2, cy - r * .12, cx + r * .98, cy - r * .02); c.quadraticCurveTo(cx + r * .76, cy - r * .12, cx + r * .98, cy - r * .5); c.fill(); break;   // 땀
+                case 8: [-1, 1].forEach(k => { c.beginPath(); c.moveTo(cx + k * (ex + er * 1.5), ey - er * 1.5); c.lineTo(cx + k * (ex - er * 1.2), ey); c.lineTo(cx + k * (ex + er * 1.5), ey + er * 1.5); c.stroke(); });
+                    c.beginPath(); c.moveTo(cx - r * .5, my - r * .15); c.lineTo(cx + r * .5, my - r * .15); c.quadraticCurveTo(cx, my + r * .95, cx - r * .5, my - r * .15); c.fill(); c.fillStyle = '#f472b6'; c.beginPath(); c.ellipse(cx, my + r * .36, r * .22, r * .13, 0, 0, TAU); c.fill(); c.fillStyle = FACE_INK; blush(); break;   // 껄껄
+                default: dot(cx - ex, ey); dot(cx + ex, ey); c.beginPath(); c.moveTo(cx + ex - er * 1.6, ey - er * 3); c.lineTo(cx + ex + er * 1.6, ey - er * 3.9); c.stroke(); c.beginPath(); c.moveTo(cx - r * .4, my + r * .05); c.quadraticCurveTo(cx + r * .1, my + r * .22, cx + r * .45, my - r * .22); c.stroke(); break;   // 씨익
+            }
+        }
+        function cookie(si, fi) {
+            const key = si * 16 + fi; if (COOKIES[key]) return COOKIES[key];
+            return COOKIES[key] = sprite(128, c => {
+                const d = cookieParts(c, si); c.lineJoin = 'round'; c.lineWidth = 9; c.strokeStyle = d.edge; c.fillStyle = d.fill;
+                d.p.forEach(f => { c.beginPath(); f(); c.stroke(); }); d.p.forEach(f => { c.beginPath(); f(); c.fill(); });
+                c.globalAlpha = .22; c.fillStyle = '#fff'; c.beginPath(); c.ellipse(52, 28, 22, 8, -.5, 0, TAU); c.fill(); c.globalAlpha = 1;   // 윗면 빛 반사
+                d.deco(); cookieFace(c, d.face[0], d.face[1], d.face[2], fi);
+            });
+        }
+        // ── 표적: 초당 2개 안팎으로 랜덤 위치에 튀어나와 2.6~3.6초 떠 있다가 사라진다. 조준점(+RT)이 닿으면 쿠키가 부서진다 ──
+        function spawnTarget() {
+            if (targets.length >= TGT_MAX) return;
+            const sz = rnd(84, 108), mx = sz / 2 + 12, top = sz / 2 + 14, bot = H - 112;   // 아래쪽 HUD 자리는 비운다
+            let x = 0, y = 0;
+            for (let k = 0; k < 8; k++) { x = rnd(mx, Math.max(mx + 1, W - mx)); y = rnd(top, Math.max(top + 1, bot)); if (targets.every(o => Math.hypot(o.x - x, o.y - y) > 80)) break; }
+            spawned++; targets.push({ x, y, vx: rnd(-34, 34), vy: rnd(-22, 22), sz, si: (Math.random() * CK_SHAPES) | 0, fi: (Math.random() * CK_FACES) | 0, t: 0, life: rnd(2.6, 3.6), ph: rnd(0, TAU), tilt: rnd(.08, .16) });
+        }
+        function hitTest(x, y) {
+            let bi = -1, bd = 1e9;
+            for (let i = 0; i < targets.length; i++) { const o = targets[i]; if (o.t < .1 || o.life - o.t < .12) continue; const d = Math.hypot(o.x - x, o.y - y); if (d <= o.sz * .42 + 6 && d < bd) { bd = d; bi = i; } }
+            if (bi < 0) return;
+            const o = targets.splice(bi, 1)[0]; hits++; if (hitEl) hitEl.textContent = hits;
+            const cr = ['#c9823f', '#e0a15c', '#f6dcae', '#6b3a1a', '#fff', '#ef4444'];
+            for (let i = 0; i < 18; i++) { const a = rnd(0, TAU), sp = rnd(140, 420); add({ k: 'conf', x: o.x, y: o.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120, rot: rnd(0, TAU), vr: rnd(-12, 12), w: rnd(5, 9), h: rnd(4, 7), c: pick(cr), t: 0, d: rnd(.6, 1.1), g: 900, drag: .8, round: Math.random() < .5 }); }
+            rings.push({ x: o.x, y: o.y, t: 0, d: .4, r0: 10, r1: o.sz * .8, c: '#fff7c2', w: 4 });
+            pops.push({ x: o.x, y: o.y - o.sz * .5, t: 0, d: .9, s: pick(['명중!', '🍪 파삭!', '굿샷!', '+1']) });
         }
 
         // ── 팡파레 ──
         function add(p) { if (parts.length >= MAX_P) parts.shift(); parts.push(p); }
         function fire() {
             const now = performance.now(); if (!st.on || !g || now - st.lastFire < COOLDOWN) return; st.lastFire = now; try { if (hooks.shot) hooks.shot(); } catch (e) {}
-            const x = st.ax, y = st.ay, S = sprites();
+            const x = st.ax, y = st.ay, S = sprites(); shots++; hitTest(x, y);
             rings.push({ x, y, t: 0, d: .45, r0: 8, r1: 120, c: '#fcd34d', w: 4 }, { x, y, t: -.08, d: .5, r0: 6, r1: 78, c: '#ffffff', w: 2.5 });
-            parts.push({ k: 'flash', x, y, t: 0, d: .28 });
+            add({ k: 'flash', x, y, t: 0, d: .28 });
             for (let i = 0; i < 64; i++) { const up = i < 44, a = up ? rnd(-Math.PI * .92, -Math.PI * .08) : rnd(0, TAU), sp = up ? rnd(260, 700) : rnd(120, 360);
                 add({ k: 'conf', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, rot: rnd(0, TAU), vr: rnd(-9, 9), w: rnd(5, 10), h: rnd(3, 6), c: pick(COLORS), t: 0, d: rnd(1.1, 1.8), g: 780, drag: .5, round: Math.random() < .25 }); }
             for (let i = 0; i < 9; i++) { const a = rnd(0, TAU), sp = rnd(120, 330); add({ k: 'img', img: i % 2 ? S.star5 : S.sparkle, x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, rot: rnd(0, TAU), vr: rnd(-3, 3), s: rnd(14, 26), t: 0, d: rnd(.7, 1.15), g: 260, drag: 1.4 }); }
@@ -6819,10 +6889,17 @@
             // 조준(왼쪽 스틱) — 리포트가 0.3초 넘게 안 오면 스틱은 중립으로 본다
             let sx = 0, sy = 0;
             if (Date.now() - st.repAt < 300) { sx = (st.lx - 128) / 127; sy = (st.ly - 128) / 127; const m = Math.hypot(sx, sy), dz = .14; if (m > dz) { const k = (Math.min(1, m) - dz) / (1 - dz); sx = sx / m * k * k; sy = sy / m * k * k; } else sx = sy = 0; }
-            st.ax = Math.max(0, Math.min(W, st.ax + sx * 912 * dt)); st.ay = Math.max(0, Math.min(H, st.ay + sy * 912 * dt));
+            st.ax = Math.max(0, Math.min(W, st.ax + sx * AIM_SPD * dt)); st.ay = Math.max(0, Math.min(H, st.ay + sy * AIM_SPD * dt));
             const left = st.endAt - Date.now();
             if (left > 0) { if (secEl) secEl.textContent = (left / 1000).toFixed(1) + 's'; if (barEl) { barEl.style.transform = 'scaleX(' + (left / MODE_MS) + ')'; barEl.style.opacity = left < 3000 ? (.55 + .45 * Math.abs(Math.sin(now / 160))) : 1; } }
             g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+            if (left > 0.4) { nextSpawn -= dt; while (nextSpawn <= 0) { spawnTarget(); nextSpawn += rnd(SPAWN_MIN, SPAWN_MAX); } }   // 끝나기 직전 0.4초는 새로 안 냄
+            for (let i = targets.length - 1; i >= 0; i--) { const o = targets[i]; o.t += dt; if (o.t >= o.life) { targets.splice(i, 1); continue; } o.x += o.vx * dt; o.y += o.vy * dt;
+                if (o.x < o.sz / 2 || o.x > W - o.sz / 2) o.vx = -o.vx; if (o.y < o.sz / 2 + 10 || o.y > H - 110) o.vy = -o.vy;
+                const ap = Math.min(1, o.t / .2), back = 1 + 2.2 * Math.pow(ap - 1, 3) + 1.2 * Math.pow(ap - 1, 2), rem = o.life - o.t, sc = (ap < 1 ? back : 1) * (rem < .4 ? .6 + .4 * rem / .4 : 1);
+                g.globalAlpha = rem < .4 ? Math.max(0, rem / .4) * (.6 + .4 * Math.abs(Math.sin(rem * 30))) : 1;
+                g.save(); g.translate(o.x, o.y + Math.sin(o.t * 3 + o.ph) * 4); g.rotate(Math.sin(o.t * 2.4 + o.ph) * o.tilt); g.scale(sc, sc); g.drawImage(cookie(o.si, o.fi), -o.sz / 2, -o.sz / 2, o.sz, o.sz); g.restore(); }
+            g.globalAlpha = 1;
             for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; if (r.t < 0) continue; const u = r.t / r.d; if (u >= 1) { rings.splice(i, 1); continue; } const e = 1 - Math.pow(1 - u, 3);
                 g.globalAlpha = 1 - u; g.strokeStyle = r.c; g.lineWidth = Math.max(.5, r.w * (1 - u)); g.beginPath(); g.arc(r.x, r.y, r.r0 + (r.r1 - r.r0) * e, 0, TAU); g.stroke(); }
             for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.t += dt; const u = p.t / p.d; if (u >= 1) { parts.splice(i, 1); continue; }
@@ -6837,7 +6914,7 @@
                 g.font = '800 22px system-ui,-apple-system,"Malgun Gothic",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = 'rgba(127,29,29,.95)'; g.strokeText(p.s, 0, 0); g.fillStyle = '#fff7c2'; g.fillText(p.s, 0, 0); g.restore(); }
             g.globalAlpha = 1; drawCrosshair(t);
         }
-        return { feed, stop, hooks, get on() { return st.on; }, get armed() { return st.armedUntil > Date.now(); }, log: () => LOG.slice(), state: () => ({ passes: st.passes.length, zone: st.zone, armed: st.armedUntil > Date.now(), on: st.on, parts: parts.length, shield: shield, ax: st.ax, ay: st.ay }), MODE_MS, SW_PASSES, ARM_MS, HOLD_MS, COOLDOWN, MAX_P };
+        return { feed, stop, hooks, get on() { return st.on; }, get armed() { return st.armedUntil > Date.now(); }, log: () => LOG.slice(), cookie, targets: () => targets.map(o => ({ x: o.x, y: o.y, t: o.t, life: o.life, sz: o.sz })), state: () => ({ targets: targets.length, hits, shots, spawned, passes: st.passes.length, zone: st.zone, armed: st.armedUntil > Date.now(), on: st.on, parts: parts.length, shield: shield, ax: st.ax, ay: st.ay }), MODE_MS, SW_PASSES, ARM_MS, HOLD_MS, COOLDOWN, MAX_P };
     })();
     if (nbFanfare) window.nbFanfare = nbFanfare;
 
