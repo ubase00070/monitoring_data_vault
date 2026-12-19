@@ -6651,13 +6651,13 @@
     window.nbPadShield = nbPadShield;
 
     /* ============================================================
-        SECTION 13-5. 팡파레 치트모드(히든) — 연말 크리스마스 크로스헤어 · 10초 한정 · 개입카드(주행) 화면에서만
+        SECTION 13-5. 팡파레 치트모드(히든) — 연말 크리스마스 크로스헤어 · 20초 한정 · 개입카드(주행) 화면에서만
        ------------------------------------------------------------
         · 켜는 법(주행 화면 /remote/multiple/driving 에서만 인식): 터치패드를 좌↔우로 5왕복(= 가장자리 사이를 10번 가로지르기, 전부
           3초 안에: SW_WIN) → 5초 안에 LT+RT 동시 1초 홀드 → 모드 ON. (준비 완료 순간 패드가 짧게 '징' — 켜는 동안 별도 화면 표시는 없음)
-        · ON 동안: 왼쪽 스틱으로 조준(크로스헤어, 속도 1094px/초), RT로 발사(연사 제한 없음) → 꽃가루·별·눈송이 팡파레. 입자 최대 380개, 그림자(blur) 없음 — 가벼움.
-        · 표적: 크리스마스 쿠키(진저맨·별·트리·눈사람·슈가쿠키, 표정 10가지 랜덤)가 초당 약 2개씩 랜덤 위치에 나타났다 2.6~3.6초 뒤 사라진다. 조준점에서 RT를 쏘면 부서지고(HUD 🍪 개수), 종료 안내에 명중 수가 나온다.
-        · 정확히 10초 뒤 완전히 꺼진다(화면 요소·타이머·입력 차단 모두 제거, '모드 종료' 안내만 2.5초). 다시 쓰려면 처음부터 다시 켜야 한다.
+        · ON 동안: 왼쪽 스틱으로 조준(크로스헤어, 속도 1313px/초), RT로 발사(연사 제한 없음) → 꽃가루·별·눈송이 팡파레. 입자 최대 380개, 그림자(blur) 없음 — 가벼움.
+        · 표적: 크리스마스 쿠키(진저맨·별·트리·눈사람·슈가쿠키, 표정 10가지 랜덤)가 초당 약 1.5개씩 랜덤 위치에 나타났다 2.6~3.6초 뒤 사라진다. 조준점에서 RT를 쏘면 부서지고, 쿠키 중앙(몸통)에 가까울수록 높은 점수 — 3점(정중앙) · 2점 · 1점(가장자리). HUD 🍪 점수, 종료 안내에 명중 수·점수가 나온다.
+        · 정확히 20초 뒤 완전히 꺼진다(화면 요소·타이머·입력 차단 모두 제거, '모드 종료' 안내만 2.5초). 다시 쓰려면 처음부터 다시 켜야 한다.
         · 주행 화면을 벗어나면(URL 변경·뒤로가기) 즉시 해제. 다른 화면에서는 스와이프/LT+RT를 아예 보지 않는다.
         · 안전장치: 준비 완료~종료 동안 페이지가 읽는 게임패드 값에서 왼쪽 스틱(축 0·1)과 LT/RT(버튼 6·7)만 0으로 가려, 조준하다가 로봇이 움직이지 않게 한다
           (이 스크립트 안의 D-PAD·R3 핫키 등은 그대로 동작). 입력은 WebHID(USB) 리포트에서 직접 읽는다 — USB 연결에서만 켜진다.
@@ -6665,8 +6665,8 @@
        ============================================================ */
     const nbFanfare = (() => {
         if (!FEATURE_SWITCH.fanfare) return null;
-        const MODE_MS = 10000, COOLDOWN = 0, MAX_P = 380, TAU = Math.PI * 2;   // COOLDOWN 0 = 연사 제한 없음(RT를 누를 때마다 발사)
-        const AIM_SPD = 1094, SPAWN_MIN = .25, SPAWN_MAX = .75, TGT_MAX = 16;   // 조준 속도(px/초, 예전 912 의 +20%) · 표적 등장 간격(평균 0.5초 = 초당 2개) · 동시에 떠 있는 표적 상한
+        const MODE_MS = 20000, COOLDOWN = 0, MAX_P = 380, TAU = Math.PI * 2;   // COOLDOWN 0 = 연사 제한 없음(RT를 누를 때마다 발사)
+        const AIM_SPD = 1313, SPAWN_MIN = .4, SPAWN_MAX = .93, TGT_MAX = 16;   // 조준 속도(px/초: 912 → 1094 → 1313, 각각 +20%) · 표적 등장 간격(평균 0.667초 = 초당 1.5개) · 동시에 떠 있는 표적 상한
         const SW_L = 700, SW_R = 1220, SW_WIN = 3000, SW_PASSES = 10, ARM_MS = 5000, HOLD_MS = 1000, TRIG_ON = 60, TRIG_FIRE = 153, TRIG_OFF = 77;
         const hooks = { rumble: null, shot: null };
         // 진단 기록(콘솔 nbFanfare.log()): 최근 40개 사건 — 준비·LT+RT 홀드 시작/끊김(그때 L2/R2 값)·켜짐·꺼짐·오류. 개인정보 없음, 저장 안 함.
@@ -6676,7 +6676,7 @@
         const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[(Math.random() * a.length) | 0];
         const st = { passes: [], zone: null, zoneAt: 0, armedUntil: 0, holdAt: 0, on: false, endAt: 0, lastFire: -1e9, lx: 128, ly: 128, r2: 0, r2Down: false, repAt: 0, ax: 0, ay: 0 };
         let root = null, cv = null, g = null, hud = null, secEl = null, barEl = null, rafId = 0, endTimer = 0, pageTimer = 0, armTimer = 0, overTimer = 0, W = 0, H = 0, dpr = 1, lastT = 0, t0 = 0;
-        let parts = [], rings = [], pops = [], SPR = null, targets = [], hits = 0, shots = 0, nextSpawn = 0, hitEl = null, spawned = 0;
+        let parts = [], rings = [], pops = [], SPR = null, targets = [], hits = 0, score = 0, shots = 0, nextSpawn = 0, hitEl = null, spawned = 0;
         const COOKIES = {};   // 쿠키 표적 스프라이트 캐시(모양×표정, 처음 쓸 때 한 번만 그림)
         const COLORS = ['#ef4444', '#22c55e', '#fcd34d', '#f8fafc', '#38bdf8', '#f472b6'];
 
@@ -6745,11 +6745,11 @@
             st.on = false; st.r2Down = false; st.passes = []; st.zone = null; st.armedUntil = 0; st.holdAt = 0;
             cancelAnimationFrame(rafId); rafId = 0; clearInterval(endTimer); clearInterval(pageTimer); clearInterval(armTimer); endTimer = pageTimer = armTimer = 0;
             window.removeEventListener('popstate', onPop); window.removeEventListener('resize', resize);
-            shieldOff(); parts = []; rings = []; pops = []; targets = []; const fHits = hits, fShots = shots;
+            shieldOff(); parts = []; rings = []; pops = []; targets = []; const fHits = hits, fShots = shots, fScore = score;
             const showOver = why === 'timeout' && root;
             if (root) { if (showOver) { if (cv) cv.remove(); if (hud) hud.remove(); const ov = document.createElement('div'); ov.setAttribute('data-nb-fanfare-over', '1');
                 ov.style.cssText = 'position:absolute;left:0;right:0;top:20vh;display:flex;justify-content:center;';
-                ov.innerHTML = '<div style="background:rgba(17,24,39,.85);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:14px 22px;text-align:center;font-weight:700;color:#e8eef8;font-size:16px;">모드 종료 🎁<div style="margin-top:4px;color:#9ca3af;font-weight:500;font-size:13px;">🍪 쿠키 ' + fHits + '개 명중 (' + fShots + '발) · 10초가 지나 완전히 꺼졌어요 — 다시 켜야 사용할 수 있어요</div></div>';
+                ov.innerHTML = '<div style="background:rgba(17,24,39,.85);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:14px 22px;text-align:center;font-weight:700;color:#e8eef8;font-size:16px;">모드 종료 🎁<div style="margin-top:4px;color:#9ca3af;font-weight:500;font-size:13px;">🍪 ' + fScore + '점 · 쿠키 ' + fHits + '개 명중 (' + fShots + '발) · 20초가 지나 완전히 꺼졌어요 — 다시 켜야 사용할 수 있어요</div></div>';
                 root.appendChild(ov); const r = root; clearTimeout(overTimer); overTimer = setTimeout(() => { r.remove(); if (root === r) { root = null; } }, 2500); cv = g = hud = secEl = barEl = hitEl = null; }
               else { clearTimeout(overTimer); root.remove(); root = cv = g = hud = secEl = barEl = hitEl = null; } }
         }
@@ -6772,12 +6772,12 @@
         function resize() { if (!cv) return; dpr = Math.min(window.devicePixelRatio || 1, 1.5); W = window.innerWidth; H = window.innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); st.ax = Math.max(0, Math.min(W, st.ax)); st.ay = Math.max(0, Math.min(H, st.ay)); }
         function build() {
             if (root) { clearTimeout(overTimer); root.remove(); }
-            sprites(); targets = []; hits = 0; shots = 0; spawned = 0; nextSpawn = .15;
+            sprites(); targets = []; hits = 0; score = 0; shots = 0; spawned = 0; nextSpawn = .15;
             root = document.createElement('div'); root.id = 'nb-fanfare-root'; root.setAttribute('aria-hidden', 'true');
             root.style.cssText = 'position:fixed;inset:0;z-index:2147483600;pointer-events:none;';
             cv = document.createElement('canvas'); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;'; g = cv.getContext('2d');
             hud = document.createElement('div'); hud.style.cssText = 'position:absolute;bottom:22px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;';
-            hud.innerHTML = '<div style="padding:7px 16px;border-radius:999px;background:rgba(17,24,39,.82);border:1px solid rgba(252,211,77,.45);font-weight:700;font-size:14px;color:#e8eef8;display:flex;gap:10px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.4);">🎄 팡파레 모드 <span style="opacity:.9;">🍪 <b data-nb-ff-hit style="color:#fcd34d;font-variant-numeric:tabular-nums;">0</b></span> <b data-nb-ff-sec style="color:#fcd34d;font-variant-numeric:tabular-nums;min-width:2.6em;text-align:right;">10.0s</b></div>'
+            hud.innerHTML = '<div style="padding:7px 16px;border-radius:999px;background:rgba(17,24,39,.82);border:1px solid rgba(252,211,77,.45);font-weight:700;font-size:14px;color:#e8eef8;display:flex;gap:10px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.4);">🎄 팡파레 모드 <span style="opacity:.9;">🍪 <b data-nb-ff-hit style="color:#fcd34d;font-variant-numeric:tabular-nums;">0</b>점</span> <b data-nb-ff-sec style="color:#fcd34d;font-variant-numeric:tabular-nums;min-width:2.6em;text-align:right;">20.0s</b></div>'
                 + '<div style="width:220px;height:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;"><i data-nb-ff-bar style="display:block;height:100%;width:100%;background:linear-gradient(90deg,#ef4444,#fcd34d,#22c55e);transform-origin:left;"></i></div>';
             hitEl = hud.querySelector('[data-nb-ff-hit]'); secEl = hud.querySelector('[data-nb-ff-sec]'); barEl = hud.querySelector('[data-nb-ff-bar]');
             root.appendChild(cv); root.appendChild(hud); document.body.appendChild(root);
@@ -6841,15 +6841,18 @@
             for (let k = 0; k < 8; k++) { x = rnd(mx, Math.max(mx + 1, W - mx)); y = rnd(top, Math.max(top + 1, bot)); if (targets.every(o => Math.hypot(o.x - x, o.y - y) > 80)) break; }
             spawned++; targets.push({ x, y, vx: rnd(-34, 34), vy: rnd(-22, 22), sz, si: (Math.random() * CK_SHAPES) | 0, fi: (Math.random() * CK_FACES) | 0, t: 0, life: rnd(2.6, 3.6), ph: rnd(0, TAU), tilt: rnd(.08, .16) });
         }
+        // 명중 3단계: 쿠키 중앙(몸통)에서 가까울수록 높은 점수 — 정중앙 3점 · 가운데 2점 · 가장자리 1점. 반지름은 쿠키 크기(sz) 기준(R3 < R2 < R1)
+        const TIER_R = [.16, .29, .42], TIER_PAD = 6;
+        function tierOf(d, sz) { return d <= sz * TIER_R[0] ? 3 : d <= sz * TIER_R[1] ? 2 : d <= sz * TIER_R[2] + TIER_PAD ? 1 : 0; }
         function hitTest(x, y) {
             let bi = -1, bd = 1e9;
-            for (let i = 0; i < targets.length; i++) { const o = targets[i]; if (o.t < .1 || o.life - o.t < .12) continue; const d = Math.hypot(o.x - x, o.y - y); if (d <= o.sz * .42 + 6 && d < bd) { bd = d; bi = i; } }
+            for (let i = 0; i < targets.length; i++) { const o = targets[i]; if (o.t < .1 || o.life - o.t < .12) continue; const d = Math.hypot(o.x - x, o.y - y); if (tierOf(d, o.sz) && d < bd) { bd = d; bi = i; } }
             if (bi < 0) return;
-            const o = targets.splice(bi, 1)[0]; hits++; if (hitEl) hitEl.textContent = hits;
-            const cr = ['#c9823f', '#e0a15c', '#f6dcae', '#6b3a1a', '#fff', '#ef4444'];
-            for (let i = 0; i < 18; i++) { const a = rnd(0, TAU), sp = rnd(140, 420); add({ k: 'conf', x: o.x, y: o.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120, rot: rnd(0, TAU), vr: rnd(-12, 12), w: rnd(5, 9), h: rnd(4, 7), c: pick(cr), t: 0, d: rnd(.6, 1.1), g: 900, drag: .8, round: Math.random() < .5 }); }
-            rings.push({ x: o.x, y: o.y, t: 0, d: .4, r0: 10, r1: o.sz * .8, c: '#fff7c2', w: 4 });
-            pops.push({ x: o.x, y: o.y - o.sz * .5, t: 0, d: .9, s: pick(['명중!', '🍪 파삭!', '굿샷!', '+1']) });
+            const o = targets.splice(bi, 1)[0], pt = tierOf(bd, o.sz); hits++; score += pt; if (hitEl) hitEl.textContent = score;
+            const cr = pt === 3 ? ['#fcd34d', '#fff7c2', '#c9823f', '#ef4444', '#fff', '#22c55e'] : ['#c9823f', '#e0a15c', '#f6dcae', '#6b3a1a', '#fff', '#ef4444'];
+            for (let i = 0, n = 10 + pt * 6; i < n; i++) { const a = rnd(0, TAU), sp = rnd(140, 340 + pt * 90); add({ k: 'conf', x: o.x, y: o.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120, rot: rnd(0, TAU), vr: rnd(-12, 12), w: rnd(5, 9), h: rnd(4, 7), c: pick(cr), t: 0, d: rnd(.6, 1.1), g: 900, drag: .8, round: Math.random() < .5 }); }
+            rings.push({ x: o.x, y: o.y, t: 0, d: .4 + pt * .06, r0: 10, r1: o.sz * (.55 + pt * .15), c: pt === 3 ? '#fcd34d' : pt === 2 ? '#fff7c2' : '#e5e7eb', w: 2 + pt * 1.5 });
+            pops.push({ x: o.x, y: o.y - o.sz * .5, t: 0, d: .9 + pt * .1, s: pt === 3 ? '+3 정중앙!' : pt === 2 ? '+2 굿샷' : '+1' });
         }
 
         // ── 팡파레 ──
@@ -6914,7 +6917,7 @@
                 g.font = '800 22px system-ui,-apple-system,"Malgun Gothic",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = 'rgba(127,29,29,.95)'; g.strokeText(p.s, 0, 0); g.fillStyle = '#fff7c2'; g.fillText(p.s, 0, 0); g.restore(); }
             g.globalAlpha = 1; drawCrosshair(t);
         }
-        return { feed, stop, hooks, get on() { return st.on; }, get armed() { return st.armedUntil > Date.now(); }, log: () => LOG.slice(), cookie, targets: () => targets.map(o => ({ x: o.x, y: o.y, t: o.t, life: o.life, sz: o.sz })), state: () => ({ targets: targets.length, hits, shots, spawned, passes: st.passes.length, zone: st.zone, armed: st.armedUntil > Date.now(), on: st.on, parts: parts.length, shield: shield, ax: st.ax, ay: st.ay }), MODE_MS, SW_PASSES, ARM_MS, HOLD_MS, COOLDOWN, MAX_P };
+        return { feed, stop, hooks, get on() { return st.on; }, get armed() { return st.armedUntil > Date.now(); }, log: () => LOG.slice(), cookie, targets: () => targets.map(o => ({ x: o.x, y: o.y, t: o.t, life: o.life, sz: o.sz })), state: () => ({ targets: targets.length, hits, score, shots, spawned, passes: st.passes.length, zone: st.zone, armed: st.armedUntil > Date.now(), on: st.on, parts: parts.length, shield: shield, ax: st.ax, ay: st.ay }), MODE_MS, SW_PASSES, ARM_MS, HOLD_MS, COOLDOWN, MAX_P };
     })();
     if (nbFanfare) window.nbFanfare = nbFanfare;
 
