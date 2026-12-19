@@ -2716,13 +2716,18 @@
         const patchItems = [
             {
                 version: 'v1.1',
-                date: '2026-12-17',
+                date: '2026-11-20',
                 items: [
 					'주차 감지 리마인더 06:05',
+					'강남구청 1:1관제 파일명 자동 생성',
 					'리센츠/엘스/가평자이 미순찰 리마인더',
+                    '본 스크립트는 NCC 서버에 직접 신호를 보내지 않음',
+                    '성남 배터리 조회 쿨다운 2분',
                     '영상 파일명 생성기: 본인 최근 배달 3건 자동 텍스트 버튼',
                     '다중 모니터링 자동 시작 최대 12대',
                     'D-PAD UP 커스텀 핫키(원격페이지: UP 1초 홀드 시 설정창/버튼 입력 시 적용)',
+                    '서브모니터링 텍스트 버튼',
+                    '다중 및 과학관 업무 전임자/후임자 표기',
                     '다중 기체 삭제 시 기체명 표기, 모니터링 생성 모달 우측 고정',
                     '맵 최적화 속도 개선(Dot 제거, 비타겟 site 이동 반영)',
                     '다음 개입 요청 토글 자동 OFF',
@@ -6654,7 +6659,7 @@
         SECTION 13-5. 팡파레 치트모드(히든) — 연말 크리스마스 크로스헤어 · 10초 한정 · 개입카드(주행) 화면에서만
        ------------------------------------------------------------
         · 켜는 법(주행 화면 /remote/multiple/driving 에서만 인식): 터치패드를 좌↔우로 5왕복(= 가장자리 사이를 10번 가로지르기, 전부
-          2초 안에: SW_WIN) → 5초 안에 LT+RT 동시 1초 홀드 → 모드 ON. (준비 완료 순간 패드가 짧게 '징' — 켜는 동안 별도 화면 표시는 없음)
+          3초 안에: SW_WIN) → 5초 안에 LT+RT 동시 1초 홀드 → 모드 ON. (준비 완료 순간 패드가 짧게 '징' — 켜는 동안 별도 화면 표시는 없음)
         · ON 동안: 왼쪽 스틱으로 조준(크로스헤어), RT로 발사(0.33초 쿨다운) → 꽃가루·별·눈송이 팡파레. 입자 최대 380개, 그림자(blur) 없음 — 가벼움.
         · 정확히 10초 뒤 완전히 꺼진다(화면 요소·타이머·입력 차단 모두 제거, '모드 종료' 안내만 2.5초). 다시 쓰려면 처음부터 다시 켜야 한다.
         · 주행 화면을 벗어나면(URL 변경·뒤로가기) 즉시 해제. 다른 화면에서는 스와이프/LT+RT를 아예 보지 않는다.
@@ -6665,7 +6670,7 @@
     const nbFanfare = (() => {
         if (!FEATURE_SWITCH.fanfare) return null;
         const MODE_MS = 10000, COOLDOWN = 330, MAX_P = 380, TAU = Math.PI * 2;
-        const SW_L = 600, SW_R = 1320, SW_WIN = 2000, SW_PASSES = 10, ARM_MS = 5000, HOLD_MS = 1000, TRIG_ON = 100, TRIG_FIRE = 153, TRIG_OFF = 77;
+        const SW_L = 700, SW_R = 1220, SW_WIN = 3000, SW_PASSES = 10, ARM_MS = 5000, HOLD_MS = 1000, TRIG_ON = 100, TRIG_FIRE = 153, TRIG_OFF = 77;
         const hooks = { rumble: null, shot: null };
         const onPage = () => location.pathname.includes('/remote/multiple/driving');
         const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[(Math.random() * a.length) | 0];
@@ -6706,7 +6711,7 @@
                 return;
             }
             // 터치패드 왕복 세기
-            while (st.passes.length && now - st.passes[0] > SW_WIN) st.passes.shift();   // 2초보다 오래된 가로지름은 버린다
+            while (st.passes.length && now - st.passes[0] > SW_WIN) st.passes.shift();   // 3초보다 오래된 가로지름은 버린다
             const o = 32, c = d.getUint8(o);
             if (c & 0x80) return;
             const x = d.getUint8(o + 1) | ((d.getUint8(o + 2) & 0x0F) << 8), z = x < SW_L ? 'L' : x > SW_R ? 'R' : null;
@@ -6714,7 +6719,7 @@
             if (z === st.zone) { st.zoneAt = now; return; }
             if (st.zone) st.passes.push(now);   // 반대쪽 가장자리에 닿음 = 한 번 가로지름
             st.zone = z; st.zoneAt = now;
-            if (st.passes.length >= SW_PASSES) arm(now);   // 최근 2초 안에 10번(= 5왕복)
+            if (st.passes.length >= SW_PASSES) arm(now);   // 최근 3초 안에 10번(= 5왕복)
         }
 
         // ── 켜기 / 끄기 ──
