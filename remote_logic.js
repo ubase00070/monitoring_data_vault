@@ -6665,8 +6665,11 @@
     const nbFanfare = (() => {
         if (!FEATURE_SWITCH.fanfare) return null;
         const MODE_MS = 10000, COOLDOWN = 330, MAX_P = 380, TAU = Math.PI * 2;
-        const SW_L = 700, SW_R = 1220, SW_WIN = 3000, SW_PASSES = 10, ARM_MS = 5000, HOLD_MS = 1000, TRIG_ON = 100, TRIG_FIRE = 153, TRIG_OFF = 77;
+        const SW_L = 700, SW_R = 1220, SW_WIN = 3000, SW_PASSES = 10, ARM_MS = 5000, HOLD_MS = 1000, TRIG_ON = 60, TRIG_FIRE = 153, TRIG_OFF = 77;
         const hooks = { rumble: null, shot: null };
+        // 진단 기록(콘솔 nbFanfare.log()): 최근 40개 사건 — 준비·LT+RT 홀드 시작/끊김(그때 L2/R2 값)·켜짐·꺼짐·오류. 개인정보 없음, 저장 안 함.
+        const LOG = []; let peakL = 0, peakR = 0; const T0 = Date.now();
+        const lg = m => { LOG.push(((Date.now() - T0) / 1000).toFixed(1) + 's ' + m); if (LOG.length > 40) LOG.shift(); };
         const onPage = () => location.pathname.includes('/remote/multiple/driving');
         const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[(Math.random() * a.length) | 0];
         const st = { passes: [], zone: null, zoneAt: 0, armedUntil: 0, holdAt: 0, on: false, endAt: 0, lastFire: -1e9, lx: 128, ly: 128, r2: 0, r2Down: false, repAt: 0, ax: 0, ay: 0 };
@@ -6680,9 +6683,9 @@
         function shieldOff() { shield = false; nbPadShield.set('fan', false); }
 
         // ── 준비(arm) 단계 ──
-        function disarm() { st.armedUntil = 0; st.holdAt = 0; clearInterval(armTimer); armTimer = 0; if (!st.on) shieldOff(); }
+        function disarm() { if (st.armedUntil) lg('준비 해제(시간 초과/화면 이탈) 최대 L2=' + peakL + ' R2=' + peakR); st.armedUntil = 0; st.holdAt = 0; clearInterval(armTimer); armTimer = 0; if (!st.on) shieldOff(); }
         function arm(now) {
-            st.passes = []; st.zone = null; st.armedUntil = now + ARM_MS; st.holdAt = 0; shieldOn();
+            st.passes = []; st.zone = null; st.armedUntil = now + ARM_MS; st.holdAt = 0; peakL = peakR = 0; lg('준비 완료(5왕복 인식) — ' + location.pathname); shieldOn();
             clearInterval(armTimer); armTimer = setInterval(() => { if (!onPage() || (!st.on && Date.now() >= st.armedUntil)) disarm(); }, 200);
             try { if (hooks.rumble) hooks.rumble(); } catch (e) {}
         }
@@ -6700,9 +6703,10 @@
             if (!onPage()) { if (st.passes.length || st.zone || st.armedUntil) { st.passes = []; st.zone = null; disarm(); } return; }
             if (st.armedUntil) {
                 if (now >= st.armedUntil) { disarm(); return; }
-                const l = d.getUint8(4) >= TRIG_ON || (d.getUint8(8) & 0x04) !== 0, r = d.getUint8(5) >= TRIG_ON || (d.getUint8(8) & 0x08) !== 0;
-                if (l && r) { if (!st.holdAt) st.holdAt = now; else if (now - st.holdAt >= HOLD_MS) activate(); }
-                else st.holdAt = 0;
+                const l2 = d.getUint8(4), r2 = d.getUint8(5); if (l2 > peakL) peakL = l2; if (r2 > peakR) peakR = r2;
+                const l = l2 >= TRIG_ON || (d.getUint8(8) & 0x04) !== 0, r = r2 >= TRIG_ON || (d.getUint8(8) & 0x08) !== 0;
+                if (l && r) { if (!st.holdAt) { st.holdAt = now; lg('LT+RT 홀드 시작 L2=' + l2 + ' R2=' + r2); } else if (now - st.holdAt >= HOLD_MS) activate(); }
+                else { if (st.holdAt) lg('LT+RT 홀드 끊김(' + (now - st.holdAt) + 'ms) L2=' + l2 + ' R2=' + r2); st.holdAt = 0; }
                 return;
             }
             // 터치패드 왕복 세기
@@ -6720,8 +6724,11 @@
         // ── 켜기 / 끄기 ──
         function activate() {
             if (st.on || !onPage()) return;
+            lg('켜는 중');
             st.on = true; st.endAt = Date.now() + MODE_MS; st.armedUntil = 0; st.holdAt = 0; st.lastFire = -1e9; st.r2Down = true; st.lx = st.ly = 128; st.repAt = Date.now();
-            clearInterval(armTimer); armTimer = 0; shieldOn(); build();
+            clearInterval(armTimer); armTimer = 0; shieldOn();
+            try { build(); } catch (e) { lg('화면 만들기 오류: ' + (e && e.message)); stop('error'); return; }
+            try { if (hooks.shot) hooks.shot(); } catch (e) {}   // 켜졌다는 확인용 짧은 진동
             rings.push({ x: st.ax, y: st.ay, t: 0, d: .5, r0: 20, r1: 150, c: '#fcd34d', w: 3 });
             endTimer = setInterval(() => { if (Date.now() >= st.endAt) stop('timeout'); }, 200);
             pageTimer = setInterval(() => { if (!onPage()) stop('leave'); }, 300);
@@ -6731,6 +6738,7 @@
         function onPop() { if (st.on && !onPage()) stop('leave'); }
         function stop(why) {
             if (!st.on && !root) return;
+            lg('종료: ' + why);
             st.on = false; st.r2Down = false; st.passes = []; st.zone = null; st.armedUntil = 0; st.holdAt = 0;
             cancelAnimationFrame(rafId); rafId = 0; clearInterval(endTimer); clearInterval(pageTimer); clearInterval(armTimer); endTimer = pageTimer = armTimer = 0;
             window.removeEventListener('popstate', onPop); window.removeEventListener('resize', resize);
@@ -6829,7 +6837,7 @@
                 g.font = '800 22px system-ui,-apple-system,"Malgun Gothic",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = 'rgba(127,29,29,.95)'; g.strokeText(p.s, 0, 0); g.fillStyle = '#fff7c2'; g.fillText(p.s, 0, 0); g.restore(); }
             g.globalAlpha = 1; drawCrosshair(t);
         }
-        return { feed, stop, hooks, get on() { return st.on; }, get armed() { return st.armedUntil > Date.now(); }, state: () => ({ passes: st.passes.length, zone: st.zone, armed: st.armedUntil > Date.now(), on: st.on, parts: parts.length, shield: shield, ax: st.ax, ay: st.ay }), MODE_MS, SW_PASSES, ARM_MS, HOLD_MS, COOLDOWN, MAX_P };
+        return { feed, stop, hooks, get on() { return st.on; }, get armed() { return st.armedUntil > Date.now(); }, log: () => LOG.slice(), state: () => ({ passes: st.passes.length, zone: st.zone, armed: st.armedUntil > Date.now(), on: st.on, parts: parts.length, shield: shield, ax: st.ax, ay: st.ay }), MODE_MS, SW_PASSES, ARM_MS, HOLD_MS, COOLDOWN, MAX_P };
     })();
     if (nbFanfare) window.nbFanfare = nbFanfare;
 
