@@ -70,7 +70,7 @@
     "subUser": "송태영"
   },
   {
-    "user": "김한석",
+    "user": "송태영",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "17:00",
@@ -84,7 +84,7 @@
     "subUser": "없음"
   },
   {
-    "user": "송태영",
+    "user": "서형민",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "19:00",
@@ -105,7 +105,7 @@
     "subUser": "최선호"
   },
   {
-    "user": "서형민",
+    "user": "최선호",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "22:00",
@@ -119,14 +119,14 @@
     "subUser": "임아연"
   },
   {
-    "user": "박은선",
+    "user": "이준",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "00:00",
-    "subUser": "이준"
+    "subUser": "재배정 필요: 이준"
   },
   {
-    "user": "최선호",
+    "user": "박은선",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "01:00",
@@ -210,7 +210,7 @@
     "rawTime": "10:00"
   },
   {
-    "user": "김한석",
+    "user": "석승찬",
     "type": "task",
     "content": "[10:30~11:00] 성수 요기요, 송도 요기요 출근 체크 후 임무 ON",
     "rawTime": "10:30"
