@@ -6655,7 +6655,7 @@
        ------------------------------------------------------------
         · 켜는 법(주행 화면 /remote/multiple/driving 에서만 인식): 터치패드를 좌↔우로 5왕복(= 가장자리 사이를 10번 가로지르기, 전부
           3초 안에: SW_WIN) → 5초 안에 LT+RT 동시 1초 홀드 → 모드 ON. (준비 완료 순간 패드가 짧게 '징' — 켜질 때도 짧게 '톡')
-        · 화면: 주행 화면 정중앙에 작은 창(가로 최대 560px · 화면 폭의 44% 이하, 16:10)이 뜬다. 클릭은 아래 페이지로 그대로 통과(pointer-events:none).
+        · 화면: 주행 화면 정중앙에 작은 창(가로 최대 672px · 화면 폭의 53% 이하, 16:10)이 뜬다. 클릭은 아래 페이지로 그대로 통과(pointer-events:none).
         · 조작: 왼쪽 스틱 = 이동 · 오른쪽 스틱 = 조준 · RT = 빙결 검기(관통 검기 3줄기+냉기→얼음→파쇄) · LT = 화염 검기(넓은 부채꼴+점화·해빙)
           · RB = 쌍검 휘두르기(사거리 넓은 부채꼴을 X자로 두 번 벰) · LB = 반격(적 머리 위 '!'가 뜰 때 눌러 공격을 튕겨내면 되받아침). 누르고 있으면 연속.
         · 귀여운 칩비 쌍검 듀얼리스트(주인공)가 좀비·해골·박쥐·정예 해골 족장을 상대한다(적 등장 초당 약 1.44마리, 이펙트는 절제). 생명력이 0이 되면 자동 회복(영약).
@@ -6770,12 +6770,12 @@
               else { clearTimeout(overTimer); root.remove(); root = cv = g = arenaEl = null; } }
         }
 
-        // ── 화면 요소: 화면 정중앙의 작은 창(가로 최대 560px · 화면 폭의 44% 이하, 16:10) — 클릭은 그대로 아래 페이지로 통과 ──
+        // ── 화면 요소: 화면 정중앙의 작은 창(가로 최대 672px · 화면 폭의 53% 이하, 16:10) — 클릭은 그대로 아래 페이지로 통과 ──
         function resize() {
             if (!cv || !arenaEl) return;
             const ox = LW ? P.x / LW : .5, oy = LH ? P.y / LH : .56;
             DPR = Math.min(window.devicePixelRatio || 1, 1.5);
-            const aw = Math.round(Math.max(320, Math.min(560, window.innerWidth * .44, (window.innerHeight - 90) * 1.6)));
+            const aw = Math.round(Math.max(320, Math.min(672, window.innerWidth * .53, (window.innerHeight - 90) * 1.6)));
             arenaEl.style.width = aw + 'px'; arenaEl.style.height = Math.round(aw / 1.6) + 'px';
             W = aw; H = Math.round(aw / 1.6); cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
             S = clamp(Math.min(W / 820, H / 500), .5, 1.7); LW = W / S; LH = H / S;
@@ -7169,7 +7169,7 @@
           // 이동(좌스틱) — 조준(우스틱)과 별개. 우스틱을 안 쓰면 잠깐 뒤 이동 방향을 바라본다
           const walking = !over && IN.mvm > 0;
           if (walking && !IN.cast && P.castT >= 99 && gT - IN.aimAt > .9) { IN.ax = IN.mvx; IN.ay = IN.mvy; }
-          if (walking) { const sp = 150 * IN.mvm * (P.ctr > 0 ? .5 : P.castT < 99 ? .6 : 1); P.x = clamp(P.x + IN.mvx * sp * dt, 46, LW - 46); P.y = clamp(P.y + IN.mvy * sp * dt * .85, 120, LH - 44); }
+          if (walking) { const sp = 165 * IN.mvm * (P.ctr > 0 ? .5 : P.castT < 99 ? .6 : 1); P.x = clamp(P.x + IN.mvx * sp * dt, 46, LW - 46); P.y = clamp(P.y + IN.mvy * sp * dt * .85, 120, LH - 44); }
           P.walk += ((walking ? 1 : 0) - P.walk) * Math.min(1, dt * 10);
           if (P.castT >= 99) P.face = IN.ax >= 0 ? 1 : -1;   // 휘두르는 동안은 보는 방향 고정
           if (P.castT < 99) P.castT += dt;
