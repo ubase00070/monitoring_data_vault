@@ -10,8 +10,8 @@
     {
       "row": 82,
       "content": "[08:30~09:00] 파주LGD / 수원 힐스 푸르지오(뉴비오더) 기체 출근체크 후 임무 ON [평일]",
-      "fixed": false,
-      "user": ""
+      "fixed": true,
+      "user": "🛌휴무"
     },
     {
       "row": 83,
@@ -22,8 +22,8 @@
     {
       "row": 84,
       "content": "[09:00~10:00] 강남구 영동대로 ( 강남구청 1호기 ) - 1:1 관제 주행 [평일]",
-      "fixed": false,
-      "user": ""
+      "fixed": true,
+      "user": "🛌휴무"
     },
     {
       "row": 85,
@@ -40,8 +40,8 @@
     {
       "row": 87,
       "content": "[10:00~11:00] 성남 삼평동 대기장소2 출근 및 삼평/서현동 출근 체크 후 임무 ON [평일]",
-      "fixed": false,
-      "user": ""
+      "fixed": true,
+      "user": "🛌휴무"
     },
     {
       "row": 88,
@@ -70,8 +70,8 @@
     {
       "row": 92,
       "content": "[11:55~12:00] 파주LGD / 수원 힐스 푸르지오(뉴비오더) 임무받기 OFF",
-      "fixed": false,
-      "user": ""
+      "fixed": true,
+      "user": "🛌휴무"
     },
     {
       "row": 93,
@@ -100,8 +100,8 @@
     {
       "row": 97,
       "content": "[13:00~13:05] 수원 힐스 푸르지오(뉴비오더) / 파주 LGD 임무 ON",
-      "fixed": false,
-      "user": ""
+      "fixed": true,
+      "user": "🛌휴무"
     },
     {
       "row": 98,
@@ -142,8 +142,8 @@
     {
       "row": 104,
       "content": "[16:30] 파주LGD 임무 OFF [평일] / 성남 서현동 주/야 기체 교대 체크 후 임무 ON [평일]",
-      "fixed": false,
-      "user": ""
+      "fixed": true,
+      "user": "🛌휴무"
     },
     {
       "row": 105,
