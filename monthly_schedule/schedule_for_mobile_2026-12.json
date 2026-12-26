@@ -922,10 +922,10 @@
           "raw": "1"
         },
         "12/25": {
-          "status": "work",
+          "status": "annual",
           "working": true,
-          "present": true,
-          "raw": "1"
+          "present": false,
+          "raw": "연차"
         },
         "12/26": {
           "status": "off",
@@ -4396,10 +4396,10 @@
           "raw": "1"
         },
         "12/25": {
-          "status": "work",
+          "status": "annual",
           "working": true,
-          "present": true,
-          "raw": "1"
+          "present": false,
+          "raw": "연차"
         },
         "12/26": {
           "status": "work",
@@ -9299,6 +9299,6 @@
     "12/31"
   ],
   "mainMonth": 12,
-  "updatedAt": "2026-12-25T03:53:09.387Z",
+  "updatedAt": "2026-12-26T03:53:08.996Z",
   "sheetName": "2026년_12월 스케줄"
 }
