@@ -91,14 +91,14 @@
     "subUser": "없음"
   },
   {
-    "user": "최정기",
+    "user": "김도형",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "20:00",
-    "subUser": "김도형"
+    "subUser": "재배정 필요: 김도형"
   },
   {
-    "user": "김도형",
+    "user": "최정기",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "21:00",
@@ -385,6 +385,11 @@
       {
         "time": "21:00",
         "main": "최정기",
+        "sub": ""
+      },
+      {
+        "time": "22:00",
+        "main": "서형민",
         "sub": ""
       },
       {
