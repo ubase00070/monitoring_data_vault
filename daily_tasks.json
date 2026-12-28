@@ -84,21 +84,21 @@
     "subUser": "없음"
   },
   {
-    "user": "김동진",
+    "user": "이규순",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "19:00",
     "subUser": "없음"
   },
   {
-    "user": "이규순",
+    "user": "최정기",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "20:00",
     "subUser": "김도형"
   },
   {
-    "user": "최정기",
+    "user": "김도형",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "21:00",
@@ -258,7 +258,7 @@
     "rawTime": "16:30"
   },
   {
-    "user": "김동진",
+    "user": "김도형",
     "type": "task",
     "content": "[17:00~18:00] 강남구 영동대로 ( 강남구청 1호기 ) - 1:1 관제 주행 [평일] - 주말제외",
     "rawTime": "17:00"
@@ -385,11 +385,6 @@
       {
         "time": "21:00",
         "main": "최정기",
-        "sub": ""
-      },
-      {
-        "time": "22:00",
-        "main": "김도형",
         "sub": ""
       },
       {
