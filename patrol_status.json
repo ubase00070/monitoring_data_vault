@@ -1,6 +1,125 @@
 {
-  "updatedAt": "2026-12-30 00:54:45",
+  "updatedAt": "2026-12-30 02:09:44",
   "recentHistory": [
+    {
+      "at": "2026-12-30 02:09:44",
+      "changes": [
+        {
+          "type": "변경",
+          "site": "장애인고용공단 1",
+          "status": "uncertain",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "장애인고용공단 2",
+          "status": "uncertain",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "한미반도체",
+          "status": "uncertain",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "장애인고용공단 1",
+          "status": "uncertain",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "장애인고용공단 1",
+          "status": "uncertain",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "성남 야탑",
+          "status": "uncertain",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "세종 모델하우스",
+          "status": "uncertain",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "성남 야탑",
+          "status": "uncertain",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "장애인고용공단 2",
+          "status": "uncertain",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "성남 야탑",
+          "status": "uncertain",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "장애인고용공단 2",
+          "status": "uncertain",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "세종 모델하우스",
+          "status": "uncertain",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "성남 야탑",
+          "status": "uncertain",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "성남 야탑",
+          "status": "uncertain",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "성남 야탑",
+          "status": "uncertain",
+          "reason": "변경"
+        },
+        {
+          "type": "변경",
+          "site": "[상태변경] 성남 야탑: uncertain → active",
+          "status": "uncertain",
+          "reason": "[상태변경] 성남 야탑: uncertain → active"
+        },
+        {
+          "type": "변경",
+          "site": "[상태변경] 장애인고용공단 1: uncertain → active",
+          "status": "uncertain",
+          "reason": "[상태변경] 장애인고용공단 1: uncertain → active"
+        },
+        {
+          "type": "변경",
+          "site": "[상태변경] 장애인고용공단 2: uncertain → active",
+          "status": "uncertain",
+          "reason": "[상태변경] 장애인고용공단 2: uncertain → active"
+        },
+        {
+          "type": "변경",
+          "site": "[상태변경] 세종 모델하우스: uncertain → active",
+          "status": "uncertain",
+          "reason": "[상태변경] 세종 모델하우스: uncertain → active"
+        }
+      ]
+    },
     {
       "at": "2026-12-29 18:54:45",
       "changes": [
@@ -387,29 +506,6 @@
           "reason": "변경"
         }
       ]
-    },
-    {
-      "at": "2026-12-28 19:54:45",
-      "changes": [
-        {
-          "type": "변경",
-          "site": "전주천(덕진구)",
-          "status": "suspended",
-          "reason": "변경"
-        },
-        {
-          "type": "변경",
-          "site": "전주천(덕진구)",
-          "status": "suspended",
-          "reason": "변경"
-        },
-        {
-          "type": "변경",
-          "site": "[상태변경] 전주천(덕진구): active → suspended",
-          "status": "uncertain",
-          "reason": "덕진구"
-        }
-      ]
     }
   ],
   "patrol_schedule": {
@@ -520,7 +616,7 @@
       },
       {
         "task": "[09:00] [자동출차] 한국장애인고용공단 자체순찰01 (빅웨이브) - 순찰 [평일]",
-        "note": "랜덤배차로 운영방식 일시변경",
+        "note": "",
         "dispatchTag": ""
       },
       {
@@ -617,7 +713,7 @@
       },
       {
         "task": "[10:15] [자동출차] 한국장애인고용공단 자체순찰02 (빅웨이브) - 순찰 [평일]",
-        "note": "랜덤배차로 운영방식 일시변경",
+        "note": "",
         "dispatchTag": ""
       },
       {
@@ -652,7 +748,7 @@
       },
       {
         "task": "[10:00] 한미반도체 - 순찰",
-        "note": "시나리오 마무리되면 주차 진행 (재부여X)",
+        "note": "",
         "dispatchTag": ""
       },
       {
@@ -664,7 +760,7 @@
     "11:00": [
       {
         "task": "[11:00] [자동출차] 한국장애인고용공단 자체순찰01 (빅웨이브) - 순찰 [평일]",
-        "note": "랜덤배차로 운영방식 일시변경",
+        "note": "",
         "dispatchTag": ""
       },
       {
@@ -768,7 +864,7 @@
     "13:00": [
       {
         "task": "[13:00] [자동출차] 한국장애인고용공단 자체순찰01 (빅웨이브) - 순찰 [평일]",
-        "note": "랜덤배차로 운영방식 일시변경",
+        "note": "",
         "dispatchTag": ""
       },
       {
@@ -788,7 +884,7 @@
       },
       {
         "task": "[13:00] [자동출차] 성남시 야탑역 1호기 - 순찰 (13:00 ~ 16:00)",
-        "note": "성남 크리스마스(징글벨) 음원선택 ( 반복 300초 )",
+        "note": "",
         "dispatchTag": ""
       },
       {
@@ -798,7 +894,7 @@
       },
       {
         "task": "[13:00] 세종 스마트시티 모델하우스 2호기 - 순찰 [매일] (13시 정각 주차)",
-        "note": "13시 정각 시나리오 마무리 후 주차",
+        "note": "",
         "dispatchTag": "예약배차"
       },
       {
@@ -845,7 +941,7 @@
       },
       {
         "task": "[14:00] [자동출차] 성남시 야탑역 1호기 - 순찰 (13:00 ~ 16:00)",
-        "note": "성남 크리스마스(징글벨) 음원선택 ( 반복 300초 )",
+        "note": "",
         "dispatchTag": ""
       },
       {
@@ -865,7 +961,7 @@
       },
       {
         "task": "[14:15] [자동출차] 한국장애인고용공단 자체순찰02 (빅웨이브) - 순찰 [평일]",
-        "note": "랜덤배차로 운영방식 일시변경",
+        "note": "",
         "dispatchTag": ""
       },
       {
@@ -932,7 +1028,7 @@
       },
       {
         "task": "[15:00] [자동출차] 성남시 야탑역 1호기 - 순찰 (13:00 ~ 16:00)",
-        "note": "성남 크리스마스(징글벨) 음원선택 ( 반복 300초 )",
+        "note": "",
         "dispatchTag": ""
       },
       {
@@ -1039,7 +1135,7 @@
       },
       {
         "task": "[16:15] [자동출차] 한국장애인고용공단 자체순찰02 (빅웨이브) - 순찰 [평일]",
-        "note": "랜덤배차로 운영방식 일시변경",
+        "note": "",
         "dispatchTag": ""
       },
       {
@@ -1116,7 +1212,7 @@
       },
       {
         "task": "[17:00] 세종 스마트시티 모델하우스 2호기 - 순찰 [매일] (17시 정각 주차)",
-        "note": "17시 정각 시나리오 마무리 후 주차",
+        "note": "",
         "dispatchTag": "예약배차"
       },
       {
@@ -1185,7 +1281,7 @@
       },
       {
         "task": "[19:00] [자동출차] 성남시 야탑역 1호기 - 순찰 (19:00 ~ 22:00)",
-        "note": "성남 크리스마스(징글벨) 음원선택 ( 반복 300초 )",
+        "note": "",
         "dispatchTag": ""
       },
       {
@@ -1252,7 +1348,7 @@
       },
       {
         "task": "[20:00] [자동출차] 성남시 야탑역 1호기 - 순찰 (19:00 ~ 22:00)",
-        "note": "성남 크리스마스(징글벨) 음원선택 ( 반복 300초 )",
+        "note": "",
         "dispatchTag": ""
       },
       {
@@ -1324,7 +1420,7 @@
       },
       {
         "task": "[21:00] [자동출차] 성남시 야탑역 1호기 - 순찰 (19:00 ~ 22:00)",
-        "note": "성남 크리스마스(징글벨) 음원선택 ( 반복 300초 )",
+        "note": "",
         "dispatchTag": ""
       },
       {
@@ -2036,379 +2132,379 @@
     "서강대": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "성남 율동": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "성남 야탑": {
-      "status": "uncertain",
-      "reason": "징글벨",
-      "updatedAt": "2026-12-30 00:54:45",
+      "status": "active",
+      "reason": "",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "용인 고진": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "경희대 1": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "수원센트럴 1": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "수원센트럴 2": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "수원 힐스 1": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "수원 힐스 2": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "부산 호반 1": {
       "status": "suspended",
       "reason": "바퀴틀어짐",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "부산 수자인 1": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "구리 롯데캐슬": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "한미반도체": {
       "status": "suspended",
       "reason": "보류요청",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "장애인고용공단 1": {
-      "status": "uncertain",
-      "reason": "랜덤배차로 운영방식 일시변경",
-      "updatedAt": "2026-12-30 00:54:45",
+      "status": "active",
+      "reason": "",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "파주": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "리센츠 1": {
       "status": "suspended",
       "reason": "단지공사",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "리센츠 2": {
       "status": "suspended",
       "reason": "단지공사",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "평택 1": {
       "status": "suspended",
       "reason": "유선충전오류",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "평택 2": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "부천 위브": {
       "status": "suspended",
       "reason": "구동부이슈",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "성남 판교": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "부산 호반 2": {
       "status": "suspended",
       "reason": "타이어마모",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "부산 수자인 2": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "고양 래미안": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "성남 서현": {
       "status": "suspended",
       "reason": "타이어마모",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "잠실 레이크": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "동대문구 회기동": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "순천향": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "강동현대홈타운": {
       "status": "suspended",
       "reason": "파손",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "장애인고용공단 2": {
-      "status": "uncertain",
-      "reason": "랜덤배차로 운영방식 일시변경",
-      "updatedAt": "2026-12-30 00:54:45",
+      "status": "active",
+      "reason": "",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "세종 모델하우스": {
-      "status": "uncertain",
-      "reason": "13시 정각 시나리오 마무리 후 주차",
-      "updatedAt": "2026-12-30 00:54:45",
+      "status": "active",
+      "reason": "",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "인력개발원": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "엘스": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "한성대": {
       "status": "suspended",
       "reason": "CAMF파손",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "창원대 1": {
       "status": "suspended",
       "reason": "cctv틀어짐",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "창원대 2": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "김포 풍무": {
       "status": "suspended",
       "reason": "전원off",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "부경대": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "더샵지제 1": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "더샵지제 2": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "김포 1": {
       "status": "suspended",
       "reason": "유선충전알림오류",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "김포 2": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "더샵남천": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "지제": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "가평 자이": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "두루아이 3": {
       "status": "suspended",
       "reason": "월,화",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "잠실 르엘": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "신대양": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "중앙대": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "두루아이 4": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "부산 서면": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "청담 르엘": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "전주천": {
       "status": "suspended",
       "reason": "sw",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "전주천(덕진구)": {
       "status": "suspended",
       "reason": "제설작업전까지",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "전주천(완산구)": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "신동백": {
       "status": "suspended",
       "reason": "컨트롤러 작동불가",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "안양중앙시장 1": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "동백SK": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "아주대 1": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "아주대 2": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "인재개발원": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "안양중앙시장 3": {
       "status": "active",
       "reason": "",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     },
     "쉴더스": {
       "status": "suspended",
       "reason": "타이어마모",
-      "updatedAt": "2026-12-30 00:54:45",
+      "updatedAt": "2026-12-30 02:09:44",
       "syncIssue": false
     }
   }
