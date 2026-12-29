@@ -230,7 +230,7 @@
   {
     "user": "이민수",
     "type": "task",
-    "content": "[11:55~12:00] 파주LGD / 수원 힐스 푸르지오(뉴비오더) 임무받기 OFF",
+    "content": "[11:55] 파주LGD 임무받기 OFF",
     "rawTime": "11:55"
   },
   {
@@ -260,8 +260,8 @@
   {
     "user": "호덕진",
     "type": "task",
-    "content": "[13:00~13:05] 수원 힐스 푸르지오(뉴비오더) / 파주 LGD 임무 ON",
-    "rawTime": "13:00"
+    "content": "[13:05] 파주 LGD 임무 ON",
+    "rawTime": "13:05"
   },
   {
     "user": "김경환",
