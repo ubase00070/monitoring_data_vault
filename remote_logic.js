@@ -2299,49 +2299,10 @@
         }
         // ── 강남구청 1호기 임무 버튼 ──
         // 내 일일 업무에 '14:00~15:00 강남구 영동대로 (강남구청 1호기) - 1:1 관제 주행' 이 있을 때만 활성, 현재 시간대면 점멸.
-        //  · 다른 점: 임무가 '1+1=2시간' 단위로 배정돼 번호가 2시간 이어진다. Worker 는 시작 시각(08·13·17시) 키 하나에만 번호를 올리므로
-        //    내 시각이 둘째 시간(09·14·18시)이면 한 시간 앞 키를 찾아 같은 번호를 쓴다. (파일명의 시각은 내 업무 시각 그대로)
-        //  · 번호를 못 찾으면 번호 없이 복사한다.
+        //  · 파일명 = 내 업무 시각 그대로: 20261230_09_강남구 영동대로_#324_최윤혁  (태스크 번호는 더 이상 쓰지 않으므로 Worker/저장소 조회 없음)
         const GANGNAM_CONFIG = { site: '강남구 영동대로', unit: '#324' };
 
         const GN_TASK_RE = /강남구청|강남구\s*영동대로/;
-        const GN_TASK_URLS = [
-            'https://raw.githubusercontent.com/ubase00070/monitoring_data_vault/main/gangnam_task.json',
-            'https://patrol-watch-worker.ubase00070.workers.dev/gangnam'
-        ];
-        window.__gnNo = window.__gnNo || {};   // { 내 시각 키: { no, at } }
-        function gnKeys(date, hh) {   // [내 시각 키, 한 시간 앞 키] 예: 20261120_14 → ['20261120_14', '20261120_13']
-            const d = new Date(date.getFullYear(), date.getMonth(), date.getDate(), parseInt(hh, 10));
-            const p = new Date(d.getTime() - 3600 * 1000);
-            const k = x => `${getFormattedDate(x)}_${getFormattedHour(x)}`;
-            return [k(d), k(p)];
-        }
-        function gnCachedNo(keys) {
-            const c = window.__gnNo[keys[0]];
-            return (c && c.no && Date.now() - c.at < 30 * 60 * 1000) ? c.no : '';
-        }
-        async function gnFetchNo(keys) {
-            for (const url of GN_TASK_URLS) {
-                const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 2000);
-                try {
-                    const r = await fetch(url + '?t=' + Date.now(), { cache: 'no-store', signal: ctrl.signal });
-                    if (!r.ok) continue;
-                    const j = await r.json();
-                    const no = keys.map(k => j && j.tasks && j.tasks[k] && j.tasks[k].task_no).find(Boolean);
-                    if (no) { window.__gnNo[keys[0]] = { no: String(no), at: Date.now() }; return String(no); }
-                } catch (e) { /* 다음 주소로 */ }
-                finally { clearTimeout(to); }
-            }
-            return '';
-        }
-        function gnPrefetch() {
-            try {
-                const s = computeGangnamState();
-                if (!s.canCopy) return;
-                const keys = gnKeys(s.date, s.hh);
-                if (!gnCachedNo(keys)) gnFetchNo(keys);
-            } catch (e) { /* 미리 받기 실패는 무시 */ }
-        }
         function computeGangnamState() { return computeMissionState(GN_TASK_RE, '강남구청'); }
         const gnState = computeGangnamState();
 
@@ -2560,27 +2521,19 @@
 				applyCopyEffect(e.target, '', '');
 			};
 
-            // 강남구청 버튼 — 내 강남구청 임무 시각 기준: 20261120_08_강남구 영동대로_#324_#123456_홍길동
-            //  (번호는 2시간 임무의 시작 시각 키에서 가져온다 — gnKeys 참고)
+            // 강남구청 버튼 — 내 강남구청 임무 시각 기준: 20261230_09_강남구 영동대로_#324_최윤혁
             const gnBtn = card.querySelector('#btnGangnam');
             if (gnBtn) {
-                gnBtn.onmouseenter = gnPrefetch;
-                gnPrefetch();   // 카드가 그려질 때 미리 받아 둠
-                gnBtn.onclick = async (e) => {
+                gnBtn.onclick = (e) => {
                     const s = computeGangnamState();   // 클릭 시점 기준으로 다시 계산
                     if (!s.canCopy) return;
                     const myName = localStorage.getItem('neubie_user_name') || '';
-                    const keys = gnKeys(s.date, s.hh);
-                    let no = gnCachedNo(keys);
-                    if (!no) {   // 아직 못 받았으면 최대 2.5초만 기다림 — 못 찾으면 번호 없이 복사
-                        try { no = await Promise.race([gnFetchNo(keys), new Promise(r => setTimeout(() => r(''), 2500))]); } catch (err) { no = ''; }
-                    }
-                    const finalName = `${keys[0]}_${GANGNAM_CONFIG.site}_${GANGNAM_CONFIG.unit}${no ? '_#' + no : ''}${myName ? '_' + myName : ''}`;
+                    const d = new Date(s.date.getFullYear(), s.date.getMonth(), s.date.getDate(), parseInt(s.hh, 10));
+                    const finalName = `${getFormattedDate(d)}_${getFormattedHour(d)}_${GANGNAM_CONFIG.site}_${GANGNAM_CONFIG.unit}${myName ? '_' + myName : ''}`;
                     navigator.clipboard.writeText(finalName);
                     applyCopyEffect(e.target, '', '');
                 };
             }
-
 
         }, 10);
 
