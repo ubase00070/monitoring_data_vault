@@ -77,31 +77,23 @@
     const isHandoverFeatureOn = () =>
         FEATURE_SWITCH.multiHelper && !ADMIN_CONFIG.locked && localStorage.getItem('neubie_handover_enabled') !== 'false';
 
-    // ── 골든아워 + 눈 테마 (라벤더→살구 노을 하늘 헤더 + 눈 덮인 전나무 숲 + 처마 전구 줄 / 본문은 따뜻한 크림·딥 플럼) ──
+    // ── 메인 ALT+Q 테마 (라이트=크림톤 / 다크=차분한 네이비 그레이) ──
     const NB_THEMES = {
-        light: { bg: '#fff8f1', bgTop: '#fff8f1', bgBot: '#fdf0e2', card: '#fffaf3', border: '#f0d8c4', text: '#33203a', accent: '#6d3fc7', purple: '#7048e8', isDark: false,
-                 muted: '#6f5878', hdrText: '#3a2150', hair: '#f0d8c4', line: '#e3c6b0', row: '#fbeee0', field: '#ffffff', ctl: 'rgba(255,255,255,.8)',
-                 nameBg: 'rgba(255,255,255,.85)', nameText: '#3a2150', neutralBg: '#fbeee0',
-                 band: 'linear-gradient(180deg,#c6b0e6 0%,#f3b3bf 58%,#fcd3a6 100%)',
-                 titleCss: 'background:linear-gradient(#3a2150,#3a2150);',
-                 cardShadow: '0 6px 16px rgba(120,60,60,.12)',
-                 shadow: '0 20px 50px rgba(90,40,120,0.35)',
-                 decor: { sun: '#fff1c9', sunGlowR: 70, ridge: '#fff8f1', far: '#a68ab8', mid: '#7a5a92', near: '#4b3368', snow: '#fffaf4', wire: '#6a4aa3',
-                          bulbs: ['#ffcf5a', '#ff8f6a', '#ff6b82', '#fff0b0'], flake: '#ffffff', flakeOp: .9, bulbGlow: .22, bulbGlowR: 10 } },
-        dark:  { bg: '#241838', bgTop: '#241838', bgBot: '#1a1230', card: '#2a1f3f', border: '#4a3668', text: '#f7eefa', accent: '#b9a6ff', purple: '#c9b8fb', isDark: true,
-                 muted: '#c9b7d6', hdrText: '#f2e3f7', hair: '#4f3b70', line: '#6f5a90', row: '#35294c', field: '#1a1230', ctl: 'rgba(255,255,255,.12)',
-                 nameBg: 'rgba(255,255,255,.12)', nameText: '#fff6fb', neutralBg: '#35294c',
-                 band: 'linear-gradient(180deg,#0e0a20 0%,#3a2150 58%,#c4694a 100%)',
-                 titleCss: 'background:linear-gradient(#fff4e6,#fff4e6);',
+        light: { bg: '#f3ecdb', card: '#ebe2cc', border: '#cbbd98', text: '#2b2418', accent: '#6d3fc7', purple: '#7048e8', isDark: false,
+                 muted: '#7a6f57', hdrText: '#2b2418', hair: '#d6c9a6', line: '#cbbd98', row: '#e2d7bd', field: '#f8f3e7', ctl: '#f8f3e7',
+                 nameBg: '#f8f3e7', nameText: '#2b2418', neutralBg: '#e2d7bd',
+                 cardShadow: '0 6px 16px rgba(90,70,30,.12)',
+                 shadow: '0 20px 50px rgba(60,45,15,0.3)' },
+        dark:  { bg: '#1a1d27', card: '#22263a', border: '#2e3347', text: '#e2e8f0', accent: '#b9a6ff', purple: '#c9b8fb', isDark: true,
+                 muted: '#94a3b8', hdrText: '#e2e8f0', hair: '#2e3347', line: '#3a4058', row: '#2a2f45', field: '#0f1117', ctl: 'rgba(255,255,255,.08)',
+                 nameBg: 'rgba(255,255,255,.08)', nameText: '#f8fafc', neutralBg: '#2a2f45',
                  cardShadow: '0 6px 16px rgba(0,0,0,.35)',
-                 shadow: '0 20px 50px rgba(0,0,0,0.8)',
-                 decor: { sun: '#ffd08a', sunGlowR: 80, ridge: '#241838', far: '#3a2656', mid: '#241a40', near: '#0d0a1e', snow: '#a894c8', wire: '#8a6aa0',
-                          bulbs: ['#ffd36a', '#ff9a6a', '#ff6b82', '#fff0b0'], flake: '#ffffff', flakeOp: .55, bulbGlow: .3, bulbGlowR: 13 } }
+                 shadow: '0 20px 50px rgba(0,0,0,0.8)' }
     };
 
     // ── UI 개편: 레인보우 → 퍼플 그라데이션 외곽선 (패널·카드·버튼 공통) ──
     // 사용법: `border:2px solid transparent; background: linear-gradient(면색,면색) padding-box, ${RAINBOW} border-box;`
-    // 골든아워 + 눈: 패널·카드·버튼 외곽선은 테마의 따뜻한 단색 선 (기존 호출부 호환을 위해 이름 유지)
+    // 패널·카드·버튼 외곽선은 테마의 단색 선 (기존 호출부 호환을 위해 이름 유지)
     const CARD_LINE = () => { const c = getNbTheme().border; return `linear-gradient(${c}, ${c})`; };
     const rainbowBg = (fill) => `linear-gradient(${fill}, ${fill}) padding-box, ${CARD_LINE()} border-box`;
 
@@ -731,7 +723,7 @@
         list.id = 'neubie-battery-list';
         // 2×2 원형 게이지 — 링(잔량 %) + 이름 + 상태 칩. 색/값은 renderBatteryRows 가 채운다.
         list.style.cssText = 'flex:1; min-height:0; display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); grid-template-rows:repeat(2, minmax(0,1fr)); gap:8px;';
-        const ringTrack = T.isDark ? 'rgba(255,255,255,0.12)' : '#f0dccb';
+        const ringTrack = T.isDark ? 'rgba(255,255,255,0.12)' : '#d6c9a6';
         config.batteryIds.forEach((c, i) => {
             const item = document.createElement('div');
             item.dataset.batteryId = c.id;
@@ -743,7 +735,7 @@
                 </div>
                 <div style="min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:4px;">
                     <span class="bat-name" style="max-width:100%; font-size:14px; font-weight:800; color:${T.text}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${c.name}</span>
-                    <span class="bat-val" style="padding:2px 8px; border-radius:999px; font-size:11.5px; font-weight:700; white-space:nowrap; background:${T.isDark ? 'rgba(255,255,255,0.08)' : '#ece6dc'}; color:${T.muted};">조회 전</span>
+                    <span class="bat-val" style="padding:2px 8px; border-radius:999px; font-size:11.5px; font-weight:700; white-space:nowrap; background:${T.isDark ? 'rgba(255,255,255,0.08)' : '#e2d7bd'}; color:${T.muted};">조회 전</span>
                 </div>`;
             list.appendChild(item);
         });
@@ -1071,8 +1063,8 @@
             };
         });
 
-        const ringTrack = T.isDark ? 'rgba(255,255,255,0.12)' : '#f0dccb';
-        const chipNeutral = { bg: T.isDark ? 'rgba(255,255,255,0.08)' : '#ece6dc', fg: T.muted };
+        const ringTrack = T.isDark ? 'rgba(255,255,255,0.12)' : '#d6c9a6';
+        const chipNeutral = { bg: T.isDark ? 'rgba(255,255,255,0.08)' : '#e2d7bd', fg: T.muted };
         config.batteryIds.forEach(c => {
             const root = battRoot();
             const item = root && root.querySelector(`[data-battery-id="${c.id}"]`);
@@ -2200,13 +2192,13 @@
         // 라이트모드에서도 다크 전용 색이 그대로 남아있던 문제 — 입력칸/버튼을 테마에 맞게 분기
         // (순백색은 너무 튀어서, 크림톤과는 구분되는 차분한 아이보리 톤을 사용)
         const fieldBg = T.field;
-        const fieldBorder = T.isDark ? '#4a3a7a' : T.line;
+        const fieldBorder = T.line;
         const fieldText = T.isDark ? '#fff' : T.text;
         const neutralBtnBg = T.neutralBg;
-        const neutralBtnBorder = T.isDark ? '#4a3a7a' : T.line;
-        const neutralBtnText = T.isDark ? '#e8dcfa' : T.text;
-        const neutralBtnHoverBg = T.isDark ? '#3d2d68' : HOVER_ACCENT;
-        const neutralBtnHoverBorder = T.isDark ? '#6a4aa3' : HOVER_ACCENT;
+        const neutralBtnBorder = T.line;
+        const neutralBtnText = T.text;
+        const neutralBtnHoverBg = T.isDark ? '#3a4058' : HOVER_ACCENT;
+        const neutralBtnHoverBorder = HOVER_ACCENT;
         const neutralBtnHoverText = T.isDark ? neutralBtnText : '#fff';
         // 다중 모니터링 / 배송·순찰 띠띠 전용 호버 — 온오프 토글과 동일한 그린, 다크/라이트 공통
         const subBtnHoverBg = GREEN_HOVER;
@@ -2455,11 +2447,11 @@
         const NBG = T.isDark ? {
             lav:   { bg: 'rgba(180,140,255,0.17)', bd: '#6f4fb0', n: '#eadfff', s: '#bfa6f0', bar: '#a47cf0' },
             mint:  { bg: 'rgba(74,222,128,0.14)',  bd: '#2f8f58', n: '#cdf6dd', s: '#88dba8', bar: '#4ade80' },
-            lock:  { bg: '#2e2342',                bd: '#45356a', n: '#bcb0cc', s: '#9d90b0', bar: '#5a4a7c' },
+            lock:  { bg: '#2a2f45',                bd: '#3a4058', n: '#b6c0d1', s: '#94a3b8', bar: '#4b5473' },
         } : {
             lav:   { bg: '#ece0f7', bd: '#bea3df', n: '#3a1f66', s: '#5e4590', bar: '#8a64cf' },
             mint:  { bg: '#dcefdd', bd: '#8cc79a', n: '#12401f', s: '#2f6a40', bar: '#3a9a5a' },
-            lock:  { bg: '#eee6df', bd: '#d6c9be', n: '#5a4f58', s: '#685c66', bar: '#b9aeb4' },
+            lock:  { bg: '#e2d7bd', bd: '#cbbd98', n: '#5c5340', s: '#6b6149', bar: '#b5a883' },
         };
         const nbTileCss = Object.keys(NBG).filter(k => k !== 'lock').map(k => `.sub-btn.nb-g-${k} { --g-bg:${NBG[k].bg}; --g-bd:${NBG[k].bd}; --g-n:${NBG[k].n}; --g-s:${NBG[k].s}; --g-bar:${NBG[k].bar}; }`).join(' ')
             + ` .sub-btn.nb-g { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 3px 0 8px; background:var(--g-bg); border:2px solid var(--g-bd); color:var(--g-n); }`
@@ -2598,106 +2590,23 @@
     /* ============================================================
         SECTION 8. 대시보드 및 초기화
        ============================================================ */
-    // ── 헤더 장식: 골든아워 하늘 + 해 + 눈 덮인 전나무 + 처마 전구 줄 (정적 SVG 1개 · 애니메이션/타이머 없음, 테마별 1회 생성 후 재사용) ──
-    const _nbDecorCache = {};
-    function _nbRng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-    const _f1 = n => n.toFixed(1);
-    function _nbStar4(x, y, s, c) { return `<path d="M${_f1(x)} ${_f1(y - s)}Q${_f1(x)} ${_f1(y)} ${_f1(x + s)} ${_f1(y)}Q${_f1(x)} ${_f1(y)} ${_f1(x)} ${_f1(y + s)}Q${_f1(x)} ${_f1(y)} ${_f1(x - s)} ${_f1(y)}Q${_f1(x)} ${_f1(y)} ${_f1(x)} ${_f1(y - s)}Z" fill="${c}"/>`; }
-    // 가지가 아래로 처진 전나무 한 그루 (가지 윗면을 따라 눈이 쌓임). lights/star 가 있으면 가지 끝 전구/꼭대기 별
-    function _nbFir(cx, h, col, snowCol, D, lights, star) {
-        const rnd = _nbRng(Math.floor(cx) * 7 + h), base = 84, n = Math.max(4, Math.floor(h / 7.2)), top = base - h, dy = h / (n + 0.8), wm = h * 0.37, kk = Math.max(0.55, h / 58);
-        let fills = '', snows = '', lamps = '';
-        for (const sg of [1, -1]) {
-            const R = []; for (let k = 0; k < n; k++) R.push(wm * (0.22 + 0.78 * Math.pow((k + 1) / n, 0.9)) * (0.86 + rnd() * 0.28));
-            let d = `M${_f1(cx - sg * 0.8)} ${_f1(top)}`, prevT = null;
-            for (let k = 0; k < n; k++) {
-                const T = [cx + sg * R[k], top + (k + 1) * dy + dy * 0.15 * rnd()];
-                let N, ctrl;
-                if (k === 0) { N = [cx - sg * 0.8, top]; ctrl = [cx + sg * R[0] * 0.30, top + dy * 0.30]; }
-                else {
-                    N = [cx + sg * R[k - 1] * 0.30, top + k * dy + dy * 0.30];
-                    d += `Q${_f1(cx + sg * R[k - 1] * 0.52)} ${_f1(prevT[1] + dy * 0.10)} ${_f1(N[0])} ${_f1(N[1])}`;
-                    ctrl = [cx + sg * (R[k - 1] * 0.30 + (R[k] - R[k - 1] * 0.30) * 0.45), N[1] - dy * 0.02];
-                }
-                d += `Q${_f1(ctrl[0])} ${_f1(ctrl[1])} ${_f1(T[0])} ${_f1(T[1])}`;
-                if (rnd() > 0.18) {   // 눈: 가지 윗면을 따라 끝으로 갈수록 두껍게 (몇몇 가지는 눈 없음)
-                    const up = [], lo = [];
-                    for (let i = 0; i <= 6; i++) {
-                        const t = 0.12 + 0.88 * i / 6, u = 1 - t;
-                        const x = u * u * N[0] + 2 * u * t * ctrl[0] + t * t * T[0], y = u * u * N[1] + 2 * u * t * ctrl[1] + t * t * T[1];
-                        up.push([x, y]); lo.push([x - sg * 0.5 * kk, y + (0.35 + 2.0 * Math.pow(t, 1.3)) * kk * (0.7 + rnd() * 0.6)]);
-                    }
-                    let sd = `M${_f1(up[0][0])} ${_f1(up[0][1])}` + up.slice(1).map(q => `L${_f1(q[0])} ${_f1(q[1])}`).join('')
-                        + `Q${_f1(T[0] + sg * 0.9 * kk)} ${_f1(T[1] + 1.8 * kk)} ${_f1(lo[6][0])} ${_f1(lo[6][1])}`;
-                    for (let i = 6; i > 0; i--) sd += `Q${_f1((lo[i][0] + lo[i - 1][0]) / 2)} ${_f1((lo[i][1] + lo[i - 1][1]) / 2 + (0.5 + rnd() * 0.9) * kk)} ${_f1(lo[i - 1][0])} ${_f1(lo[i - 1][1])}`;
-                    snows += `<path d="${sd}Z"/>`;
-                }
-                if (lights && rnd() > 0.5) {
-                    const c = lights[(k + (sg > 0 ? 0 : 2)) % lights.length], px = T[0] - sg * 2.2, py = T[1] + 1.8;
-                    lamps += `<circle cx="${_f1(px)}" cy="${_f1(py)}" r="4.2" fill="${c}" opacity="${D.dark ? .22 : 0}"/><circle cx="${_f1(px)}" cy="${_f1(py)}" r="1.9" fill="${c}"/>`;
-                }
-                prevT = T;
-            }
-            d += `L${_f1(cx - sg * 0.8)} ${base + 2}L${_f1(cx - sg * 0.8)} ${_f1(top)}Z`;
-            fills += `<path d="${d}" fill="${col}"/>`;
-        }
-        let out = fills + `<g fill="${snowCol}" opacity=".95">${snows}</g>` + lamps;
-        if (star) out += `<circle cx="${_f1(cx)}" cy="${_f1(top - 1)}" r="${D.dark ? 9 : 6}" fill="${star}" opacity="${D.dark ? .35 : .18}"/>` + _nbStar4(cx, top - 1, 5.5, star);
-        return out;
-    }
-    function _nbBuildDecorSvg(T) {
-        const D = Object.assign({ dark: T.isDark }, T.decor), W = 900, H = 110, rnd = _nbRng(15);
-        let flakes = '';
-        for (let i = 0; i < 30; i++) flakes += `<circle cx="${Math.floor(rnd() * W)}" cy="${Math.floor(rnd() * 70)}" r="${(1 + rnd() * 1.4).toFixed(1)}" fill="${D.flake}" opacity="${D.flakeOp}"/>`;
-        let trees = '';
-        [[465, 26], [620, 28], [700, 26]].forEach(([x, h]) => trees += _nbFir(x, h, D.far, D.snow, D));
-        [[420, 36], [662, 36]].forEach(([x, h]) => trees += _nbFir(x, h, D.mid, D.snow, D));
-        trees += _nbFir(328, 60, D.near, D.snow, D, D.bulbs, null) + _nbFir(560, 54, D.near, D.snow, D, D.bulbs, D.bulbs[0]);
-        const yy = [24, 30, 26, 32, 26, 30, 24];
-        let bulbs = '';
-        for (let i = 0, x = 20; x < W; i++, x += 64) {
-            const y = yy[i % 7] + (i % 2 ? 4 : 0), c = D.bulbs[i % 4];
-            bulbs += `<circle cx="${x}" cy="${y + 8}" r="${D.bulbGlowR}" fill="${c}" opacity="${D.bulbGlow}"/><ellipse cx="${x}" cy="${y + 7}" rx="4.5" ry="6" fill="${c}"/><line x1="${x}" y1="${y - 4}" x2="${x}" y2="${y + 1}" stroke="${D.wire}" stroke-width="1.2"/>`;
-        }
-        return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="position:absolute; right:0; bottom:-10px; display:block;">`
-            + flakes
-            + `<path d="M${390 - D.sunGlowR} 96A${D.sunGlowR} ${D.sunGlowR} 0 0 1 ${390 + D.sunGlowR} 96Z" fill="${D.sun}" opacity=".35"/><path d="M340 96A50 50 0 0 1 440 96Z" fill="${D.sun}"/>`
-            + trees
-            + `<path d="M0 80Q140 69 300 78T590 76T900 72V110H0Z" fill="${D.ridge}"/>`
-            + `<path d="M0 14Q112 38 225 17T450 19T675 17T900 15" fill="none" stroke="${D.wire}" stroke-width="1.4" opacity=".7"/>`
-            + bulbs + `</svg>`;
-    }
-    function buildViceDecor(T) {   // 이름 유지 (호출부 호환)
-        const key = T.isDark ? 'd' : 'l';
-        if (!_nbDecorCache[key]) _nbDecorCache[key] = _nbBuildDecorSvg(T);
-        const wrap = document.createElement('div');
-        wrap.setAttribute('aria-hidden', 'true');
-        wrap.style.cssText = 'position:absolute; left:0; right:0; top:0; bottom:-1px; pointer-events:none; overflow:hidden;';   // 줌(0.95)으로 생기는 소수점 틈 방지
-        wrap.innerHTML = _nbDecorCache[key];
-        return wrap;
-    }
-
     async function renderDashboard() {
         dashboard.innerHTML = '';
         const T = getNbTheme();
         dashboard.style.backgroundColor = T.bg;
         dashboard.style.color = T.text;
-        dashboard.style.backgroundImage = `linear-gradient(180deg, ${T.bgTop}, ${T.bgBot}), ${CARD_LINE()}`;   // 골든아워: 위→아래 은은한 그라데이션 면 + 얇은 단색 외곽선
+        dashboard.style.backgroundImage = `linear-gradient(${T.bg}, ${T.bg}), ${CARD_LINE()}`;   // 단색 면 + 얇은 외곽선
         dashboard.style.borderWidth = '1px';
         dashboard.style.boxShadow = T.shadow;
         dashboard.style.borderRadius = '22px';
         
         // 헤더 컨테이너 (제목 + 성명 입력창 + X 버튼 인라인 배치)
         const headerContainer = document.createElement('div');
-        // 헤더 띠: 대시보드 패딩(15px)을 상쇄해 가장자리까지 붙인 석양 하늘 + 해 + 야자수
-        headerContainer.style.cssText = `position:relative; overflow:hidden; display:flex; justify-content:space-between; align-items:flex-start; margin:-15px -15px 10px; padding:0 22px; height:96px; box-sizing:border-box; background:${T.band} no-repeat 0 0 / 100% calc(100% - 2px) ${T.decor.ridge};`;   // 맨 아래 2px 은 능선색으로 깔아 줌(0.95) 소수점 틈에 하늘색이 비치지 않게
-        // 전역 CSS(#neubie-dashboard * { max-width:100% !important })가 음수 마진으로 넓힌 헤더 띠를 잘라내므로, 이 요소만 !important 로 예외 처리
-        headerContainer.style.setProperty('max-width', 'calc(100% + 30px)', 'important');
-        headerContainer.appendChild(buildViceDecor(T));
+        headerContainer.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; margin:0 0 10px; padding:0 4px; min-height:30px; box-sizing:border-box;';
 
         const title = document.createElement('h2');
         title.textContent = '관제 도우미';
-        title.style.cssText = `${T.titleCss} -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; color:transparent; font-size:21px; letter-spacing:0; flex:0 1 auto; width:fit-content; margin:0; font-weight:900; white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis;`;
+        title.style.cssText = `color:${T.text}; font-size:21px; letter-spacing:0; flex:0 1 auto; width:fit-content; margin:0; font-weight:900; white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis;`;
 
         // ── 패치노트 NEW 뱃지 제어 ──────────────────────────────────
 		// 문자열을 넣으면 패치노트에 빨간 '`' 뱃지가 점멸하며 뜸.
@@ -2804,7 +2713,7 @@
 
         // 이름 입력 및 닫기 버튼 영역
         const nameArea = document.createElement('div');
-        nameArea.style.cssText = `position:relative; z-index:1; display:flex; align-items:center; gap:8px; font-size:15px; color:${T.hdrText}; height:30px; margin-top:45px;`;   // 왼쪽(제목/패치노트/테마)과 같은 높이·같은 중심선
+        nameArea.style.cssText = `display:flex; align-items:center; gap:8px; font-size:15px; color:${T.hdrText}; height:30px;`;   // 왼쪽(제목/패치노트/테마)과 같은 높이·같은 중심선
         const currentName = localStorage.getItem('neubie_user_name') || "";
         
         nameArea.innerHTML = `
@@ -2818,14 +2727,14 @@
 
         // ── 다크/라이트 토글 (패치노트 옆, 누르면 이모지가 바뀜) ──
         const themeBtn = document.createElement('button');
-        // 테마 토글: 흰/보라 테두리 알약 + 현재 모드는 색 칩(라이트=황금 해, 다크=보라 달)으로 강조, 반대쪽은 흐리게
-        const _tgBorder = T.isDark ? 'rgba(255,255,255,0.7)' : '#6d4aa0';
-        const _seg = (emoji, active) => `<span style="display:inline-flex; align-items:center; justify-content:center; width:26px; height:22px; border-radius:7px; font-size:14px; line-height:1; ${active ? 'background:' + (T.isDark ? '#7b5bd0' : '#ffd36a') + '; box-shadow:0 0 0 1px ' + (T.isDark ? 'rgba(255,255,255,0.35)' : 'rgba(109,74,160,0.45)') + ';' : 'opacity:0.55;'}">${emoji}</span>`;
+        // 테마 토글: 테두리 알약 + 현재 모드는 색 칩(라이트=황금 해, 다크=회청색 달)으로 강조, 반대쪽은 흐리게
+        const _tgBorder = T.isDark ? 'rgba(255,255,255,0.35)' : '#a89b7c';
+        const _seg = (emoji, active) => `<span style="display:inline-flex; align-items:center; justify-content:center; width:26px; height:22px; border-radius:7px; font-size:14px; line-height:1; ${active ? 'background:' + (T.isDark ? '#4b5473' : '#ffd36a') + '; box-shadow:0 0 0 1px ' + (T.isDark ? 'rgba(255,255,255,0.35)' : 'rgba(122,111,87,0.45)') + ';' : 'opacity:0.55;'}">${emoji}</span>`;
         themeBtn.innerHTML = _seg('🌙', T.isDark) + _seg('☀️', !T.isDark);   // 두 이모지를 항상 함께 표시, 현재 모드가 강조됨
         themeBtn.title = T.isDark ? '다크 모드 (클릭: 라이트로 전환)' : '라이트 모드 (클릭: 다크로 전환)';
         themeBtn.setAttribute('aria-label', '테마 전환');
         themeBtn.style.cssText = `
-            background:${T.isDark ? 'rgba(255,255,255,0.16)' : '#ffffff'}; border:1.5px solid ${_tgBorder}; color:${T.text};
+            background:${T.ctl}; border:1.5px solid ${_tgBorder}; color:${T.text};
             border-radius:9px; padding:0 3px; height:28px; box-sizing:border-box; cursor:pointer; flex-shrink:0; display:inline-flex; gap:2px; align-items:center;
             font-size:14px; line-height:1; margin-left:6px; vertical-align:middle;
             box-shadow:0 1px 3px rgba(0,0,0,0.25);
@@ -2843,7 +2752,7 @@
         };
 
         const titleWrap = document.createElement('div');
-        titleWrap.style.cssText = "position:relative; z-index:1; display:flex; align-items:center; gap:0; min-width:0; height:30px; margin-top:45px;";   // 전구 줄 아래, 능선 위 — 오른쪽(성명/X)과 같은 높이·같은 중심선
+        titleWrap.style.cssText = "display:flex; align-items:center; gap:0; min-width:0; height:30px;";   // 오른쪽(성명/X)과 같은 높이·같은 중심선
         titleWrap.appendChild(title);
         titleWrap.appendChild(patchBtn);
         titleWrap.appendChild(themeBtn);
@@ -2851,11 +2760,11 @@
         if (window.nbCopyPanel && NB_COPY_USERS.includes(String(localStorage.getItem('neubie_user_name') || '').trim())) {
             const dsBtn = document.createElement('button');
             dsBtn.type = 'button'; dsBtn.dataset.nbCopyOpen = '1';
-            dsBtn.innerHTML = nbIcon('clip', 17, T.isDark ? '#ffffff' : '#6d4aa0');
+            dsBtn.innerHTML = nbIcon('clip', 17, T.text);
             dsBtn.title = '기체 복사 문구 (R3)';
             dsBtn.setAttribute('aria-label', '기체 복사 문구');
             dsBtn.style.cssText = `
-                background:${T.isDark ? 'rgba(255,255,255,0.16)' : '#ffffff'}; border:1.5px solid ${_tgBorder}; color:${T.text};
+                background:${T.ctl}; border:1.5px solid ${_tgBorder}; color:${T.text};
                 border-radius:9px; padding:0 8px; height:28px; box-sizing:border-box; cursor:pointer; flex-shrink:0; display:inline-flex; align-items:center; justify-content:center;
                 margin-left:6px; vertical-align:middle; box-shadow:0 1px 3px rgba(0,0,0,0.25); transition:all 0.2s;
             `;
@@ -2959,7 +2868,7 @@
         taskCard.innerHTML = `
             <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; height:24px; flex:none;">
                 <div style="display:flex; align-items:center; gap:7px; font-weight:800; font-size:16px; flex:1; min-width:0; overflow:hidden; white-space:nowrap; color:${T.text};">${nbIcon('clip', 17, '#7c3aed')}<span style="min-width:0; overflow:hidden; text-overflow:ellipsis;">${storedName}의 일일 업무</span></div>
-                <select id="remind-inline" style="flex:none; background:${T.field}; color:${T.isDark ? '#fff' : T.text}; border:1px solid ${T.isDark ? '#4a3a7a' : T.line}; font-size:12px; font-weight:bold; border-radius:6px; height:22px; padding:0 4px;">
+                <select id="remind-inline" style="flex:none; background:${T.field}; color:${T.isDark ? '#fff' : T.text}; border:1px solid ${T.line}; font-size:12px; font-weight:bold; border-radius:6px; height:22px; padding:0 4px;">
                     <option value="0" ${currentInt === '0' ? 'selected' : ''}>알림 없음</option>
                     <option value="3" ${currentInt === '3' ? 'selected' : ''}>3분 전 알림</option>
                     <option value="5" ${currentInt === '5' ? 'selected' : ''}>5분 전 알림</option>
