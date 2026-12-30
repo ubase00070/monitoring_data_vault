@@ -13,16 +13,16 @@
     //  drivingStatusBar 개입카드(/remote/multiple/driving) 페이지 레이아웃 재정렬 전체 —
     //                   상태바 상단 이동, 헤더/임무바/여백 압축, '다음 개입 요청' 자동 OFF
     //  hotkeys          게임패드 커스텀 핫키 전체 — D-PAD 좌우 밝기·아래 자동정지, R3 길게 눌러 횡단하기
-    //  copyInfo         패드 스틱 클릭 — L3: 담당자 현황 토스트(다중/과학관/강남구), R3: 기체명 복사(커스텀 문구 한 칸) + 클릭 시 짧은 진동 고정 (설정창: Alt+Q 대시보드 테마 버튼 오른쪽 📋 버튼, 사용자명이 NB_COPY_USERS 일 때만 보임)
+    //  copyInfo         패드 스틱 클릭 — L3: 담당자 현황 토스트(다중/과학관/강남구), R3: 기체명 복사(고정 문구) + 클릭 시 짧은 진동 고정 (사용자명이 NB_COPY_USERS 일 때만 동작, 설정창 없음)
     // ══════════════════════════════════════════════════════════════════════════
     const FEATURE_SWITCH = Object.freeze({
         multiHelper: true,
         drivingStatusBar: true,
         hotkeys: true,
-        copyInfo: true,       // 패드 스틱 클릭 — L3(왼쪽 스틱): 현시각 담당자 현황 토스트 / R3(오른쪽 스틱): 기체명 복사(커스텀 문구 한 칸, 비면 기본 '기체명+123+cc.') / 둘 다 클릭 시 짧은 진동 (콘솔 nbCopy.copy() = 기본 복사)
+        copyInfo: true,       // 패드 스틱 클릭 — L3(왼쪽 스틱): 현시각 담당자 현황 토스트 / R3(오른쪽 스틱): 기체명 복사(고정 문구: {기체} 굵게 / 123 / cc. {다중}) / 둘 다 클릭 시 짧은 진동 (콘솔 nbCopy.copy() = R3 와 같은 복사)
     });
     window.nbSwitch = FEATURE_SWITCH;   // 콘솔 확인용(읽기 전용): nbSwitch
-    const NB_COPY_USERS = ['최윤혁'];   // L3/R3 스틱 클릭 기능(담당자 현황 · 기체 복사 · 진동)과 문구 설정 버튼(Alt+Q 대시보드 테마 버튼 오른쪽)이 동작하는 사용자 — 저장된 성명(neubie_user_name)이 여기 있을 때만. 추가는 ['최윤혁', '홍길동']
+    const NB_COPY_USERS = ['최윤혁'];   // L3/R3 스틱 클릭 기능(담당자 현황 · 기체 복사 · 진동)이 동작하는 사용자 — 저장된 성명(neubie_user_name)이 여기 있을 때만. 추가는 ['최윤혁', '홍길동']
 
     // 성남 배터리 조회용 숨김 iframe(data-nb-batt-probe) 안에서는 이 스크립트를 돌리지 않는다.
     // (부모 페이지가 같은 origin의 iframe DOM을 직접 읽으므로 iframe 쪽 주입은 불필요,
@@ -2601,23 +2601,6 @@
         titleWrap.style.cssText = "display:flex; align-items:center; gap:0; min-width:0; height:30px;";   // 오른쪽(성명/X)과 같은 높이·같은 중심선
         titleWrap.appendChild(title);
         titleWrap.appendChild(themeBtn);
-        // 기체 복사 문구 설정 버튼 — 다크/라이트 버튼 오른쪽. localStorage 에 저장된 사용자명이 NB_COPY_USERS 에 있을 때만 보인다(다른 사람에게는 아예 만들지 않음).
-        if (window.nbCopyPanel && NB_COPY_USERS.includes(String(localStorage.getItem('neubie_user_name') || '').trim())) {
-            const dsBtn = document.createElement('button');
-            dsBtn.type = 'button'; dsBtn.dataset.nbCopyOpen = '1';
-            dsBtn.innerHTML = nbIcon('clip', 17, T.text);
-            dsBtn.title = '기체 복사 문구 (R3)';
-            dsBtn.setAttribute('aria-label', '기체 복사 문구');
-            dsBtn.style.cssText = `
-                background:${T.ctl}; border:1.5px solid ${_tgBorder}; color:${T.text};
-                border-radius:9px; padding:0 8px; height:28px; box-sizing:border-box; cursor:pointer; flex-shrink:0; display:inline-flex; align-items:center; justify-content:center;
-                margin-left:6px; vertical-align:middle; box-shadow:0 1px 3px rgba(0,0,0,0.25); transition:all 0.2s;
-            `;
-            dsBtn.onmouseenter = () => { dsBtn.style.borderColor = GREEN_HOVER; };
-            dsBtn.onmouseleave = () => { dsBtn.style.borderColor = _tgBorder; };
-            dsBtn.onclick = () => { if (isSharedPopupOpen('copy-phrase')) hideSharedPopup(); else showSharedPopup('copy-phrase', window.nbCopyPanel.build(T)); };
-            titleWrap.appendChild(dsBtn);
-        }
 
 
         const gamepadToggleUI = createToggleRow(nbIcon('gamepad', 19, '#0e7490'), FEATURE_SWITCH.hotkeys ? '패드 키변경/테스트' : '패드 키변경/테스트 (관리자 잠금)', !isDpadBindingOff(),
@@ -5423,20 +5406,11 @@
     /* ============================================================
         SECTION 13-3. 기체 정보 복사 (슬랙 보고용)
        ------------------------------------------------------------
-        · 일반 접속 페이지(…/remote/robot/번호)의 기체명(헤더의 큰 글씨)을 읽어 다음 형태로 클립보드에 복사한다.
-              부산 EDC 호반써밋 1호기
-              (빈 줄)
-              123
-              (빈 줄)
-              cc. @이규은(0700-1600)(U)
-          · 맨 위 = 지금 보고 있는 기체명, 123 = 붙여넣은 뒤 직접 고칠 자리, cc. = 현시각 모니터링 요원 이름표(N시 담당 = (N-1):50 ~ N:50).
-          · 이름표는 근무자 명단(NB_PERSONNEL)의 '이름 + 근무시간'으로 만든다. 명단에 없으면 '@이름'만 붙인다.
-        · 기본 복사 실행: 콘솔 nbCopy.copy(). R3 는 아래 커스텀 문구 한 칸이 비어 있을 때만 이 기본 복사를 한다.
-        · R3(오른쪽 스틱 클릭) → 커스텀 문구(한 칸)를 복사하고 '✅ 복사됨' 토스트가 뜬다. 칸이 비어 있으면 기본 형식(기체명 / 123 / cc.)을 복사. (L3/R3 입력 처리·진동은 SECTION 13-4)
-          · 문구는 설정창(Alt+Q → 테마 버튼 오른쪽 📋)에서 입력한다: 굵게(B / Ctrl+B)·줄바꿈 지원. 저장: localStorage neubie_tp_cfg (이 사이트 주소별로 따로 저장됨, 슬롯 '1' — 예전 □ 칸 문구를 그대로 이어받는다. 예전 △○× 문구는 저장소에 남아 있지만 쓰이지 않는다).
-          · 문구 안의 @이름 / @이름(0900-1800)(U): 근무자 명단에 있으면 슬랙 멘션 링크로 복사 → 슬랙에서 엔터 없이 바로 태그. 명단에 없는 이름은 글자 그대로.
-          · 문구 안의 {기체} = 지금 보고 있는 기체명 · {다중} = 현시각 다중 모니터링 담당 이름표(N시 담당 = (N-1):50 ~ N:50, 예전 {담당}과 같음) · {띠띠} = 현시각 부산국립과학관 담당 이름표(정각 기준: H:00 ~ 다음 H:00).
-          · 맨 끝에 cc. 담당 태그를 자동으로 붙이는 체크박스는 없다 — 필요하면 문구 끝에 'cc. {다중}' 처럼 직접 적는다.
+        · 일반 접속 페이지(…/remote/robot/번호)의 기체명(헤더의 큰 글씨)을 읽어 클립보드에 복사한다.
+        · R3(오른쪽 스틱 클릭) → 고정 문구를 복사하고 '✅ 복사됨' 토스트가 뜬다. (L3/R3 입력 처리·진동은 SECTION 13-4)
+          · 문구(고정, 설정창 없음):  {기체}(굵게) / 빈 줄 / 123 / 빈 줄 / cc. {다중}
+              {기체} = 지금 보고 있는 기체명 · 123 = 붙여넣은 뒤 직접 고칠 자리 · {다중} = 현시각 다중 모니터링 담당 이름표(N시 담당 = (N-1):50 ~ N:50).
+          · 이름표는 근무자 명단(NB_PERSONNEL)의 '이름 + 근무시간'으로 만든다. 슬랙에 붙여넣으면 기체명은 굵게, 이름표는 엔터 없이 바로 태그가 된다(text/html 멘션 링크 + text/plain 동시 복사). 명단에 없는 이름은 '@이름' 글자만.
         · L3(왼쪽 스틱 클릭) → 현시각 담당자 현황 토스트(5초, 이름만·태그 아님, 현재 담당은 노란색). 맨 위에 현재 시각(초까지, 1초마다 갱신), 그 아래:
               다중    전임자  현재  후임자        ← 일일 업무표와 같은 앞뒤(06시/07시 경계는 인계 스냅샷). 현재가 굵은 노란색
                       (서브)  (서브) (서브)       ← 각 칸의 서브 모니터링 (알 수 없는 칸은 '(?)')
@@ -5445,32 +5419,8 @@
           다중·서브는 (N-1):50 ~ N:50 규칙, 과학관·강남구는 정각 한 시간(H:00 ~ 다음 H:00) 규칙. 담당이 없으면 '없음', 목록을 못 받았으면 '확인 안 됨', 앞뒤가 없으면 '-'.
         · 완료/실패는 화면 상단 중앙에 2초간 토스트로 알린다. 토스트가 겹치면 위에서 아래로 차례로 쌓이고(최대 5개), 같은 문구는 새로 쌓지 않고 시간만 연장한다.
         · 비상 스위치: FEATURE_SWITCH.copyInfo = false
-        · 기체명만 굵게 + 이름표는 슬랙 멘션 링크: text/html(<b>기체명</b>, <a href="https://slack.com/team/슬랙ID">@이름…</a>)과 text/plain을 함께 복사한다.
-          슬랙에 붙여넣으면 기체명은 굵게, 이름표는 엔터 없이 바로 태그가 된다. 서식을 모르는 곳엔 일반 글자(@이름(시간)(U))로 붙는다.
-        · 콘솔: nbCopy.copy() / nbCopy.text()·nbCopy.html()(복사 없이 결과만 확인) / nbCopy.tagMode('name'|'id') / nbCopy.customText(1)·customHtml(1)·copyCustom(1)·copyPad()(R3 와 같은 동작)·phrase(1)·setPhrase(1, [[글자, 굵게0/1], …])
+        · 콘솔: nbCopy.copy()·nbCopy.copyPad() (R3 와 같은 동작) / nbCopy.text()·nbCopy.html() (복사 없이 결과만 확인) / nbCopy.tagMode('name'|'id')
        ============================================================ */
-    // 복사 설정(커스텀 문구 'ph' (옛 필기 학습 샘플 'smp' 는 더 이상 쓰지 않음))은 한 키에 함께 저장한다. 읽기/쓰기는 항상 '읽고 → 일부만 바꾸고 → 쓰기'로 서로 덮어쓰지 않게 한다.
-    const NB_TP_KEY = 'neubie_tp_cfg';
-    // 커스텀 문구는 슬롯 1 한 칸만 쓴다(예전 □ 칸). 저장 형식은 그대로라 예전 문구가 이어진다.
-    function nbTpRead() {
-        try {
-            const c = JSON.parse(localStorage.getItem(NB_TP_KEY) || 'null');
-            if (!c || typeof c !== 'object') return {};
-            if (c.v === 1) {   // 옛 저장(숫자 1~5): 1번('1')만 그대로 이어받고, 2~5번 문구·학습 필기와 '현시각 다중' 체크는 legacy 로 옮겨 둔다(지우지는 않음)
-                const lg = {};
-                ['ph', 'smp'].forEach(k => { if (c[k]) { const keep = {}, old = {}; Object.keys(c[k]).forEach(x => { (x === '1' ? keep : old)[x] = c[k][x]; }); c[k] = keep; if (Object.keys(old).length) lg[k] = old; } });
-                if (c.cc) { lg.cc = c.cc; delete c.cc; }
-                if (Object.keys(lg).length) c.legacy = Object.assign(c.legacy || {}, lg);
-                c.v = 2;
-            }
-            if (c.v === 2) {   // v2 → v3: 글자 2번이 'O'(원)에서 '^'(산 모양)로 바뀜 — 문구는 그대로 이어받고, 원 모양으로 학습시킨 '내 필기'만 legacy 로 옮겨 둔다(지우지는 않음)
-                if (c.smp && c.smp['2']) { c.legacy = Object.assign(c.legacy || {}, { smpO: c.smp['2'] }); delete c.smp['2']; }
-                c.v = 3;
-            }
-            return c;
-        } catch (e) { return {}; }
-    }
-    function nbTpWrite(fn) { try { const c = nbTpRead(); fn(c); c.v = 3; localStorage.setItem(NB_TP_KEY, JSON.stringify(c)); return true; } catch (e) { return false; } }
     const NB_PERSONNEL = [
         ['김지훈', '(0700-1600)(U)', 'U07LD5HA6KC'], ['호덕진', '(0700-1600)(U)', 'U0AQ3C9SC2J'],
         ['김경환', '(0800-1700)(U)', 'U0837ER4DH7'], ['박효선', '(0800-1700)(U)', 'U07PFT5K2GN'],
@@ -5490,7 +5440,6 @@
         ['안대관', '(2330-0830)(U)', 'U07E4DMLYR3'],
     ];
     const nbCopyInfo = (() => {
-        const BODY = '123';                                   // 붙여넣은 뒤 직접 바꿀 자리
         const KEY = 'neubie_copy_cfg';
         let tagMode = 'name';                                 // 'name' → @이름(시간)(U) · 'id' → <@슬랙ID> (슬랙에서 태그로 바뀌는지 시험용)
         try { const c = JSON.parse(localStorage.getItem(KEY) || 'null'); if (c && (c.tagMode === 'name' || c.tagMode === 'id')) tagMode = c.tagMode; } catch (e) {}
@@ -5533,18 +5482,6 @@
             const p = PMAP.get(name);
             if (!p) return '@' + name;
             return tagMode === 'id' ? '<@' + p[2] + '>' : '@' + p[0] + p[1];
-        }
-        function build() {
-            const robot = robotName(), names = currentNames();
-            const cc = names && names.length ? 'cc. ' + names.map(tag).join(' ') + ' ' : '';
-            const esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-            // 서식(html)쪽 이름표는 슬랙 멘션 링크(https://slack.com/team/슬랙ID)로 만든다 → 슬랙에 붙여넣으면 자동완성 목록·엔터 없이 바로 태그가 된다.
-            // (명단에 슬랙ID가 없는 이름은 링크 없이 @이름 글자만)
-            const mention = n => { const p = PMAP.get(n); return p ? '<a href="https://slack.com/team/' + esc(p[2]) + '" data-link-type="mention" data-slack-id="' + esc(p[2]) + '">@' + esc(p[0] + p[1]) + '</a>' : esc('@' + n); };
-            const ccHtml = names && names.length ? 'cc. ' + names.map(mention).join(' ') + ' ' : '';
-            // 일반 텍스트(text/plain) + 서식 텍스트(text/html: 기체명만 굵게). 붙여넣는 곳이 서식을 지원하면(슬랙 등) 기체명만 굵게 들어간다.
-            return { robot, names, text: robot ? robot + '\n\n' + BODY + (cc ? '\n\n' + cc : '') : '',
-                html: robot ? '<p><b>' + esc(robot) + '</b></p><p><br></p><p>' + esc(BODY) + '</p>' + (ccHtml ? '<p><br></p><p>' + ccHtml + '</p>' : '') : '' };
         }
         // 토스트: 화면 위 가운데에 세로로 쌓인다(새 토스트가 아래에 붙음, 최대 5개). 같은 문구가 이미 떠 있으면 새로 쌓지 않고 시간만 연장한다.
         // kind: 생략=초록(성공) · true=빨강(실패) · 'info'=파랑(확인용) · 'roster'=어두운 색(현황 표). ms: 떠 있는 시간(기본 2000)
@@ -5626,37 +5563,13 @@
                 document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok ? 'plain' : '';
             } catch (e) { return ''; }
         }
-        async function copy() {
-            const now = Date.now(); if (now - lastAt < 400) return false; lastAt = now;   // 연속 입력 방지
-            const b = build();
-            if (!b.robot) { toast('⚠️ 기체명을 찾지 못했어요 (일반 접속 페이지에서 사용)', true); return false; }
-            const ok = await write(b.text, b.html);
-            if (!ok) { toast('⚠️ 복사 실패 — 화면을 한 번 클릭하고 다시 눌러 주세요', true); return false; }
-            toast('✅ 복사 완료!' + (b.names === null ? ' (근무자 확인 안 됨 — 이름표 없이 복사)' : !b.names.length ? ' (현시각 근무자 없음)' : '') + (ok === 'plain' ? ' (서식 없이)' : ''));
-            return true;
-        }
-        // ── 커스텀 문구(□ △ ○ ×) ──────────────────────────────────────────────
+        // ── R3 복사 문구(고정) ──────────────────────────────────────────────
         // 문구는 [[글자, 굵게0/1], …] 조각 목록으로 저장한다(줄바꿈은 글자 안의 \n). 복사할 때마다 저장소에서 새로 읽는다.
         //  · @이름 또는 @이름(0900-1800)(U): 근무자 명단에 있으면 슬랙 멘션 링크로(엔터 없이 바로 태그), 없으면 글자 그대로.
         //  · {기체}: 지금 보고 있는 기체명 · {다중}(={담당}): 현시각 다중 모니터링 이름표(들) · {띠띠}: 현시각 과학관 이름표(들) — 글자 사이에 넣어 쓰는 선택 기능.
+        // R3 문구는 고정이다(설정창·저장 없음): {기체}(굵게) / 빈 줄 / 123 / 빈 줄 / cc. {다중}
+        const FIXED_PHRASE = [['{기체}', 1], ['\n\n123\n\ncc. {다중}', 0]];
         const NAMES_DESC = NB_PERSONNEL.map(x => x[0]).sort((a, b) => b.length - a.length);
-        function normRuns(r) {
-            if (!Array.isArray(r)) return [];
-            const out = []; let total = 0;
-            for (const x of r) {
-                if (!Array.isArray(x)) continue;
-                let t = String(x[0] == null ? '' : x[0]).replace(/\r/g, '').replace(/\u00a0/g, ' ');
-                if (!t) continue;
-                if (total + t.length > 2000) t = t.slice(0, 2000 - total);   // 한 문구 2000자 상한
-                total += t.length; const b = x[1] ? 1 : 0;
-                if (out.length && out[out.length - 1][1] === b) out[out.length - 1][0] += t; else out.push([t, b]);
-                if (total >= 2000) break;
-            }
-            while (out.length) { const l = out[out.length - 1], t = l[0].replace(/\s+$/, ''); if (t) { l[0] = t; break; } out.pop(); }   // 끝의 공백·빈 줄은 버림
-            return out;
-        }
-        function phrase(n) { const c = nbTpRead(); return normRuns(c.ph && c.ph[String(n)]); }
-        function setPhrase(n, runs) { const r = normRuns(runs); return nbTpWrite(c => { c.ph = c.ph || {}; if (r.length) c.ph[String(n)] = r; else delete c.ph[String(n)]; }); }
         // 현시각 과학관(띠띠) 담당: 오늘 업무 중 '국립과학관' 임무 담당자. 다중(:50 기준)과 달리 정각 기준 — H시 담당 = H:00 ~ 다음 H:00 (임무 시간이 그 한 시간과 겹치는 사람, 여럿이면 모두).
         // 반환: 이름 배열 / 업무 목록을 아직 못 받았으면 null.  (오늘 국립과학관 업무가 없으면 빈 배열)
         function ttiddiNames() { return missionNames(c => c.includes('국립과학관')); }
@@ -5742,9 +5655,8 @@
             }
             return out;
         }
-        function buildCustom(n) {
-            const runs = phrase(n);
-            if (!runs.length) return { empty: true };
+        function buildCustom() {
+            const runs = FIXED_PHRASE;
             let robotMissing = false, namesState = 'ok';
             const notes = [], note = x => { if (!notes.includes(x)) notes.push(x); };
             const items = [];
@@ -5770,24 +5682,22 @@
             const lastIt = items[items.length - 1], tail = lastIt && lastIt.k === 'm' ? ' ' : '';   // 이름표로 끝나면 뒤에 공백(이어 쓸 때 태그에 붙지 않게)
             const text = lines.map(l => l.map(it => it.k === 'm' ? tag(it.name) : it.s).join('')).join('\n') + tail;
             const html = lines.map(l => l.length ? '<p>' + l.map(it => it.k === 'm' ? mHtml(it.name) : (it.b ? '<b>' + sp(it.s) + '</b>' : sp(it.s))).join('') + (l === lines[lines.length - 1] ? tail : '') + '</p>' : '<p><br></p>').join('');
-            if (!text.trim()) return { empty: true };   // 본문이 비었으면 복사할 것이 없음
-            return { n, text, html, robotMissing, namesState, notes };
+            return { text, html, robotMissing, namesState, notes };
         }
-        async function copyCustom(n) {
+        async function copyCustom() {
             const now = Date.now(); if (now - lastAt < 400) return false; lastAt = now;
-            const b = buildCustom(n);
-            if (b.empty) { toast('⚠️ 커스텀 문구가 비어 있어요', true); return false; }
+            const b = buildCustom();
             if (b.robotMissing) { toast('⚠️ 기체명을 찾지 못했어요 ({기체} 사용 중 — 일반 접속 페이지에서 사용)', true); return false; }
             const ok = await write(b.text, b.html);
             if (!ok) { toast('⚠️ 복사 실패 — 화면을 한 번 클릭하고 다시 눌러 주세요', true); return false; }
             toast('✅ 복사됨' + b.notes.map(x => ' (' + x + ')').join('') + (ok === 'plain' ? ' (서식 없이)' : ''));
             return true;
         }
-        // R3: 커스텀 문구가 있으면 그것을, 비어 있으면 기본 형식(기체명+123+cc.)을 복사
-        function copyPad() { return phrase(1).length ? copyCustom(1) : copy(); }
+        // R3: 고정 문구 복사
+        const copyPad = copyCustom;
         return {
-            copyPad, copyCustom, roster, ttiddiNames, gangnamNames, subNames, currentNames, phrase, setPhrase, customText: n => buildCustom(n).text, customHtml: n => buildCustom(n).html, toast,
-            copy, text: () => build().text, html: () => build().html, tagMode(m) { if (m === 'name' || m === 'id') { tagMode = m; try { localStorage.setItem(KEY, JSON.stringify({ tagMode: m })); } catch (e) {} } return tagMode; },
+            copyPad, roster, ttiddiNames, gangnamNames, subNames, currentNames, text: () => buildCustom().text, html: () => buildCustom().html, toast,
+            copy: copyPad, tagMode(m) { if (m === 'name' || m === 'id') { tagMode = m; try { localStorage.setItem(KEY, JSON.stringify({ tagMode: m })); } catch (e) {} } return tagMode; },
         };
     })();
     if (FEATURE_SWITCH.copyInfo) window.nbCopy = nbCopyInfo;
@@ -5796,11 +5706,10 @@
         SECTION 13-4. 패드 스틱 클릭 — L3 = 담당자 현황 토스트 · R3 = 기체 복사 (+ 클릭할 때마다 짧은 진동)
        ------------------------------------------------------------
         · 브라우저 게임패드 API(navigator.getGamepads)만 쓴다. DualSense 전용(WebHID) 기능은 없다 — 표준 매핑 패드면 어떤 패드든 같은 버튼 번호(L3=10, R3=11)로 동작.
-        · L3(왼쪽 스틱 클릭) → 현시각 담당자 현황 토스트(다중 / 과학관 / 강남구, 5초). R3(오른쪽 스틱) 짧은 클릭(0.2초 미만, 떼는 순간) → 기체명 복사(커스텀 문구 한 칸, 비어 있으면 기본 '기체명+123+cc.'). R3 를 0.2초 이상 누르고 있으면 → 복사 대신 '횡단하기'(누르고 있는 중 0.2초 시점에 1회).
+        · L3(왼쪽 스틱 클릭) → 현시각 담당자 현황 토스트(다중 / 과학관 / 강남구, 5초). R3(오른쪽 스틱) 짧은 클릭(0.2초 미만, 떼는 순간) → 기체명 복사(고정 문구). R3 를 0.2초 이상 누르고 있으면 → 복사 대신 '횡단하기'(누르고 있는 중 0.2초 시점에 1회).
         · 두 버튼 모두 누르는 순간 '짧은 진동'이 고정으로 한 번(80ms, 설정 없음). 크롬 표준 진동(vibrationActuator)을 쓴다 — 패드/OS가 지원하지 않으면 진동만 조용히 생략된다.
         · 동작 대상은 NB_COPY_USERS 에 있는 사용자뿐(저장된 성명 기준, 매번 확인). 다른 사용자는 L3/R3 를 눌러도 이 스크립트가 아무 것도 하지 않는다.
         · '횡단하기' 롱프레스: NB_COPY_USERS 사용자는 여기서 처리(hotkeys 의 clickCrossButton 사용 — hotkeys 스위치가 꺼져 있으면 횡단하기만 빠짐). 그 외 사용자(HIDDEN_CROSS_USERS)는 hotkeys 의 기존 폴러가 그대로 처리.
-        · 문구 설정창: Alt+Q 대시보드 다크/라이트 버튼 오른쪽의 📋 버튼(NB_COPY_USERS 일 때만 보임) → 일일 업무 카드 자리에 뜬다. 굵게(B / Ctrl+B)·줄바꿈·@이름·{기체}·{다중}·{띠띠} 지원.
         · 비상 스위치: FEATURE_SWITCH.copyInfo = false → 이 모듈도 설치되지 않는다(타이머·이벤트 없음).
         · 콘솔: nbPadStick.status() / nbPadStick.vibrate() (진동만 시험) / nbPadStick.l3() · nbPadStick.r3() (패드 없이 같은 동작 시험)
        ============================================================ */
@@ -5855,83 +5764,6 @@
             r3Tick(now.R3);
         }
         setInterval(tick, 40);   // 짧은 클릭(약 0.1초)도 놓치지 않도록 40ms 간격 — 패드가 없으면 getGamepads() 한 번뿐이라 부하는 거의 없음
-
-        // ── 문구 설정창(대시보드 📋 버튼) — 커스텀 문구 한 칸 ──
-        function domToRuns(root) {   // 입력칸(contenteditable) → [[글자, 굵게0/1], …]  (줄바꿈은 글자 안의 \n)
-            const runs = [], push = (t, b) => { if (t) runs.push([t, b ? 1 : 0]); };
-            const bold = el => { const fw = el.style && el.style.fontWeight; return el.tagName === 'B' || el.tagName === 'STRONG' || fw === 'bold' || +fw >= 600; };
-            (function walk(node, b) {
-                for (const c of node.childNodes) {
-                    if (c.nodeType === 3) push(c.nodeValue.replace(/​/g, ''), b);
-                    else if (c.nodeType === 1) {
-                        if (c.tagName === 'BR') push('\n', 0);
-                        else if (c.tagName === 'DIV' || c.tagName === 'P') { if (runs.length && !/\n$/.test(runs[runs.length - 1][0])) push('\n', 0); walk(c, b || bold(c)); }
-                        else walk(c, b || bold(c));
-                    }
-                }
-            })(root, false);
-            return runs;
-        }
-        function fillEditor(ed, runs) {
-            ed.textContent = '';
-            for (const [t, bd] of runs) t.split('\n').forEach((part, i) => { if (i) ed.appendChild(document.createElement('br')); if (part) { const tn = document.createTextNode(part); if (bd) { const e = document.createElement('b'); e.appendChild(tn); ed.appendChild(e); } else ed.appendChild(tn); } });
-        }
-        function buildPanel(T) {
-            const box = document.createElement('div');
-            box.className = 'nb-copy-box';
-            box.style.cssText = `background:transparent;color:${T.text};pointer-events:auto;width:100%;box-sizing:border-box;font-size:12px;line-height:1.35;`;
-            const st = document.createElement('style');
-            st.textContent = `.nb-tp-ed:empty:before{content:attr(data-ph);color:${T.muted};opacity:.7;pointer-events:none}.nb-tp-ed b{font-weight:800}`;
-            box.appendChild(st);
-            const field = `background:${T.field};color:${T.text};border:1px solid ${T.line};border-radius:6px;font-size:12px;box-sizing:border-box;`;
-            const mkBtn = (text, fn, color) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.style.cssText = `background:${color};color:#fff;border:0;border-radius:7px;padding:0 10px;height:24px;cursor:pointer;font-size:12px;flex:none;white-space:nowrap;`; b.addEventListener('click', fn); return b; };
-            const row = (...els) => { const d = document.createElement('div'); d.style.cssText = 'display:flex;align-items:center;gap:6px;margin:4px 0;flex-wrap:wrap;'; d.append(...els); return d; };
-            const lab = t => { const x = document.createElement('span'); x.textContent = t; x.style.cssText = `color:${T.muted};font-size:12px;`; return x; };
-            const x = document.createElement('button'); x.textContent = '✕';
-            x.style.cssText = 'position:absolute;top:6px;right:8px;background:transparent;border:none;color:#aaa;font-size:20px;cursor:pointer;padding:4px 8px;border-radius:6px;';
-            x.onmouseenter = () => { x.style.color = T.isDark ? '#fff' : '#000'; }; x.onmouseleave = () => { x.style.color = '#aaa'; };
-            x.onclick = () => window.hideSharedPopup && window.hideSharedPopup();
-            const title = document.createElement('div'); title.innerHTML = nbIcon('clip', 16, T.accent) + '<span style="margin-left:6px;">기체 복사 문구</span>';
-            title.style.cssText = 'font-size:14px;font-weight:700;display:flex;align-items:center;margin:0 28px 4px 0;';
-            const sub = lab('R3(오른쪽 스틱 클릭)를 누르면 이 문구가 복사돼요 · L3(왼쪽 스틱 클릭) = 담당자 현황 · 둘 다 짧은 진동');
-            // 굵게 버튼
-            let ed = null;
-            const boldCss = on => `background:${on ? '#2563eb' : T.field};color:${on ? '#fff' : T.text};border:1px solid ${on ? '#2563eb' : T.line};border-radius:6px;width:26px;height:22px;font-weight:900;font-size:13px;cursor:pointer;padding:0;flex:none;`;
-            const boldBtn = document.createElement('button'); boldBtn.type = 'button'; boldBtn.textContent = 'B'; boldBtn.title = '선택한 글자를 굵게/굵게 해제 (Ctrl+B)'; boldBtn.style.cssText = boldCss(false);
-            const syncBold = () => { let on = false; try { on = !!ed && document.activeElement === ed && document.queryCommandState('bold'); } catch (e) {} boldBtn.style.cssText = boldCss(on); };
-            const doBold = () => { if (!ed || !ed.isConnected) return; ed.focus(); document.execCommand('bold'); ed.dispatchEvent(new Event('input')); syncBold(); };
-            boldBtn.addEventListener('mousedown', e => e.preventDefault());   // 버튼을 눌러도 입력칸의 선택/커서가 풀리지 않게
-            boldBtn.addEventListener('click', doBold);
-            const onSel = () => { if (!box.isConnected) { document.removeEventListener('selectionchange', onSel); return; } syncBold(); };
-            document.addEventListener('selectionchange', onSel);
-            const hint = lab('Enter 줄바꿈 · @이름=슬랙 태그 · {기체} {다중} {띠띠}');
-            hint.title = '· Enter: 줄바꿈 · B / Ctrl+B: 굵게\n· @이름 또는 @이름(0900-1800)(U): 근무자 명단에 있으면 슬랙 멘션 링크로 복사 → 슬랙에서 엔터 없이 바로 태그\n· {기체}: 지금 보고 있는 기체명\n· {다중}: 현시각 다중 모니터링 담당 이름표 · {띠띠}: 현시각 부산국립과학관 담당 이름표\n· 비워 두면 R3 는 기본 형식(기체명 / 123 / cc. 담당)을 복사합니다';
-            // 입력칸(커스텀 문구 한 칸 — 저장 슬롯 1)
-            ed = document.createElement('div'); ed.contentEditable = 'true'; ed.spellcheck = false; ed.className = 'nb-tp-ed'; ed.dataset.ph = '커스텀 문구 (비워 두면 기본 형식 복사)';
-            ed.style.cssText = field + 'width:100%;min-height:96px;max-height:220px;overflow-y:auto;padding:5px 8px;white-space:pre-wrap;word-break:break-word;outline:none;line-height:1.4;';
-            fillEditor(ed, nbCopyInfo.phrase(1));
-            const save = () => nbCopyInfo.setPhrase(1, domToRuns(ed));
-            ed.addEventListener('input', save);
-            ed.addEventListener('focus', syncBold);
-            ed.addEventListener('blur', save);
-            ['keydown', 'keyup', 'keypress'].forEach(t => ed.addEventListener(t, e => { if (!e.altKey) e.stopPropagation(); }));   // 입력 중 키가 NCC 페이지 단축키로 새지 않게(Alt+Q는 통과)
-            ed.addEventListener('keydown', e => {
-                if (e.key === 'Enter') { e.preventDefault(); document.execCommand('insertLineBreak'); }
-                else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'b' || e.key === 'B')) { e.preventDefault(); doBold(); }
-            });
-            ed.addEventListener('paste', e => {   // 서식·그림은 버리고 글자만(줄바꿈 유지)
-                e.preventDefault();
-                const t = ((e.clipboardData && e.clipboardData.getData('text/plain')) || '').replace(/\r/g, '');
-                t.split('\n').forEach((line, i) => { if (i) document.execCommand('insertLineBreak'); if (line) document.execCommand('insertText', false, line); });
-            });
-            ed.addEventListener('drop', e => e.preventDefault());
-            const testCopy = mkBtn('📋 복사해 보기', () => { save(); nbCopyInfo.copyPad(); }, '#0e7490'); testCopy.title = 'R3 를 눌렀을 때와 같은 결과로 지금 복사해 봅니다';
-            const testRoster = mkBtn('👥 현황 보기', () => nbCopyInfo.roster(), '#6b7280'); testRoster.title = 'L3 를 눌렀을 때와 같은 현황 토스트';
-            const testVib = mkBtn('📳 진동 시험', () => { const ok = vibrate(Array.from(navigator.getGamepads ? navigator.getGamepads() : []).find(p => p && p.connected)); nbCopyInfo.toast(ok ? '📳 진동 보냄' : '⚠️ 진동을 보낼 수 있는 패드를 찾지 못했어요', !ok); }, '#6b7280'); testVib.title = '고정 진동(80ms)을 한 번 보내 봅니다';
-            box.append(x, title, sub, row(boldBtn, hint), ed, row(testCopy, testRoster, testVib));
-            return box;
-        }
-        window.nbCopyPanel = { build: buildPanel };   // 대시보드(Alt+Q)의 📋 버튼이 사용
 
         window.nbPadStick = {
             vibrate() { return vibrate(Array.from(navigator.getGamepads ? navigator.getGamepads() : []).find(p => p && p.connected)); },
