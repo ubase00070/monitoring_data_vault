@@ -12,11 +12,13 @@
     //                   기체 선택 모달 우측 고정, 삭제 확인창 기체명 표기
     //  drivingStatusBar 개입카드(/remote/multiple/driving) 페이지 레이아웃 재정렬 전체 —
     //                   상태바 상단 이동, 헤더/임무바/여백 압축, '다음 개입 요청' 자동 OFF
+    //  hotkeys          게임패드 커스텀 핫키 전체 — D-PAD 좌우 밝기·아래 자동정지, R3 길게 눌러 횡단하기
     //  copyInfo         패드 스틱 클릭 — L3: 담당자 현황 토스트(다중/과학관/강남구), R3: 기체명 복사(커스텀 문구 한 칸) + 클릭 시 짧은 진동 고정 (설정창: Alt+Q 대시보드 테마 버튼 오른쪽 📋 버튼, 사용자명이 NB_COPY_USERS 일 때만 보임)
     // ══════════════════════════════════════════════════════════════════════════
     const FEATURE_SWITCH = Object.freeze({
         multiHelper: true,
         drivingStatusBar: true,
+        hotkeys: true,
         copyInfo: true,       // 패드 스틱 클릭 — L3(왼쪽 스틱): 현시각 담당자 현황 토스트 / R3(오른쪽 스틱): 기체명 복사(커스텀 문구 한 칸, 비면 기본 '기체명+123+cc.') / 둘 다 클릭 시 짧은 진동 (콘솔 nbCopy.copy() = 기본 복사)
     });
     window.nbSwitch = FEATURE_SWITCH;   // 콘솔 확인용(읽기 전용): nbSwitch
@@ -2771,16 +2773,29 @@
         }
 
 
-
-        // 🎮 컨트롤러 테스터 줄 — ON/OFF 스위치 없이 줄을 누르면 테스터 팝업이 열린다
-        const gamepadToggleUI = createToggleRow(nbIcon('gamepad', 19, '#0e7490'), '컨트롤러 테스트', false, () => {},
+        const gamepadToggleUI = createToggleRow(nbIcon('gamepad', 19, '#0e7490'), FEATURE_SWITCH.hotkeys ? '패드 키변경/테스트' : '패드 키변경/테스트 (관리자 잠금)', !isDpadBindingOff(),
+            (on) => {
+                localStorage.setItem('neubie_dpad_binding', on ? 'on' : 'off');
+            },
             () => {
-                if (window.isSharedPopupOpen && window.isSharedPopupOpen('gamepad-tester')) window.hideSharedPopup();
-                else if (window.openGamepadTesterOverlay) window.openGamepadTesterOverlay();
+                if (window.isSharedPopupOpen && window.isSharedPopupOpen('gamepad-menu')) {
+                    window.hideSharedPopup();
+                } else {
+                    openGamepadMenuOverlay();
+                }
             }
         );
         const gamepadBtn = gamepadToggleUI.row;
-        { const sw = gamepadBtn.querySelector('label'); if (sw) sw.style.display = 'none'; }
+        if (!FEATURE_SWITCH.hotkeys) {   // 비상 스위치 OFF → 다중 도우미 토글과 같은 회색 잠금 표시
+            gamepadToggleUI.input.disabled = true;
+            gamepadBtn.style.opacity = '0.45'; gamepadBtn.style.filter = 'grayscale(1)'; gamepadBtn.style.cursor = 'not-allowed';
+        }
+        // 게임패드 가이드 오버레이(#gp-toggle)에서 토글해도 이 행이 즉시 반영되도록 전역 sync 함수 노출
+        window.syncGamepadTile = () => {
+            const on = !isDpadBindingOff();
+            gamepadToggleUI.input.checked = on;
+            gamepadToggleUI.applyVisual(on);
+        };
 
         headerContainer.appendChild(titleWrap);
         headerContainer.appendChild(nameArea);
@@ -3143,13 +3158,13 @@
             showSharedPopup('queue-info', queueInfoBox);
         };
 
-        // 아래 줄 좌측: 토글 카드(맵 최적화 / 다중 도우미 / 컨트롤러 테스트) + 스케줄표·좌석도 버튼
+        // 아래 줄 좌측: 토글 카드(맵 최적화 / 다중 도우미 / 패드) + 스케줄표·좌석도 버튼
         const toggleCard = document.createElement('div');
         toggleCard.style.cssText = `display:flex; flex-direction:column; flex:1; min-height:0; padding:4px 10px; box-sizing:border-box; border:1px solid transparent; border-radius:18px; background:${rainbowBg(T.card)}; box-shadow:${T.cardShadow};`;
         toggleCard.appendChild(mapToggle);
         toggleCard.appendChild(queueToggle);
         toggleCard.appendChild(gamepadBtn);
-        gamepadBtn.style.borderBottom = 'none';   // 마지막 줄 구분선 없음
+        if (gamepadBtn.style) gamepadBtn.style.borderBottom = 'none';
 
         const scheduleCard = document.createElement('button');
         scheduleCard.type = 'button';
@@ -3869,6 +3884,14 @@
 		return NEUBIE_HOSTS.some(h => location.href.includes(`${h}/ko/remote/multiple/monitoring`));
 	}
 
+    // 게임패드 커스텀 바인딩 — 명시적으로 켜거나 끈 적이 없으면 기본 ON
+	function isDpadBindingOff() {
+		if (!FEATURE_SWITCH.hotkeys) return true;   // 비상 스위치 OFF: 개인 설정과 무관하게 항상 OFF
+		const stored = localStorage.getItem('neubie_dpad_binding');
+		if (stored === 'off') return true;
+		if (stored === 'on') return false;
+		return false;
+	}
 
     /* ============================================================
         SECTION 9. 전체 밝기 마스터 컨트롤
@@ -4746,6 +4769,26 @@
                 .catch(()=>{ status.textContent='로드 실패'; dot.style.background='#ef4444'; });
             }
 
+            window.openGamepadMenuOverlay = function() {
+                const T = getNbTheme();
+                const box = document.createElement('div');
+                box.style.cssText = `background:${T.card}; color:${T.text}; border-radius:16px; padding:20px; width:100%; box-sizing:border-box; box-shadow:0 4px 40px rgba(0,0,0,0.7); pointer-events:auto;`;
+                box.innerHTML = `
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+                        <span style="font-size:16px;font-weight:700;">🎮 패드 기능 & 테스터</span>
+                        <button id="gpm-close" style="position:absolute; top:6px; right:8px; background:transparent; border:none; color:#aaa; font-size:20px; cursor:pointer; line-height:1; padding:4px 8px; border-radius:6px; transition:color 0.2s;">✕</button>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:8px;">
+                        <button id="gpm-guide" style="padding:10px; border-radius:8px; border:1px solid ${T.border}; background:transparent; color:${T.text}; cursor:pointer; text-align:left; font-size:14px;">🕹️ D-PAD 기능 변경점 설명</button>
+                        <button id="gpm-tester" style="padding:10px; border-radius:8px; border:1px solid ${T.border}; background:transparent; color:${T.text}; cursor:pointer; text-align:left; font-size:14px;">🎮 컨트롤러 기능 작동 테스터</button>
+                    </div>
+                `;
+                box.querySelector('#gpm-close').onclick = () => window.hideSharedPopup();
+                { const _x = box.querySelector('#gpm-close'); const _d = getNbTheme().isDark; _x.onmouseenter = () => { _x.style.color = _d ? '#fff' : '#000'; }; _x.onmouseleave = () => { _x.style.color = '#aaa'; }; }
+                box.querySelector('#gpm-guide').onclick = () => openGamepadGuideOverlay();
+                box.querySelector('#gpm-tester').onclick = () => openGamepadTesterOverlay();
+                window.showSharedPopup('gamepad-menu', box);
+            };
 
             // 실시간 컨트롤러 테스터 — 사용자가 벡터화한 xbox_skeleton.svg 원본(여백 크롭) + 버튼별 투명 오버레이 + 스틱 기울임 시 캡 이동
             window.openGamepadTesterOverlay = function() {
@@ -4883,6 +4926,23 @@
                     requestAnimationFrame(gpTesterLoop);
                 }
                 requestAnimationFrame(gpTesterLoop);
+            };
+
+            window.openGamepadGuideOverlay = function() {
+                const box = document.createElement('div');
+                box.dataset.fit = '1';
+                { const TT = getNbTheme(); box.style.cssText = `background:${TT.isDark ? '#1e1e2e' : TT.card}; color:${TT.isDark ? '#e2e8f0' : TT.text}; width:100%; box-sizing:border-box; pointer-events:auto;`; }
+                box.innerHTML = `
+                    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; gap:10px; flex:none;">
+                        <span style="font-size:15px; font-weight:700;">🎮 D-PAD 기능 변경점 설명</span>
+                        <button id="gp-close" style="position:absolute; top:6px; right:8px; background:transparent; border:none; color:#aaa; font-size:20px; cursor:pointer; line-height:1; padding:4px 8px; border-radius:6px; transition:color 0.2s;">✕</button>
+                    </div>
+                    <img src="https://raw.githubusercontent.com/ubase00070/monitoring_data_vault/main/ego_trippin/xbox_binding.jpg"
+                         style="border-radius:8px; display:block; width:100%; flex:1; min-height:0; object-fit:contain;" />
+                `;
+                box.querySelector('#gp-close').onclick = () => window.hideSharedPopup();
+                { const _x = box.querySelector('#gp-close'); const _d = getNbTheme().isDark; _x.onmouseenter = () => { _x.style.color = _d ? '#fff' : '#000'; }; _x.onmouseleave = () => { _x.style.color = '#aaa'; }; }
+                window.showSharedPopup('gamepad-guide', box);
             };
 
 			// 그 외 페이지는 기존 대시보드
@@ -5097,17 +5157,193 @@
     setTimeout(() => patchDrivingPageLayout(), 3000);
     setTimeout(() => patchDrivingPageLayout(), 6000);
 
-    // ── R3 길게 → 사이드바 '횡단하기' 클릭 (SECTION 13-4 의 NB_COPY_USERS R3 롱프레스가 window.nbClickCross 로 부른다) ──
-    window.nbClickCross = () => {
-        const norm = s => (s || '').replace(/\s+/g, '');
-        const find = scope => [...scope.querySelectorAll('div,button,span')]
-            .filter(el => { const t = norm(el.textContent); return t.startsWith('횡단하기') && t.length <= 8; });
-        // 사이드바(aside)에서 먼저 찾고, 없으면(신버전 /new 등 레이아웃이 다른 경우) 문서 전체에서 찾는다
-        const hits = find(document.querySelector('aside') || document);
-        const all = hits.length ? hits : find(document);
-        const el = all[all.length - 1];   // 문서 순서상 마지막 = 가장 안쪽 (클릭은 상위로 버블링)
-        if (el && !el.closest('[disabled],[aria-disabled="true"]')) el.click();
-    };
+	// ── 게임패드 바인딩 ──
+	if (FEATURE_SWITCH.hotkeys && !window.neubieGamepadBound) {   // 비상 스위치 OFF면 100ms 폴링 타이머 자체를 만들지 않음
+	    window.neubieGamepadBound = true;
+	    let dpadWasPressed = { up: false, right: false, down: false, left: false };
+
+        // ── 히든 기능: 우측 스틱 클릭(R3) 길게 → 사이드바 '횡단하기' 버튼 클릭 ──
+        //  · NB_COPY_USERS 사용자는 이 폴러를 쓰지 않는다 — 그쪽은 SECTION 13-4 가 R3 를 직접 처리(짧은 클릭=기체 복사, 0.2초 이상 누름=횡단하기, 같은 clickCrossButton 을 window.nbClickCross 로 불러 씀)
+        //  · 스크립트 로드 시점에 이름이 HIDDEN_CROSS_USERS 에 있어야 활성 (이름 변경 후 새로고침 필요)
+        //  · 활성 이후에도 매 틱 현재 이름을 재확인 → 이름이 바뀌면 즉시 비활성
+        const HIDDEN_CROSS_USERS = ['이민수'];   // ← 이름 추가는 여기: ['이민수', '홍길동']  (※ NB_COPY_USERS 사용자는 이 폴러 대신 SECTION 13-4 가 처리하므로 이 목록에 있어도 여기선 꺼진다)
+        const isHiddenCrossUser = () => { const n = localStorage.getItem('neubie_user_name') || ''; return HIDDEN_CROSS_USERS.includes(n) && !NB_COPY_USERS.includes(String(n).trim()); };
+        const HIDDEN_CROSS_ARMED = isHiddenCrossUser();
+        const HIDDEN_CROSS_HOLD_MS = 200;   // 주행 중 오조작 방지용 길게 누르기
+        let r3HoldStart = null, r3Fired = false;
+        const resetR3 = () => { r3HoldStart = null; r3Fired = false; };
+        const clickCrossButton = () => {
+            const norm = s => (s || '').replace(/\s+/g, '');
+            const find = scope => [...scope.querySelectorAll('div,button,span')]
+                .filter(el => { const t = norm(el.textContent); return t.startsWith('횡단하기') && t.length <= 8; });
+            // 사이드바(aside)에서 먼저 찾고, 없으면(신버전 /new 등 레이아웃이 다른 경우) 문서 전체에서 찾는다
+            const hits = find(document.querySelector('aside') || document);
+            const all = hits.length ? hits : find(document);
+            const el = all[all.length - 1];   // 문서 순서상 마지막 = 가장 안쪽 (클릭은 상위로 버블링)
+            if (el && !el.closest('[disabled],[aria-disabled="true"]')) el.click();
+        };
+        window.nbClickCross = clickCrossButton;   // SECTION 13-4(NB_COPY_USERS 의 R3 롱프레스)가 같은 동작을 부른다
+        const handleR3Tick = (pressed) => {
+            if (!pressed) { resetR3(); return; }
+            if (r3HoldStart === null) r3HoldStart = performance.now();
+            else if (!r3Fired && performance.now() - r3HoldStart >= HIDDEN_CROSS_HOLD_MS) {
+                r3Fired = true;   // 떼기 전까지 1회만
+                clickCrossButton();
+            }
+        };
+
+        // ── 신버전 대응: data-qk 없는 라벨 버튼 하이브리드 파인더 ──
+        function findLabelButton(label) {
+            const aside = document.querySelector('aside');
+            const scope = aside || document;
+            return [...scope.querySelectorAll('button')]
+                .find(b => b.textContent.trim().startsWith(label));
+        }
+        function getLabelButtonState(label) {
+            const btn = findLabelButton(label);
+            if (!btn) return null;
+            return btn.textContent.trim().slice(label.length).trim();
+        }
+
+	    // 맵 헤드 방향 일치
+	    const syncMap = () => {
+	        const btn = document.querySelector('[data-qk="location-robot-sync-button"]');
+	        if (!btn) return;
+	        const opts = { bubbles: true, cancelable: true, view: window };
+	        btn.dispatchEvent(new MouseEvent('mousedown', opts));
+	        btn.dispatchEvent(new MouseEvent('mouseup', opts));
+	        btn.dispatchEvent(new MouseEvent('click', opts));
+	        setTimeout(() => {
+	            btn.dispatchEvent(new MouseEvent('mousedown', opts));
+	            btn.dispatchEvent(new MouseEvent('mouseup', opts));
+	            btn.dispatchEvent(new MouseEvent('click', opts));
+	        }, 400);
+	    };
+	
+	    // 밝기 조절 헬퍼
+        const changeBrightness = (direction) => {
+            // 신버전: hover 슬라이더
+            const rangeInput = document.querySelector('input[type="range"][min="0.5"][max="3"]');
+            if (rangeInput) {
+                const BRIGHTNESS_STEP = 0.1;
+                const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+                let val = parseFloat(rangeInput.value);
+                val = direction === 'up' ? Math.min(val + BRIGHTNESS_STEP, 3) : Math.max(val - BRIGHTNESS_STEP, 0.5);
+                val = Math.round(val * 10) / 10;
+                nativeSetter.call(rangeInput, val);
+                rangeInput.dispatchEvent(new Event('input', { bubbles: true }));
+                rangeInput.dispatchEvent(new Event('change', { bubbles: true }));
+                syncMap();
+                return;
+            }
+
+            // 구버전: 드롭다운 방식 (폴백)
+            const wrapper = document.querySelector('[data-qk="remote-robot-cam-brightness-select-select-wrapper"]')
+                        || document.querySelector('[data-qk="driving-robot-cam-brightness-select-select-wrapper"]');
+            const input = document.querySelector('[data-qk="remote-robot-cam-brightness-select"]')
+                    || document.querySelector('[data-qk="driving-robot-cam-brightness-select"]');
+            wrapper?.click();
+            setTimeout(() => {
+                const options = [...document.querySelectorAll(
+                    '[data-qk="remote-robot-cam-brightness-select-option"], [data-qk="driving-robot-cam-brightness-select-option"]'
+                )];
+                const currentVal = parseFloat(input?.value || '1');
+                const currentIdx = options.findIndex(o => parseFloat(o.textContent.replace('밝기 ', '')) === currentVal);
+                const nextIdx = direction === 'up'
+                    ? Math.min(currentIdx + 1, options.length - 1)
+                    : Math.max(currentIdx - 1, 0);
+                options[nextIdx]?.click();
+                syncMap();
+            }, 150);
+        };
+
+        // 화질 조절 헬퍼 (신규 — 오디오 select와 data-qk 중복이라 input value로 필터링)
+        const changeQuality = (direction) => {
+            const wrapper = [...document.querySelectorAll('[data-qk$="bitrate-select-select-wrapper"]')]
+                .find(el => {
+                    const inp = el.querySelector('input');
+                    return inp && /^[1-5]$/.test(inp.value);
+                });
+            if (!wrapper) return;
+
+            const input = wrapper.querySelector('input');
+            const labels = ['최소', '낮음', '중간', '높음', '최대'];
+            const currentIdx = parseInt(input.value, 10) - 1;
+
+            wrapper.click();
+            setTimeout(() => {
+                const options = [...document.querySelectorAll('[data-qk$="bitrate-select-option"]')];
+                const nextIdx = direction === 'up'
+                    ? Math.min(currentIdx + 1, labels.length - 1)
+                    : Math.max(currentIdx - 1, 0);
+                options[nextIdx]?.click();
+                syncMap();
+            }, 150);
+        };
+	
+
+	    setInterval(() => {
+			if(isDpadBindingOff()) return;
+	        const gp = navigator.getGamepads()[0];
+	        if (!gp) { resetR3(); return; }
+	        const isDrivingPage = location.href.includes('/remote/multiple/driving/')
+	                           || location.href.includes('/remote/robot/');
+	        if (!isDrivingPage) { resetR3(); return; }
+	        const padOnBtn = document.querySelector('[data-qk="remote-robot-controller-game-pad-segmented-control-ON"]')
+                            || document.querySelector('[data-qk="remote-robot-game-pad-segmented-control-ON"]');
+            const isGamepadOn = padOnBtn
+                ? padOnBtn.classList.contains('bg-white')
+                : getLabelButtonState('게임패드') === 'ON';
+	        if (!isGamepadOn) {
+	            dpadWasPressed = { up: false, right: false, down: false, left: false };
+	            resetR3();
+				return;
+	        }
+	
+	
+	        // D-pad right (15) — 밝기 올리기 + 맵 재동기화
+	        const rightBtn = gp.buttons[15];
+	        if (rightBtn?.pressed && !dpadWasPressed.right) {
+	            dpadWasPressed.right = true;
+	            changeBrightness('up');
+	        } else if (!rightBtn?.pressed) {
+	            dpadWasPressed.right = false;
+	        }
+	
+	        // D-pad down (13) — 자동 긴급 정지 토글 + 맵 재동기화
+	        const downBtn = gp.buttons[13];
+	        if (downBtn?.pressed && !dpadWasPressed.down) {
+	            dpadWasPressed.down = true;
+	            const el = document.querySelector('[data-qk="remote-robot-cam-adas-switch"]')
+                        || document.querySelector('[data-qk="driving-robot-cam-adas-switch"]');
+                if (el) {
+                    el.querySelector('label')?.click();
+                } else {
+                    findLabelButton('자동정지')?.click();
+                }
+	            syncMap();
+	        } else if (!downBtn?.pressed) {
+	            dpadWasPressed.down = false;
+	        }
+	
+	        // D-pad left (14) — 밝기 내리기 + 맵 재동기화
+	        const leftBtn = gp.buttons[14];
+	        if (leftBtn?.pressed && !dpadWasPressed.left) {
+	            dpadWasPressed.left = true;
+	            changeBrightness('down');
+	        } else if (!leftBtn?.pressed) {
+	            dpadWasPressed.left = false;
+	        }
+
+	        // R3 (11) — 히든: 길게 누르면 '횡단하기' (이름 조건은 위 HIDDEN_CROSS_* 참고)
+	        if (HIDDEN_CROSS_ARMED && isHiddenCrossUser()) {
+	            handleR3Tick(!!gp.buttons[11]?.pressed);
+	        } else {
+	            resetR3();
+	        }
+
+	    }, 100);
+	}
 
     // ══════════════════════════════════════════════════════════
     //  모니터링 생성 모달 위치 조정
@@ -5714,7 +5950,7 @@
         · L3(왼쪽 스틱 클릭) → 현시각 담당자 현황 토스트(다중 / 과학관 / 강남구, 5초). R3(오른쪽 스틱) 짧은 클릭(0.2초 미만, 떼는 순간) → 기체명 복사(커스텀 문구 한 칸, 비어 있으면 기본 '기체명+123+cc.'). R3 를 0.2초 이상 누르고 있으면 → 복사 대신 '횡단하기'(누르고 있는 중 0.2초 시점에 1회).
         · 두 버튼 모두 누르는 순간 '짧은 진동'이 고정으로 한 번(80ms, 설정 없음). 크롬 표준 진동(vibrationActuator)을 쓴다 — 패드/OS가 지원하지 않으면 진동만 조용히 생략된다.
         · 동작 대상은 NB_COPY_USERS 에 있는 사용자뿐(저장된 성명 기준, 매번 확인). 다른 사용자는 L3/R3 를 눌러도 이 스크립트가 아무 것도 하지 않는다.
-        · '횡단하기' 롱프레스: NB_COPY_USERS 사용자는 여기서 처리(window.nbClickCross 사용). 그 외 사용자(HIDDEN_CROSS_USERS)는 hotkeys 의 기존 폴러가 그대로 처리.
+        · '횡단하기' 롱프레스: NB_COPY_USERS 사용자는 여기서 처리(hotkeys 의 clickCrossButton 사용 — hotkeys 스위치가 꺼져 있으면 횡단하기만 빠짐). 그 외 사용자(HIDDEN_CROSS_USERS)는 hotkeys 의 기존 폴러가 그대로 처리.
         · 문구 설정창: Alt+Q 대시보드 다크/라이트 버튼 오른쪽의 📋 버튼(NB_COPY_USERS 일 때만 보임) → 일일 업무 카드 자리에 뜬다. 굵게(B / Ctrl+B)·줄바꿈·@이름·{기체}·{다중}·{띠띠} 지원.
         · 비상 스위치: FEATURE_SWITCH.copyInfo = false → 이 모듈도 설치되지 않는다(타이머·이벤트 없음).
         · 콘솔: nbPadStick.status() / nbPadStick.vibrate() (진동만 시험) / nbPadStick.l3() · nbPadStick.r3() (패드 없이 같은 동작 시험)
