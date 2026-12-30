@@ -126,14 +126,14 @@
     "subUser": "강철환"
   },
   {
-    "user": "김소연",
+    "user": "강철환",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "01:00",
     "subUser": "임다연"
   },
   {
-    "user": "강철환",
+    "user": "이준",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "02:00",
@@ -147,14 +147,14 @@
     "subUser": "최선호"
   },
   {
-    "user": "임다연",
+    "user": "최정기",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "04:00",
-    "subUser": "최정기"
+    "subUser": "이준"
   },
   {
-    "user": "김소연",
+    "user": "임다연",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "05:00",
@@ -467,17 +467,17 @@
       },
       {
         "time": "04:00",
-        "main": "임아연",
+        "main": "최선호",
         "sub": ""
       },
       {
         "time": "05:00",
-        "main": "임다연",
+        "main": "임아연",
         "sub": ""
       },
       {
         "time": "06:00",
-        "main": "김소연",
+        "main": "임다연",
         "sub": ""
       }
     ]
