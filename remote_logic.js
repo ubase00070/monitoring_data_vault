@@ -4406,7 +4406,15 @@
             const LS = 'nv_data_cache';
             const getCache = () => { try{ return JSON.parse(localStorage.getItem(LS)||'{}'); }catch(e){ return {}; } };
             const setCache = (k,v) => { try{ const c=getCache(); c[k]=v; localStorage.setItem(LS,JSON.stringify(c)); }catch(e){} };
-            const monthKey = d => { if(!d?.dates?.length) return ''; const [m]=d.dates[0].split('/').map(Number); return `${new Date().getFullYear()}-${String(m).padStart(2,'0')}`; };
+            // 데이터에는 '월/일'만 있으므로, 오늘과 가장 가까운 연도로 판단 (12월에 보는 1월 = 내년)
+            const monthKey = d => {
+                if(!d?.dates?.length) return '';
+                const [m]=d.dates[0].split('/').map(Number);
+                const now=new Date();
+                const gap=m-(now.getMonth()+1);
+                const y=now.getFullYear()+(gap<-6?1:gap>6?-1:0);
+                return `${y}-${String(m).padStart(2,'0')}`;
+            };
 
             box.innerHTML = `
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
@@ -4496,7 +4504,7 @@
                 const title = box.querySelector('#nso-cal-title');
                 if(!grid||!title||!scheduleData?.dates?.length) return;
                 const [m0]=scheduleData.dates[0].split('/').map(Number);
-                const year=new Date().getFullYear();
+                const year=Number(currentMonthKey.split('-')[0])||new Date().getFullYear();
                 title.textContent=`${year}년 ${m0}월`;
                 const dim=new Date(year,m0,0).getDate();
                 const today=new Date();
