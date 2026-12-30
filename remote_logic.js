@@ -2379,10 +2379,6 @@
                         <button id="btnCombined" class="sub-btn nb-g nb-g-mint" ${isTiddiActive ? '' : 'disabled'} style="flex:1; min-width:0; border-top-right-radius:0; border-bottom-right-radius:0;">${nbTileHtml(tiddiState.name, tiddiState.sub)}</button>
                         <button id="btnGangnam" class="sub-btn nb-g nb-g-mint${gnState.blink ? ' nb-yw-blink' : ''}" ${gnState.canCopy ? '' : 'disabled'} data-yw-key="${missionKey(gnState)}" style="flex:1; min-width:0; border-top-left-radius:0; border-bottom-left-radius:0; margin-left:-2px;">${nbTileHtml(gnState.name, gnState.sub)}</button>
                     </div>
-                    <div class="nb-row" style="display:flex; gap:0; min-width:0;">
-                        <button id="btnEmpty1" class="sub-btn nb-g nb-g-mint" disabled style="flex:1; min-width:0; border-top-right-radius:0; border-bottom-right-radius:0;">${nbTileHtml(' - ', '')}</button>
-                        <button id="btnEmpty2" class="sub-btn nb-g nb-g-mint" disabled style="flex:1; min-width:0; border-top-left-radius:0; border-bottom-left-radius:0; margin-left:-2px;">${nbTileHtml(' - ', '')}</button>
-                    </div>
                     <div style="height:1px; background:${T.border}; flex:none; margin:1px 0;"></div>
                     <div style="display:flex; gap:5px; min-width:0; flex:none; height:32px;">
                         <div style="position:relative; flex:2; min-width:0;">
@@ -2558,113 +2554,12 @@
         headerContainer.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; margin:0 0 10px; padding:0 4px; min-height:30px; box-sizing:border-box;';
 
         const title = document.createElement('h2');
-        title.textContent = '관제 도우미';
+        title.textContent = '뉴비고';
         title.style.cssText = `color:${T.text}; font-size:21px; letter-spacing:0; flex:0 1 auto; width:fit-content; margin:0; font-weight:900; white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis;`;
-
-        // ── 패치노트 NEW 뱃지 제어 ──────────────────────────────────
-		// 문자열을 넣으면 패치노트에 빨간 '`' 뱃지가 점멸하며 뜸.
-		// 빈 문자열('')로 비우면 뱃지가 사라짐.
-		const PATCH_NOTE_NEW_CONTENT = '';
-
-        // ── 패치노트 내용 ──────────────────────────────────────
-        // 아래 patchItems 배열에 버전별 내용을 추가하세요 (버튼 라벨의 날짜도 이 배열의
-        // 맨 위(patchItems[0].date) 값을 그대로 가져다 쓰므로, 여기 날짜만 바꾸면 버튼도 같이 갱신됨)
-        const patchItems = [
-            {
-                version: 'v1.1',
-                date: '2026-12-17',
-                items: [
-                    '영상 파일명 생성기: 본인 최근 배달 3건 자동 텍스트 버튼',
-                    '다중 모니터링 자동 시작 최대 12대',
-                    '다중 기체 삭제 시 기체명 표기, 모니터링 생성 모달 우측 고정',
-                    '맵 최적화 속도 개선(Dot 제거, 비타겟 site 이동 반영)',
-                    '다음 개입 요청 토글 자동 OFF',
-                ]
-            },
-        ];
-        const latestPatchShortDate = patchItems[0].date.slice(2).replace(/-/g, '.'); // '2026-08-29' → '26.08.29'
-
-        const patchBtn = document.createElement('button');
-        patchBtn.textContent = `패치노트`;
-        patchBtn.title = '패치노트';
-        patchBtn.style.cssText = `
-			position:relative;
-            background:${T.ctl}; border:1px solid ${T.hair}; color:${T.text};
-            border-radius:7px; padding:0 10px; height:28px; box-sizing:border-box; cursor:pointer;
-            font-size:14px; margin-left:6px; vertical-align:middle; white-space:nowrap; flex-shrink:0;
-            transition:all 0.2s;
-        `;
-		
-		if (PATCH_NOTE_NEW_CONTENT.trim()) {
-			const newBadge = document.createElement('span');
-			newBadge.textContent = 'NEW';
-			newBadge.title = PATCH_NOTE_NEW_CONTENT; // 마우스 올리면 내용 미리보기(선택사항)
-			newBadge.style.cssText = `
-				position:absolute; top:-8px; right:-4px;
-				background:#ef4444; color:#fff; font-size:9px; font-weight:bold;
-				padding:1px 4px; border-radius:8px; line-height:1.4;
-				pointer-events:none; white-space:nowrap;
-				animation: neubie-blink 1.5s ease-in-out infinite;
-			`;
-			patchBtn.appendChild(newBadge);
-		}
-		
-        patchBtn.onmouseenter = () => { patchBtn.style.borderColor=GREEN_HOVER; patchBtn.style.color=GREEN_HOVER; };
-        patchBtn.onmouseleave = () => { patchBtn.style.borderColor=T.hair; patchBtn.style.color=T.text; };
-        patchBtn.onclick = () => {
-            // 이미 열려있으면(패치노트 버튼 재클릭) 닫기만 하고 종료 — X버튼 없이도 닫는 방법
-            if (isSharedPopupOpen('patch')) {
-                hideSharedPopup();
-                return;
-            }
-
-            const patchBox = document.createElement('div');
-            patchBox.style.cssText = `background:transparent; color:${T.text}; pointer-events:auto; width:100%; box-sizing:border-box;`;
-            const patchClose = document.createElement('button');
-            patchClose.textContent = '✕';
-            patchClose.style.cssText = `
-                position:absolute; top:6px; right:8px;
-                background:transparent; border:none; color:#aaa;
-                font-size:20px; cursor:pointer; padding:4px 8px; border-radius:6px;
-            `;
-            patchClose.onmouseenter = () => { patchClose.style.color = T.isDark ? '#fff' : '#000'; };
-            patchClose.onmouseleave = () => { patchClose.style.color='#aaa'; };
-            patchClose.onclick = () => hideSharedPopup();
-
-            // patchItems는 위(버튼 라벨 생성 시점)에서 이미 선언됨 — 여기서는 그대로 재사용
-
-            const patchContent = document.createElement('div');
-            patchContent.style.cssText = "display:grid; gap:10px;";
-            patchItems.forEach(patch => {
-                const section = document.createElement('div');
-                section.style.cssText = 'padding:2px 4px;';
-                const versionRow = document.createElement('div');
-                versionRow.style.cssText = "display:flex; align-items:center; gap:8px; margin-bottom:10px;";
-                versionRow.innerHTML = `
-                    <span style="font-size:15px; font-weight:bold; color:#60a5fa;">${patch.version}</span>
-                    <span style="font-size:12px; color:#666;">${patch.date}</span>
-                `;
-                const itemList = document.createElement('ul');
-                itemList.style.cssText = "margin:0; padding-left:18px; display:grid; gap:6px;";
-                patch.items.forEach(item => {
-                    const li = document.createElement('li');
-                    li.textContent = item;
-                    li.style.cssText = `font-size:13px; color:${T.text}; line-height:1.5;`;
-                    itemList.appendChild(li);
-                });
-                section.appendChild(versionRow);
-                section.appendChild(itemList);
-                patchContent.appendChild(section);
-            });
-
-            patchBox.appendChild(patchClose);
-            patchBox.appendChild(patchContent);
-            showSharedPopup('patch', patchBox);
-        };
 
         // 이름 입력 및 닫기 버튼 영역
         const nameArea = document.createElement('div');
-        nameArea.style.cssText = `display:flex; align-items:center; gap:8px; font-size:15px; color:${T.hdrText}; height:30px;`;   // 왼쪽(제목/패치노트/테마)과 같은 높이·같은 중심선
+        nameArea.style.cssText = `display:flex; align-items:center; gap:8px; font-size:15px; color:${T.hdrText}; height:30px;`;   // 왼쪽(제목/테마)과 같은 높이·같은 중심선
         const currentName = localStorage.getItem('neubie_user_name') || "";
         
         nameArea.innerHTML = `
@@ -2676,7 +2571,7 @@
             <button id="all-close-btn" style="background:linear-gradient(135deg,#ff6b6b,#d6336c); color:white; border:none; border-radius:6px; width:28px; height:28px; cursor:pointer; font-weight:bold; display:flex; align-items:center; justify-content:center; font-size:14px; box-sizing:border-box; flex:none;">✕</button>
         `;
 
-        // ── 다크/라이트 토글 (패치노트 옆, 누르면 이모지가 바뀜) ──
+        // ── 다크/라이트 토글 (제목 옆, 누르면 이모지가 바뀜) ──
         const themeBtn = document.createElement('button');
         // 테마 토글: 테두리 알약 + 현재 모드는 색 칩(라이트=황금 해, 다크=회청색 달)으로 강조, 반대쪽은 흐리게
         const _tgBorder = T.isDark ? 'rgba(255,255,255,0.35)' : '#a89b7c';
@@ -2705,7 +2600,6 @@
         const titleWrap = document.createElement('div');
         titleWrap.style.cssText = "display:flex; align-items:center; gap:0; min-width:0; height:30px;";   // 오른쪽(성명/X)과 같은 높이·같은 중심선
         titleWrap.appendChild(title);
-        titleWrap.appendChild(patchBtn);
         titleWrap.appendChild(themeBtn);
         // 기체 복사 문구 설정 버튼 — 다크/라이트 버튼 오른쪽. localStorage 에 저장된 사용자명이 NB_COPY_USERS 에 있을 때만 보인다(다른 사람에게는 아예 만들지 않음).
         if (window.nbCopyPanel && NB_COPY_USERS.includes(String(localStorage.getItem('neubie_user_name') || '').trim())) {
@@ -2805,7 +2699,7 @@
         list.style.cssText = "display:flex; flex-direction:column; gap:10px; width:100%; box-sizing:border-box;";
 
         // 1. 일일 업무 카드 (좌) — 업무가 5개를 넘으면 카드 '안에서' 스크롤되어 아래 영역을 밀거나 넘치지 않는다.
-        //    패치노트 / 설명(Click!) / 패드 팝업도 이 카드 위(#neubie-shared-popup 레이어)에 뜬다.
+        //    설명(Click!) / 패드 팝업도 이 카드 위(#neubie-shared-popup 레이어)에 뜬다.
         const taskCard = document.createElement('div');
         taskCard.id = 'neubie-task-card';
         taskCard.style.cssText = `
@@ -2912,7 +2806,7 @@
         }
 
         // ── 팝업들의 '공유 창' 시스템 ──────────────────────────────
-        // 패치노트 / 맵최적화·다중모니터링 설명(Click!) / 패드 메뉴·가이드·테스터는 모두 일일 업무 카드 위의
+        // 맵최적화·다중모니터링 설명(Click!) / 패드 메뉴·가이드·테스터는 모두 일일 업무 카드 위의
         // 하나의 레이어(#neubie-shared-popup)를 공유한다. 다른 트리거를 누르면 새 창이 뜨는 게 아니라
         // 떠 있는 레이어의 '내용물만' 교체된다. 내용이 길면 레이어 안에서 스크롤된다.
         function showSharedPopup(key, boxEl) {
@@ -3137,7 +3031,7 @@
         leftCol.append(toggleCard, scheduleCard);
 
         const rowBottom = document.createElement('div');
-        rowBottom.style.cssText = 'display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.7fr); gap:10px; height:270px; flex:none;';   // 토글 : 영상 파일명 생성기 = 1 : 1.7 (생성기 버튼을 더 넓게)
+        rowBottom.style.cssText = 'display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.7fr); gap:10px; height:210px; flex:none;';   // 토글 : 영상 파일명 생성기 = 1 : 1.7 (생성기 버튼을 더 넓게)
         rowBottom.append(leftCol, createNamingCard());
         list.appendChild(rowBottom);
 
