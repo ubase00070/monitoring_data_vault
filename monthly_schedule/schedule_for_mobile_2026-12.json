@@ -6935,10 +6935,10 @@
           "raw": "휴무"
         },
         "12/30": {
-          "status": "work",
+          "status": "half-half",
           "working": true,
           "present": true,
-          "raw": "1"
+          "raw": "반반차"
         },
         "12/31": {
           "status": "work",
@@ -9299,6 +9299,6 @@
     "12/31"
   ],
   "mainMonth": 12,
-  "updatedAt": "2026-12-29T03:53:10.002Z",
+  "updatedAt": "2026-12-30T03:37:03.380Z",
   "sheetName": "2026년_12월 스케줄"
 }
