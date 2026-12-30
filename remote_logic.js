@@ -4890,8 +4890,10 @@
                         <span style="font-size:15px; font-weight:700;">🎮 D-PAD 기능 변경점 설명</span>
                         <button id="gp-close" style="position:absolute; top:6px; right:8px; background:transparent; border:none; color:#aaa; font-size:20px; cursor:pointer; line-height:1; padding:4px 8px; border-radius:6px; transition:color 0.2s;">✕</button>
                     </div>
-                    <img src="https://raw.githubusercontent.com/ubase00070/monitoring_data_vault/main/ego_trippin/xbox_binding.jpg"
-                         style="border-radius:8px; display:block; width:100%; flex:1; min-height:0; object-fit:contain;" />
+                    <div style="display:grid; grid-template-columns:auto minmax(0,1fr); gap:6px 10px; align-items:center; margin-top:6px; font-size:14px; line-height:1.3;">
+                        ${[['D-PAD LEFT', '밝기 내리기'], ['D-PAD RIGHT', '밝기 올리기'], ['D-PAD DOWN', '자동 긴급 정지 ON/OFF']].map(([k, v]) =>
+                            `<span style="font-weight:800; white-space:nowrap; padding:7px 10px; border-radius:8px; background:${getNbTheme().isDark ? '#2a2f45' : '#e9eef7'}; text-align:center;">${k}</span><span style="font-weight:700;">${v}</span>`).join('')}
+                    </div>
                 `;
                 box.querySelector('#gp-close').onclick = () => window.hideSharedPopup();
                 { const _x = box.querySelector('#gp-close'); const _d = getNbTheme().isDark; _x.onmouseenter = () => { _x.style.color = _d ? '#fff' : '#000'; }; _x.onmouseleave = () => { _x.style.color = '#aaa'; }; }
