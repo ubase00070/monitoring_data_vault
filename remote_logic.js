@@ -9,16 +9,14 @@
     //  · 대시보드의 해당 토글은 회색 '(관리자 잠금)'으로 표시된다.
     //
     //  multiHelper      다중 모니터링 도우미 전체 — 전체 밝기 바, Alt+Q 교대 패널/자동 시작,
-    //                   기체 선택 모달 우측 고정, 삭제 확인창 기체명 표기, 순찰 진행 리마인더 토스트
+    //                   기체 선택 모달 우측 고정, 삭제 확인창 기체명 표기
     //  drivingStatusBar 개입카드(/remote/multiple/driving) 페이지 레이아웃 재정렬 전체 —
     //                   상태바 상단 이동, 헤더/임무바/여백 압축, '다음 개입 요청' 자동 OFF
-    //  hotkeys          게임패드 커스텀 핫키 전체 — D-PAD 밝기·화질·자동정지·지도·프리셋, R3 길게 눌러 횡단하기
     //  copyInfo         패드 스틱 클릭 — L3: 담당자 현황 토스트(다중/과학관/강남구), R3: 기체명 복사(커스텀 문구 한 칸) + 클릭 시 짧은 진동 고정 (설정창: Alt+Q 대시보드 테마 버튼 오른쪽 📋 버튼, 사용자명이 NB_COPY_USERS 일 때만 보임)
     // ══════════════════════════════════════════════════════════════════════════
     const FEATURE_SWITCH = Object.freeze({
         multiHelper: true,
         drivingStatusBar: true,
-        hotkeys: true,
         copyInfo: true,       // 패드 스틱 클릭 — L3(왼쪽 스틱): 현시각 담당자 현황 토스트 / R3(오른쪽 스틱): 기체명 복사(커스텀 문구 한 칸, 비면 기본 '기체명+123+cc.') / 둘 다 클릭 시 짧은 진동 (콘솔 nbCopy.copy() = 기본 복사)
     });
     window.nbSwitch = FEATURE_SWITCH;   // 콘솔 확인용(읽기 전용): nbSwitch
@@ -70,7 +68,7 @@
 
     // ── [관리자 설정 기본값] ──────────────────────────────────────────
     // 원격 설정(remote_admin_config.json) 로드는 제거됨. 항상 아래 고정값으로 동작한다.
-    const ADMIN_CONFIG = { maxMonitorSlots: 6, locked: false, patrolRemind: true };
+    const ADMIN_CONFIG = { maxMonitorSlots: 6, locked: false };
 
     // 다중 모니터링 도우미 기능이 (사용자 토글 ON) && (관리자 잠금 아님) 상태인지 —
     // 기존에 여러 곳에서 반복되던 localStorage 직접 조회를 이 함수 하나로 통일한다.
@@ -2621,10 +2619,8 @@
                 version: 'v1.1',
                 date: '2026-12-17',
                 items: [
-					'리센츠/엘스/가평자이 미순찰 리마인더',
                     '영상 파일명 생성기: 본인 최근 배달 3건 자동 텍스트 버튼',
                     '다중 모니터링 자동 시작 최대 12대',
-                    'D-PAD UP 커스텀 핫키(원격페이지: UP 1초 홀드 시 설정창/버튼 입력 시 적용)',
                     '다중 기체 삭제 시 기체명 표기, 모니터링 생성 모달 우측 고정',
                     '맵 최적화 속도 개선(Dot 제거, 비타겟 site 이동 반영)',
                     '다음 개입 요청 토글 자동 OFF',
@@ -2775,29 +2771,16 @@
         }
 
 
-        const gamepadToggleUI = createToggleRow(nbIcon('gamepad', 19, '#0e7490'), FEATURE_SWITCH.hotkeys ? '패드 키변경/테스트' : '패드 키변경/테스트 (관리자 잠금)', !isDpadBindingOff(),
-            (on) => {
-                localStorage.setItem('neubie_dpad_binding', on ? 'on' : 'off');
-            },
+
+        // 🎮 컨트롤러 테스터 줄 — ON/OFF 스위치 없이 줄을 누르면 테스터 팝업이 열린다
+        const gamepadToggleUI = createToggleRow(nbIcon('gamepad', 19, '#0e7490'), '컨트롤러 테스트', false, () => {},
             () => {
-                if (window.isSharedPopupOpen && window.isSharedPopupOpen('gamepad-menu')) {
-                    window.hideSharedPopup();
-                } else {
-                    openGamepadMenuOverlay();
-                }
+                if (window.isSharedPopupOpen && window.isSharedPopupOpen('gamepad-tester')) window.hideSharedPopup();
+                else if (window.openGamepadTesterOverlay) window.openGamepadTesterOverlay();
             }
         );
         const gamepadBtn = gamepadToggleUI.row;
-        if (!FEATURE_SWITCH.hotkeys) {   // 비상 스위치 OFF → 다중 도우미 토글과 같은 회색 잠금 표시
-            gamepadToggleUI.input.disabled = true;
-            gamepadBtn.style.opacity = '0.45'; gamepadBtn.style.filter = 'grayscale(1)'; gamepadBtn.style.cursor = 'not-allowed';
-        }
-        // 게임패드 가이드 오버레이(#gp-toggle)에서 토글해도 이 행이 즉시 반영되도록 전역 sync 함수 노출
-        window.syncGamepadTile = () => {
-            const on = !isDpadBindingOff();
-            gamepadToggleUI.input.checked = on;
-            gamepadToggleUI.applyVisual(on);
-        };
+        { const sw = gamepadBtn.querySelector('label'); if (sw) sw.style.display = 'none'; }
 
         headerContainer.appendChild(titleWrap);
         headerContainer.appendChild(nameArea);
@@ -3147,7 +3130,6 @@
             queueInfoContent.id = 'neubie-queue-info-content';
             queueInfoContent.style.cssText = `font-size:13px; line-height:1.8; color:${T.text}; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;`;
             queueInfoContent.innerHTML = `
-				리센츠/엘스/가평자이 미순찰 리마인더<br>
                 자동 시작 1 / 자동 시작 2(2는 시작하기 수동 클릭)<br>
 				삭제 레이아웃 기체명 표기<br>
 				모니터링 생성 모달 우측 고정<br>
@@ -3161,13 +3143,13 @@
             showSharedPopup('queue-info', queueInfoBox);
         };
 
-        // 아래 줄 좌측: 토글 카드(맵 최적화 / 다중 도우미 / 패드) + 스케줄표·좌석도 버튼
+        // 아래 줄 좌측: 토글 카드(맵 최적화 / 다중 도우미 / 컨트롤러 테스트) + 스케줄표·좌석도 버튼
         const toggleCard = document.createElement('div');
         toggleCard.style.cssText = `display:flex; flex-direction:column; flex:1; min-height:0; padding:4px 10px; box-sizing:border-box; border:1px solid transparent; border-radius:18px; background:${rainbowBg(T.card)}; box-shadow:${T.cardShadow};`;
         toggleCard.appendChild(mapToggle);
         toggleCard.appendChild(queueToggle);
         toggleCard.appendChild(gamepadBtn);
-        if (gamepadBtn.style) gamepadBtn.style.borderBottom = 'none';
+        gamepadBtn.style.borderBottom = 'none';   // 마지막 줄 구분선 없음
 
         const scheduleCard = document.createElement('button');
         scheduleCard.type = 'button';
@@ -3887,14 +3869,6 @@
 		return NEUBIE_HOSTS.some(h => location.href.includes(`${h}/ko/remote/multiple/monitoring`));
 	}
 
-    // 게임패드 커스텀 바인딩 — 명시적으로 켜거나 끈 적이 없으면 기본 ON
-	function isDpadBindingOff() {
-		if (!FEATURE_SWITCH.hotkeys) return true;   // 비상 스위치 OFF: 개인 설정과 무관하게 항상 OFF
-		const stored = localStorage.getItem('neubie_dpad_binding');
-		if (stored === 'off') return true;
-		if (stored === 'on') return false;
-		return false;
-	}
 
     /* ============================================================
         SECTION 9. 전체 밝기 마스터 컨트롤
@@ -4772,26 +4746,6 @@
                 .catch(()=>{ status.textContent='로드 실패'; dot.style.background='#ef4444'; });
             }
 
-            window.openGamepadMenuOverlay = function() {
-                const T = getNbTheme();
-                const box = document.createElement('div');
-                box.style.cssText = `background:${T.card}; color:${T.text}; border-radius:16px; padding:20px; width:100%; box-sizing:border-box; box-shadow:0 4px 40px rgba(0,0,0,0.7); pointer-events:auto;`;
-                box.innerHTML = `
-                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-                        <span style="font-size:16px;font-weight:700;">🎮 패드 기능 & 테스터</span>
-                        <button id="gpm-close" style="position:absolute; top:6px; right:8px; background:transparent; border:none; color:#aaa; font-size:20px; cursor:pointer; line-height:1; padding:4px 8px; border-radius:6px; transition:color 0.2s;">✕</button>
-                    </div>
-                    <div style="display:flex; flex-direction:column; gap:8px;">
-                        <button id="gpm-guide" style="padding:10px; border-radius:8px; border:1px solid ${T.border}; background:transparent; color:${T.text}; cursor:pointer; text-align:left; font-size:14px;">🕹️ D-PAD 기능 변경점 설명</button>
-                        <button id="gpm-tester" style="padding:10px; border-radius:8px; border:1px solid ${T.border}; background:transparent; color:${T.text}; cursor:pointer; text-align:left; font-size:14px;">🎮 컨트롤러 기능 작동 테스터</button>
-                    </div>
-                `;
-                box.querySelector('#gpm-close').onclick = () => window.hideSharedPopup();
-                { const _x = box.querySelector('#gpm-close'); const _d = getNbTheme().isDark; _x.onmouseenter = () => { _x.style.color = _d ? '#fff' : '#000'; }; _x.onmouseleave = () => { _x.style.color = '#aaa'; }; }
-                box.querySelector('#gpm-guide').onclick = () => openGamepadGuideOverlay();
-                box.querySelector('#gpm-tester').onclick = () => openGamepadTesterOverlay();
-                window.showSharedPopup('gamepad-menu', box);
-            };
 
             // 실시간 컨트롤러 테스터 — 사용자가 벡터화한 xbox_skeleton.svg 원본(여백 크롭) + 버튼별 투명 오버레이 + 스틱 기울임 시 캡 이동
             window.openGamepadTesterOverlay = function() {
@@ -4929,23 +4883,6 @@
                     requestAnimationFrame(gpTesterLoop);
                 }
                 requestAnimationFrame(gpTesterLoop);
-            };
-
-            window.openGamepadGuideOverlay = function() {
-                const box = document.createElement('div');
-                box.dataset.fit = '1';
-                { const TT = getNbTheme(); box.style.cssText = `background:${TT.isDark ? '#1e1e2e' : TT.card}; color:${TT.isDark ? '#e2e8f0' : TT.text}; width:100%; box-sizing:border-box; pointer-events:auto;`; }
-                box.innerHTML = `
-                    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; gap:10px; flex:none;">
-                        <span style="font-size:15px; font-weight:700;">🎮 D-PAD 기능 변경점 설명</span>
-                        <button id="gp-close" style="position:absolute; top:6px; right:8px; background:transparent; border:none; color:#aaa; font-size:20px; cursor:pointer; line-height:1; padding:4px 8px; border-radius:6px; transition:color 0.2s;">✕</button>
-                    </div>
-                    <img src="https://raw.githubusercontent.com/ubase00070/monitoring_data_vault/main/ego_trippin/xbox_binding.jpg"
-                         style="border-radius:8px; display:block; width:100%; flex:1; min-height:0; object-fit:contain;" />
-                `;
-                box.querySelector('#gp-close').onclick = () => window.hideSharedPopup();
-                { const _x = box.querySelector('#gp-close'); const _d = getNbTheme().isDark; _x.onmouseenter = () => { _x.style.color = _d ? '#fff' : '#000'; }; _x.onmouseleave = () => { _x.style.color = '#aaa'; }; }
-                window.showSharedPopup('gamepad-guide', box);
             };
 
 			// 그 외 페이지는 기존 대시보드
@@ -5160,580 +5097,17 @@
     setTimeout(() => patchDrivingPageLayout(), 3000);
     setTimeout(() => patchDrivingPageLayout(), 6000);
 
-	// ── 게임패드 바인딩 ──
-	if (FEATURE_SWITCH.hotkeys && !window.neubieGamepadBound) {   // 비상 스위치 OFF면 100ms 폴링 타이머 자체를 만들지 않음
-	    window.neubieGamepadBound = true;
-	    let dpadWasPressed = { up: false, right: false, down: false, left: false };
-		let dpadUpHoldStart = null;
-	    let dpadUpTriggered = false;
-
-        // ── 히든 기능: 우측 스틱 클릭(R3) 길게 → 사이드바 '횡단하기' 버튼 클릭 ──
-        //  · NB_COPY_USERS 사용자는 이 폴러를 쓰지 않는다 — 그쪽은 SECTION 13-4 가 R3 를 직접 처리(짧은 클릭=기체 복사, 0.2초 이상 누름=횡단하기, 같은 clickCrossButton 을 window.nbClickCross 로 불러 씀)
-        //  · 스크립트 로드 시점에 이름이 HIDDEN_CROSS_USERS 에 있어야 활성 (이름 변경 후 새로고침 필요)
-        //  · 활성 이후에도 매 틱 현재 이름을 재확인 → 이름이 바뀌면 즉시 비활성
-        const HIDDEN_CROSS_USERS = ['이민수'];   // ← 이름 추가는 여기: ['이민수', '홍길동']  (※ NB_COPY_USERS 사용자는 이 폴러 대신 SECTION 13-4 가 처리하므로 이 목록에 있어도 여기선 꺼진다)
-        const isHiddenCrossUser = () => { const n = localStorage.getItem('neubie_user_name') || ''; return HIDDEN_CROSS_USERS.includes(n) && !NB_COPY_USERS.includes(String(n).trim()); };
-        const HIDDEN_CROSS_ARMED = isHiddenCrossUser();
-        const HIDDEN_CROSS_HOLD_MS = 200;   // 주행 중 오조작 방지용 길게 누르기
-        let r3HoldStart = null, r3Fired = false;
-        const resetR3 = () => { r3HoldStart = null; r3Fired = false; };
-        const clickCrossButton = () => {
-            const norm = s => (s || '').replace(/\s+/g, '');
-            const find = scope => [...scope.querySelectorAll('div,button,span')]
-                .filter(el => { const t = norm(el.textContent); return t.startsWith('횡단하기') && t.length <= 8; });
-            // 사이드바(aside)에서 먼저 찾고, 없으면(신버전 /new 등 레이아웃이 다른 경우) 문서 전체에서 찾는다
-            const hits = find(document.querySelector('aside') || document);
-            const all = hits.length ? hits : find(document);
-            const el = all[all.length - 1];   // 문서 순서상 마지막 = 가장 안쪽 (클릭은 상위로 버블링)
-            if (el && !el.closest('[disabled],[aria-disabled="true"]')) el.click();
-        };
-        window.nbClickCross = clickCrossButton;   // SECTION 13-4(NB_COPY_USERS 의 R3 롱프레스)가 같은 동작을 부른다
-        const handleR3Tick = (pressed) => {
-            if (!pressed) { resetR3(); return; }
-            if (r3HoldStart === null) r3HoldStart = performance.now();
-            else if (!r3Fired && performance.now() - r3HoldStart >= HIDDEN_CROSS_HOLD_MS) {
-                r3Fired = true;   // 떼기 전까지 1회만
-                clickCrossButton();
-            }
-        };
-
-        // ── 신버전 대응: data-qk 없는 라벨 버튼 하이브리드 파인더 ──
-        function findLabelButton(label) {
-            const aside = document.querySelector('aside');
-            const scope = aside || document;
-            return [...scope.querySelectorAll('button')]
-                .find(b => b.textContent.trim().startsWith(label));
-        }
-        function getLabelButtonState(label) {
-            const btn = findLabelButton(label);
-            if (!btn) return null;
-            return btn.textContent.trim().slice(label.length).trim();
-        }
-
-	    // 맵 헤드 방향 일치
-	    const syncMap = () => {
-	        const btn = document.querySelector('[data-qk="location-robot-sync-button"]');
-	        if (!btn) return;
-	        const opts = { bubbles: true, cancelable: true, view: window };
-	        btn.dispatchEvent(new MouseEvent('mousedown', opts));
-	        btn.dispatchEvent(new MouseEvent('mouseup', opts));
-	        btn.dispatchEvent(new MouseEvent('click', opts));
-	        setTimeout(() => {
-	            btn.dispatchEvent(new MouseEvent('mousedown', opts));
-	            btn.dispatchEvent(new MouseEvent('mouseup', opts));
-	            btn.dispatchEvent(new MouseEvent('click', opts));
-	        }, 400);
-	    };
-	
-	    // 밝기 조절 헬퍼
-        const changeBrightness = (direction) => {
-            // 신버전: hover 슬라이더
-            const rangeInput = document.querySelector('input[type="range"][min="0.5"][max="3"]');
-            if (rangeInput) {
-                const BRIGHTNESS_STEP = 0.1;
-                const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-                let val = parseFloat(rangeInput.value);
-                val = direction === 'up' ? Math.min(val + BRIGHTNESS_STEP, 3) : Math.max(val - BRIGHTNESS_STEP, 0.5);
-                val = Math.round(val * 10) / 10;
-                nativeSetter.call(rangeInput, val);
-                rangeInput.dispatchEvent(new Event('input', { bubbles: true }));
-                rangeInput.dispatchEvent(new Event('change', { bubbles: true }));
-                syncMap();
-                return;
-            }
-
-            // 구버전: 드롭다운 방식 (폴백)
-            const wrapper = document.querySelector('[data-qk="remote-robot-cam-brightness-select-select-wrapper"]')
-                        || document.querySelector('[data-qk="driving-robot-cam-brightness-select-select-wrapper"]');
-            const input = document.querySelector('[data-qk="remote-robot-cam-brightness-select"]')
-                    || document.querySelector('[data-qk="driving-robot-cam-brightness-select"]');
-            wrapper?.click();
-            setTimeout(() => {
-                const options = [...document.querySelectorAll(
-                    '[data-qk="remote-robot-cam-brightness-select-option"], [data-qk="driving-robot-cam-brightness-select-option"]'
-                )];
-                const currentVal = parseFloat(input?.value || '1');
-                const currentIdx = options.findIndex(o => parseFloat(o.textContent.replace('밝기 ', '')) === currentVal);
-                const nextIdx = direction === 'up'
-                    ? Math.min(currentIdx + 1, options.length - 1)
-                    : Math.max(currentIdx - 1, 0);
-                options[nextIdx]?.click();
-                syncMap();
-            }, 150);
-        };
-
-        // 화질 조절 헬퍼 (신규 — 오디오 select와 data-qk 중복이라 input value로 필터링)
-        const changeQuality = (direction) => {
-            const wrapper = [...document.querySelectorAll('[data-qk$="bitrate-select-select-wrapper"]')]
-                .find(el => {
-                    const inp = el.querySelector('input');
-                    return inp && /^[1-5]$/.test(inp.value);
-                });
-            if (!wrapper) return;
-
-            const input = wrapper.querySelector('input');
-            const labels = ['최소', '낮음', '중간', '높음', '최대'];
-            const currentIdx = parseInt(input.value, 10) - 1;
-
-            wrapper.click();
-            setTimeout(() => {
-                const options = [...document.querySelectorAll('[data-qk$="bitrate-select-option"]')];
-                const nextIdx = direction === 'up'
-                    ? Math.min(currentIdx + 1, labels.length - 1)
-                    : Math.max(currentIdx - 1, 0);
-                options[nextIdx]?.click();
-                syncMap();
-            }, 150);
-        };
-	
-	    // ══════════════════════════════════════════════════════════
-	    //  D-PAD ↑ 프리셋 — 짧게 누르면 저장된 값(밝기/화질/지도 확대/자동정지) 일괄 적용,
-	    //  1초 홀드하면 화면 상단 중앙에 설정 토스트가 뜬다.
-	    //  · 별도 타이머/루프 없음: 아래 기존 100ms 폴링이 handleDpadUpTick()만 호출한다.
-	    //  · 토스트는 포커스를 가져가지 않으며(pointer 클릭 전까지), 조작이 없으면 3초 뒤 사라진다.
-	    //  · 일반 접속(/remote/robot/N[/new])과 개입카드(/remote/multiple/driving/...) 모두 동일 경로.
-	    // ══════════════════════════════════════════════════════════
-	    const PRESET_KEY = 'neubie_dpad_up_preset';
-	    const PRESET_HOLD_MS = 1000;
-	    const PRESET_PANEL_AUTO_CLOSE_MS = 3000;   // 마지막 조작 후 이 시간이 지나면 자동 종료
-	    const PRESET_SELECT_OPEN_GRACE_MS = 10000;  // 드롭다운 목록을 펼친 동안엔 고르는 시간을 넉넉히 준다
-	    const QUALITY_LABELS = ['최소', '낮음', '중간', '높음', '최대'];
-	    const presetSleep = ms => new Promise(r => setTimeout(r, ms));
-
-	    // 주소로 페이지 종류/신버전 여부 판별 (신버전 = 경로에 /new 세그먼트)
-	    const getPresetPageMode = () => {
-	        const p = location.pathname;
-	        return {
-	            kind: /\/remote\/robot\/\d+/.test(p) ? 'robot'
-	                : (p.includes('/remote/multiple/driving/') ? 'driving' : null),
-	            isNew: /\/new(?:\/|$)/.test(p),
-	        };
-	    };
-
-	    // ── 저장/불러오기 (localStorage) ──
-	    const sanitizePreset = (o) => {
-	        if (!o || typeof o !== 'object') return null;
-	        let b = parseFloat(o.brightness);
-	        b = Number.isFinite(b) ? Math.round(Math.min(3, Math.max(0.5, b)) * 10) / 10 : null;
-	        let q = parseInt(o.quality, 10);
-	        q = (q >= 1 && q <= 5) ? q : null;
-	        let z = parseInt(o.zoom, 10);
-	        z = (z >= 1 && z <= 5) ? z : 0;
-	        const a = (o.adas === 'on' || o.adas === 'off') ? o.adas : null;   // 자동정지: 'on' | 'off' | null(변경 안 함)
-	        return { brightness: b, quality: q, zoom: z, adas: a };   // null / 0 = "변경 안 함"
-	    };
-	    const loadPreset = () => {
-	        try { return sanitizePreset(JSON.parse(localStorage.getItem(PRESET_KEY))); }
-	        catch (e) { return null; }
-	    };
-	    const savePreset = (p) => {
-	        try { localStorage.setItem(PRESET_KEY, JSON.stringify(p)); return true; }
-	        catch (e) { return false; }
-	    };
-
-	    // ── 현재 화면 상태 읽기 ──
-	    const getBrightnessRange = () => document.querySelector('input[type="range"][min="0.5"][max="3"]');
-	    const getBrightnessWrapper = () => document.querySelector('[data-qk*="cam-brightness-select-select-wrapper"]');
-	    // 오디오 select와 data-qk가 겹치므로 input value가 1~5인 것(=영상 화질)만 선택
-	    const getQualityWrapper = () => [...document.querySelectorAll('[data-qk$="bitrate-select-select-wrapper"]')]
-	        .find(el => { const i = el.querySelector('input'); return i && /^[1-5]$/.test(i.value); });
-	    const readBrightness = () => {
-	        const r = getBrightnessRange();
-	        const raw = r ? r.value : getBrightnessWrapper()?.querySelector('input')?.value;
-	        const v = parseFloat(raw);
-	        return Number.isFinite(v) ? Math.round(v * 10) / 10 : null;
-	    };
-	    const readQuality = () => {
-	        const v = parseInt(getQualityWrapper()?.querySelector('input')?.value, 10);
-	        return (v >= 1 && v <= 5) ? v : null;
-	    };
-
-	    // ── 자동정지(ADAS) 스위치: 현재 상태 읽기 / 원하는 상태로 맞추기 (이미 같으면 건드리지 않음) ──
-	    const getAdasSwitch = () => document.querySelector('[data-qk="remote-robot-cam-adas-switch"]')
-	                             || document.querySelector('[data-qk="driving-robot-cam-adas-switch"]');
-	    const readAdas = () => {
-	        const el = getAdasSwitch();
-	        if (el) {
-	            const input = el.matches('input[type="checkbox"]') ? el : el.querySelector('input[type="checkbox"]');
-	            if (input) return input.checked ? 'on' : 'off';
-	            const aria = el.getAttribute('aria-checked') ?? el.querySelector('[aria-checked]')?.getAttribute('aria-checked');
-	            if (aria === 'true') return 'on';
-	            if (aria === 'false') return 'off';
-	            return null;
-	        }
-	        const s = getLabelButtonState('자동정지');   // 신버전: data-qk 없는 라벨 버튼 ("자동정지 ON")
-	        return s === 'ON' ? 'on' : (s === 'OFF' ? 'off' : null);
-	    };
-	    const clickAdas = () => {
-	        const el = getAdasSwitch();
-	        if (el) (el.querySelector('label') || el).click();
-	        else findLabelButton('자동정지')?.click();
-	    };
-	    const setAdas = async (want) => {
-	        const cur = readAdas();
-	        if (cur == null) return 'fail';
-	        if (cur === want) return 'same';
-	        clickAdas();
-	        await presetSleep(250);
-	        return readAdas() === want ? 'changed' : 'fail';   // 클릭 후 실제로 바뀌었는지 확인
-	    };
-
-
-	    // ── 드롭다운에서 옵션 하나 선택 (열기 → 옵션 대기 → 클릭). 실패 시 열린 채 두지 않고 닫는다 ──
-	    const pickFromDropdown = async (wrapper, optSel, match, fallbackIdx) => {
-	        if (!wrapper) return false;
-	        const waitOpts = async (maxMs) => {
-	            for (let t = 0; t < maxMs; t += 50) {
-	                const found = [...document.querySelectorAll(optSel)];
-	                if (found.length) return found;
-	                await presetSleep(50);
-	            }
-	            return [];
-	        };
-	        let opts = [...document.querySelectorAll(optSel)];   // 이미 열려 있으면 다시 누르지 않음(닫힘 방지)
-	        if (!opts.length) {
-	            wrapper.click();
-	            opts = await waitOpts(500);
-	            if (!opts.length) {                               // 폴백: 마우스 이벤트 전체 합성
-	                const o = { bubbles: true, cancelable: true, view: window };
-	                ['mousedown', 'mouseup', 'click'].forEach(t => wrapper.dispatchEvent(new MouseEvent(t, o)));
-	                opts = await waitOpts(500);
-	            }
-	        }
-	        if (!opts.length) return false;
-	        const hit = opts.find(match) || (fallbackIdx != null ? opts[fallbackIdx] : null);
-	        if (!hit) { wrapper.click(); return false; }          // 못 찾으면 목록 닫기
-	        (hit.querySelector('span') || hit).click();
-	        await presetSleep(200);
-	        return true;
-	    };
-
-	    // ── 밝기: 신버전은 슬라이더, 구버전은 드롭다운. 주소(/new)로 우선순위를 정하고 안 되면 다른 방식으로 폴백 ──
-	    // 반환: 'same'(이미 그 값) | 'changed' | 'fail' | null(이 방식 사용 불가)
-	    const setBrightnessBySlider = (v) => {
-	        const rng = getBrightnessRange();
-	        if (!rng) return null;
-	        if (Math.abs(parseFloat(rng.value) - v) < 0.001) return 'same';
-	        const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-	        nativeSetter.call(rng, String(v));
-	        rng.dispatchEvent(new Event('input', { bubbles: true }));
-	        rng.dispatchEvent(new Event('change', { bubbles: true }));
-	        return 'changed';
-	    };
-	    const setBrightnessByDropdown = async (v) => {
-	        const wrapper = getBrightnessWrapper();
-	        if (!wrapper) return null;
-	        const cur = parseFloat(wrapper.querySelector('input')?.value);
-	        if (Math.abs(cur - v) < 0.001) return 'same';
-	        const ok = await pickFromDropdown(wrapper, '[data-qk*="cam-brightness-select-option"]',
-	            li => Math.abs(parseFloat(li.textContent.replace(/[^\d.]/g, '')) - v) < 0.001);
-	        return ok ? 'changed' : 'fail';
-	    };
-	    const setBrightness = async (v, mode) => {
-	        const bySlider = async () => setBrightnessBySlider(v);
-	        const byDropdown = () => setBrightnessByDropdown(v);
-	        for (const fn of (mode.isNew ? [bySlider, byDropdown] : [byDropdown, bySlider])) {
-	            const r = await fn();
-	            if (r === 'same' || r === 'changed') return r;
-	        }
-	        return 'fail';
-	    };
-
-	    // ── 화질: 신/구버전 공통 드롭다운 (1=최소 … 5=최대) ──
-	    const setQuality = async (level) => {
-	        const wrapper = getQualityWrapper();
-	        if (!wrapper) return 'fail';
-	        if (parseInt(wrapper.querySelector('input').value, 10) === level) return 'same';
-	        const label = QUALITY_LABELS[level - 1];
-	        const ok = await pickFromDropdown(wrapper, '[data-qk$="bitrate-select-option"]',
-	            li => li.textContent.replace(/화질/g, '').trim() === label, level - 1);
-	        return ok ? 'changed' : 'fail';
-	    };
-
-	    // ── 지도 확대: Google Map 인스턴스를 React fiber에서 1회 찾아 캐시 (이후엔 탐색 없음) ──
-	    let cachedMap = null;
-	    const findGoogleMapInstance = () => {
-	        const isMap = o => { try { return o && typeof o === 'object' && typeof o.getZoom === 'function' && typeof o.setZoom === 'function' && typeof o.getCenter === 'function'; } catch (e) { return false; } };
-	        const SKIP = new Set(['return', 'alternate', 'child', 'sibling', '_debugOwner', '_owner', '_debugHookTypes']);
-	        let budget = 60000;
-	        const search = (root, maxDepth = 5) => {
-	            const seen = new WeakSet(), q = [[root, 0]];
-	            while (q.length && budget-- > 0) {
-	                const [o, d] = q.shift();
-	                if (!o || (typeof o !== 'object' && typeof o !== 'function')) continue;
-	                if (o instanceof Node || o === window || seen.has(o)) continue;
-	                seen.add(o);
-	                if (isMap(o)) return o;
-	                if (d >= maxDepth) continue;
-	                let keys; try { keys = Object.keys(o); } catch (e) { continue; }
-	                for (const k of keys) {
-	                    if (SKIP.has(k)) continue;
-	                    let v; try { v = o[k]; } catch (e) { continue; }
-	                    q.push([v, k === 'next' ? d : d + 1]);   // 훅 연결 리스트는 깊이에 안 셈
-	                }
-	            }
-	            return null;
-	        };
-	        let node = document.querySelector('.gm-style') || document.querySelector('[aria-label="지도"]');
-	        while (node) {
-	            const fk = Object.keys(node).find(k => k.startsWith('__reactFiber$'));
-	            if (fk) {
-	                let f = node[fk];
-	                while (f) {
-	                    const m = search(f.memoizedProps) || search(f.memoizedState) ||
-	                              (f.stateNode && !(f.stateNode instanceof Node) ? search(f.stateNode) : null);
-	                    if (m) return m;
-	                    f = f.return;
-	                }
-	            }
-	            node = node.parentElement;
-	        }
-	        return null;
-	    };
-	    const getMapInstance = () => {
-	        try { if (cachedMap && cachedMap.getDiv().isConnected) return cachedMap; } catch (e) {}
-	        cachedMap = null;
-	        try { cachedMap = findGoogleMapInstance(); } catch (e) {}
-	        return cachedMap;
-	    };
-	    const zoomMapIn = (steps) => {
-	        const map = getMapInstance();
-	        if (!map) return 'fail';
-	        map.setZoom(Math.min(21, map.getZoom() + steps));   // LT를 steps번 누른 것과 같은 상대 확대
-	        return 'changed';
-	    };
-
-	    // ── 적용 결과 안내(포커스/클릭 영향 없음, 잠깐 표시 후 제거) ──
-	    let presetNoticeEl = null, presetNoticeTimer = null;
-	    const showPresetNotice = (text, ms = 2000, warn = false) => {
-	        clearTimeout(presetNoticeTimer);
-	        if (!presetNoticeEl || !presetNoticeEl.isConnected) {
-	            presetNoticeEl = document.createElement('div');
-	            presetNoticeEl.id = 'neubie-dpad-preset-notice';
-	            document.body.appendChild(presetNoticeEl);
-	        }
-	        const top = (presetPanelEl && presetPanelEl.isConnected) ? presetPanelEl.getBoundingClientRect().bottom + 6 : 4;
-	        presetNoticeEl.style.cssText = `
-	            position:fixed; top:${top}px; left:50%; transform:translateX(-50%);
-	            z-index:999999; pointer-events:none; white-space:nowrap;
-	            background:rgba(18,18,36,0.95); border:1px solid ${warn ? '#f59e0b' : '#6a6aaa'};
-	            border-radius:12px; padding:8px 18px; font-size:14px; font-weight:600;
-	            font-family:'Pretendard','Noto Sans KR',sans-serif; color:${warn ? '#fcd34d' : '#e2e8f0'};
-	            box-shadow:0 4px 20px rgba(0,0,0,0.5);
-	        `;
-	        presetNoticeEl.textContent = text;
-	        presetNoticeTimer = setTimeout(() => { presetNoticeEl?.remove(); presetNoticeEl = null; }, ms);
-	    };
-
-	    // ── 프리셋 적용 ──
-	    let presetBusy = false;
-	    const applyPreset = async () => {
-	        if (presetBusy) return;
-	        const p = loadPreset();
-	        if (!p) {                                   // 저장된 프리셋이 없으면 설정 토스트를 열어 안내
-	            openPresetPanel();
-	            showPresetNotice('저장된 프리셋이 없습니다. 값을 고르고 저장해 주세요', 2500, true);
-	            return;
-	        }
-	        if (p.brightness == null && p.quality == null && !p.zoom && !p.adas) {
-	            showPresetNotice('프리셋에 적용할 항목이 없습니다 (모두 변경 안 함)', 2000, true);
-	            return;
-	        }
-	        presetBusy = true;
-	        try {
-	            const mode = getPresetPageMode();
-	            const parts = [];
-	            let anyFail = false;
-	            const track = (label, r) => {
-	                if (r === 'fail') anyFail = true;
-	                parts.push(r === 'fail' ? `${label} ✕` : label);
-	            };
-	            if (p.brightness != null) track(`밝기 ${p.brightness}`, await setBrightness(p.brightness, mode));
-	            if (p.quality != null)    track(`화질 ${QUALITY_LABELS[p.quality - 1]}`, await setQuality(p.quality));
-	            if (p.adas)               track(`자동정지 ${p.adas.toUpperCase()}`, await setAdas(p.adas));
-	            syncMap();                              // 다른 D-pad 동작과 동일하게, 값이 이미 같아도 항상 맵 헤드 방향 재동기화
-	            if (p.zoom) await presetSleep(450);     // syncMap의 두 번째 클릭(400ms) 이후에 확대해야 되돌려지지 않음
-	            if (p.zoom) track(`지도 +${p.zoom}`, zoomMapIn(p.zoom));
-	            showPresetNotice(`프리셋 적용 · ${parts.join(' · ')}`, 2000, anyFail);
-	        } catch (e) {
-	            console.error('[neubie] D-pad 프리셋 적용 실패', e);
-	        } finally {
-	            presetBusy = false;
-	        }
-	    };
-
-	    // ── 설정 토스트 (포커스를 가져가지 않음. 마우스 클릭 전에는 3초 뒤 자동 종료) ──
-	    let presetPanelEl = null, presetPanelTimer = null;
-	    const closePresetPanel = () => {
-	        clearTimeout(presetPanelTimer);
-	        presetPanelTimer = null;
-	        if (presetPanelEl) { presetPanelEl.remove(); presetPanelEl = null; }
-	    };
-	    const openPresetPanel = () => {
-	        closePresetPanel();
-	        const saved = loadPreset();
-	        const init = saved || { brightness: readBrightness(), quality: readQuality(), zoom: 0, adas: null };
-
-	        const opt = (value, text, selected) => `<option value="${value}"${selected ? ' selected' : ''}>${text}</option>`;
-	        let bOpts = opt('', '변경 안 함', init.brightness == null);
-	        for (let i = 5; i <= 30; i++) {
-	            const v = i / 10;
-	            bOpts += opt(v, v, init.brightness != null && Math.abs(init.brightness - v) < 0.001);
-	        }
-	        let qOpts = opt('', '변경 안 함', init.quality == null);
-	        QUALITY_LABELS.forEach((l, i) => { qOpts += opt(i + 1, l, init.quality === i + 1); });
-	        let zOpts = opt('', '변경 안 함', !init.zoom);
-	        for (let i = 1; i <= 5; i++) zOpts += opt(i, `${i}회 확대`, init.zoom === i);
-	        const aOpts = opt('', '변경 안 함', !init.adas) + opt('on', 'ON', init.adas === 'on') + opt('off', 'OFF', init.adas === 'off');
-
-	        const selCss = `background:#23233f; color:#e2e8f0; border:1px solid #4a4a7a; border-radius:6px; padding:2px 4px; font-size:12px; height:24px; color-scheme:dark; min-width:76px;`;
-	        const lblCss = `display:flex; align-items:center; gap:5px; font-size:12px; color:#aab;`;
-	        const panel = document.createElement('div');
-	        panel.id = 'neubie-dpad-preset-panel';
-	        panel.style.cssText = `
-	            position:fixed; top:4px; left:50%; transform:translateX(-50%);
-	            z-index:1000000; background:rgba(18,18,36,0.97); border:1px solid #6a6aaa; border-radius:10px;
-	            padding:4px 8px 4px 12px; font-family:'Pretendard','Noto Sans KR',sans-serif; color:#e2e8f0;
-	            box-shadow:0 4px 24px rgba(0,0,0,0.6); white-space:nowrap;
-	            display:flex; align-items:center; gap:12px;
-	        `;
-	        panel.innerHTML = `
-	            <span title="저장 후 짧게 누르면 적용 · 1초 홀드하면 이 설정창" style="font-size:12px; font-weight:700; cursor:default;">🎮 D-PAD ↑</span>
-	            <label style="${lblCss}">밝기<select data-k="brightness" style="${selCss}">${bOpts}</select></label>
-	            <label style="${lblCss}">화질<select data-k="quality" style="${selCss}">${qOpts}</select></label>
-	            <label style="${lblCss}">지도 확대<select data-k="zoom" style="${selCss}">${zOpts}</select></label>
-	            <label style="${lblCss}">자동정지<select data-k="adas" style="${selCss}">${aOpts}</select></label>
-	            <button data-act="save" style="height:24px; padding:0 12px; border:none; border-radius:6px; background:#3b82f6; color:#fff; font-size:12px; font-weight:700; cursor:pointer;">저장</button>
-	            <button data-act="close" style="width:22px; height:22px; border:none; border-radius:5px; background:transparent; color:#94a3b8; font-size:13px; cursor:pointer; line-height:1;">✕</button>
-	        `;
-
-	        // 조작이 없으면 3초 뒤 자동 종료. 클릭/선택/포커스 해제 때마다 3초를 다시 센다.
-	        // (이벤트 리스너와 타이머는 이 패널이 떠 있는 동안에만 존재 — 상시 감시 없음)
-	        let closing = false;
-	        const bump = (ms = PRESET_PANEL_AUTO_CLOSE_MS) => {
-	            if (closing) return;
-	            clearTimeout(presetPanelTimer);
-	            presetPanelTimer = setTimeout(closePresetPanel, ms);
-	        };
-	        panel.addEventListener('pointerenter', () => { if (!closing) clearTimeout(presetPanelTimer); });   // 마우스가 도착하는 동안은 대기
-	        panel.addEventListener('pointerleave', () => bump());
-	        panel.addEventListener('pointerdown', e => bump(e.target.closest?.('select') ? PRESET_SELECT_OPEN_GRACE_MS : undefined), true);
-	        panel.addEventListener('focusout', () => bump());
-	        panel.addEventListener('change', () => bump());
-
-	        // 다른 입력창(예: 문장 송출)의 포커스를 빼앗지 않도록, 빈 곳 mousedown은 포커스 이동을 막는다
-	        panel.addEventListener('mousedown', e => { if (!e.target.closest('select, button')) e.preventDefault(); });
-	        // 패널 안 키 입력이 NCC 단축키로 새지 않게 차단 (Esc = 닫기)
-	        panel.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') closePresetPanel(); });
-	        // 값을 고른 뒤 포커스를 풀어, 이후 방향키 등이 select 값을 바꾸지 않게 함
-	        panel.addEventListener('change', e => { e.target.blur?.(); });
-	        panel.addEventListener('click', e => {
-	            const act = e.target.closest('button')?.dataset.act;
-	            if (act === 'close') { closePresetPanel(); return; }
-	            if (act !== 'save') return;
-	            const g = k => panel.querySelector(`[data-k="${k}"]`).value;
-	            const ok = savePreset(sanitizePreset({ brightness: g('brightness'), quality: g('quality'), zoom: g('zoom'), adas: g('adas') }));
-	            closing = true;
-	            clearTimeout(presetPanelTimer);
-	            panel.innerHTML = `<div style="padding:2px 10px; font-size:13px; font-weight:700; color:${ok ? '#86efac' : '#fca5a5'};">${ok ? '✓ 프리셋 저장됨' : '저장 실패 (브라우저 저장소 사용 불가)'}</div>`;
-	            presetPanelTimer = setTimeout(closePresetPanel, 700);
-	        });
-
-	        document.body.appendChild(panel);   // focus() 호출 없음
-	        presetPanelEl = panel;
-	        bump();
-	    };
-
-	    // ── D-pad UP 상태 머신: 기존 100ms 폴링에서 매 틱 호출 (짧게 = 떼는 순간 적용 / 1초 = 설정 토스트) ──
-	    const resetDpadUp = () => {
-	        dpadWasPressed.up = false;
-	        dpadUpHoldStart = null;
-	        dpadUpTriggered = false;
-	    };
-	    const handleDpadUpTick = (pressed) => {
-	        if (pressed) {
-	            if (!dpadWasPressed.up) {
-	                dpadWasPressed.up = true;
-	                dpadUpHoldStart = performance.now();
-	                dpadUpTriggered = false;
-	            } else if (!dpadUpTriggered && performance.now() - dpadUpHoldStart >= PRESET_HOLD_MS) {
-	                dpadUpTriggered = true;
-	                try { openPresetPanel(); } catch (e) { console.error('[neubie] 프리셋 설정창 열기 실패', e); }
-	            }
-	        } else if (dpadWasPressed.up) {
-	            const wasHold = dpadUpTriggered;
-	            resetDpadUp();
-	            if (!wasHold) applyPreset().catch(e => console.error('[neubie] 프리셋 적용 실패', e));
-	        }
-	    };
-	    window.neubieDpadPreset = { open: openPresetPanel, apply: applyPreset, close: closePresetPanel };   // 콘솔 테스트용
-
-	    setInterval(() => {
-			if(isDpadBindingOff()) return;
-	        const gp = navigator.getGamepads()[0];
-	        if (!gp) { resetDpadUp(); resetR3(); return; }
-	        const isDrivingPage = location.href.includes('/remote/multiple/driving/')
-	                           || location.href.includes('/remote/robot/');
-	        if (!isDrivingPage) { closePresetPanel(); resetDpadUp(); resetR3(); return; }
-	        const padOnBtn = document.querySelector('[data-qk="remote-robot-controller-game-pad-segmented-control-ON"]')
-                            || document.querySelector('[data-qk="remote-robot-game-pad-segmented-control-ON"]');
-            const isGamepadOn = padOnBtn
-                ? padOnBtn.classList.contains('bg-white')
-                : getLabelButtonState('게임패드') === 'ON';
-	        if (!isGamepadOn) {
-	            dpadWasPressed = { up: false, right: false, down: false, left: false };
-	            resetR3();
-	            dpadUpHoldStart = null;
-				dpadUpTriggered = false;
-				return;
-	        }
-	
-	        // D-pad up (12) — 짧게: 저장된 프리셋(밝기/화질/지도 확대/자동정지) 적용 / 1.5초 홀드: 프리셋 설정 토스트
-			handleDpadUpTick(!!gp.buttons[12]?.pressed);
-	
-	        // D-pad right (15) — 밝기 올리기 + 맵 재동기화
-	        const rightBtn = gp.buttons[15];
-	        if (rightBtn?.pressed && !dpadWasPressed.right) {
-	            dpadWasPressed.right = true;
-	            changeBrightness('up');
-	        } else if (!rightBtn?.pressed) {
-	            dpadWasPressed.right = false;
-	        }
-	
-	        // D-pad down (13) — 자동 긴급 정지 토글 + 맵 재동기화
-	        const downBtn = gp.buttons[13];
-	        if (downBtn?.pressed && !dpadWasPressed.down) {
-	            dpadWasPressed.down = true;
-	            const el = document.querySelector('[data-qk="remote-robot-cam-adas-switch"]')
-                        || document.querySelector('[data-qk="driving-robot-cam-adas-switch"]');
-                if (el) {
-                    el.querySelector('label')?.click();
-                } else {
-                    findLabelButton('자동정지')?.click();
-                }
-	            syncMap();
-	        } else if (!downBtn?.pressed) {
-	            dpadWasPressed.down = false;
-	        }
-	
-	        // D-pad left (14) — 밝기 내리기 + 맵 재동기화
-	        const leftBtn = gp.buttons[14];
-	        if (leftBtn?.pressed && !dpadWasPressed.left) {
-	            dpadWasPressed.left = true;
-	            changeBrightness('down');
-	        } else if (!leftBtn?.pressed) {
-	            dpadWasPressed.left = false;
-	        }
-
-	        // R3 (11) — 히든: 길게 누르면 '횡단하기' (이름 조건은 위 HIDDEN_CROSS_* 참고)
-	        if (HIDDEN_CROSS_ARMED && isHiddenCrossUser()) {
-	            handleR3Tick(!!gp.buttons[11]?.pressed);
-	        } else {
-	            resetR3();
-	        }
-
-	    }, 100);
-	}
+    // ── R3 길게 → 사이드바 '횡단하기' 클릭 (SECTION 13-4 의 NB_COPY_USERS R3 롱프레스가 window.nbClickCross 로 부른다) ──
+    window.nbClickCross = () => {
+        const norm = s => (s || '').replace(/\s+/g, '');
+        const find = scope => [...scope.querySelectorAll('div,button,span')]
+            .filter(el => { const t = norm(el.textContent); return t.startsWith('횡단하기') && t.length <= 8; });
+        // 사이드바(aside)에서 먼저 찾고, 없으면(신버전 /new 등 레이아웃이 다른 경우) 문서 전체에서 찾는다
+        const hits = find(document.querySelector('aside') || document);
+        const all = hits.length ? hits : find(document);
+        const el = all[all.length - 1];   // 문서 순서상 마지막 = 가장 안쪽 (클릭은 상위로 버블링)
+        if (el && !el.closest('[disabled],[aria-disabled="true"]')) el.click();
+    };
 
     // ══════════════════════════════════════════════════════════
     //  모니터링 생성 모달 위치 조정
@@ -5947,87 +5321,6 @@
         syncTasksFromServer();
     }
 
-    /* ============================================================
-        순찰 진행 리마인더 토스트
-        - admin 이 (API 없이) 점검해 둔 '이상 신호' JSON 을 읽어, 다중 모니터링 화면에 접속해 있는 사용자에게만 안내한다.
-        - 평소엔 10초마다 시각만 로컬에서 비교(요청 없음). 점검 시각 직후 약 4분 창 안에서만 30초 간격으로 읽고, 화면이 숨겨진 탭은 건너뛴다.
-        - 같은 점검 시각에 최대 2회(1차 · admin 2분 재점검 후 2차)만 띄운다.
-       ============================================================ */
-    (function patrolRemind() {
-        const API = 'https://multimonitoring.vercel.app/api/battery?name=patrol_remind';
-        const SLOTS = ['46|09:00', '46|14:00', '75|10:30', '75|16:00', '268|10:00', '268|15:00'];   // admin 의 PR_SLOTS 와 같아야 함 (주소|점검 시각)
-        const FROM_S = 75, TO_S = 540, GAP_MS = 30000, SHOW_MS = 15000;   // 점검 시각 +75초 ~ +9분 사이에만 읽음 (admin 이 늦게 기록해도 놓치지 않도록 admin 의 8분 유예보다 길게)
-        const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-        const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* 무시 */ } };
-        const pad = n => String(n).padStart(2, '0');
-        let st = {}, stDay = '', lastFetch = 0, busy = false;
-
-        function dayKey() { const k = getKSTDate(); return k.getFullYear() + '-' + pad(k.getMonth() + 1) + '-' + pad(k.getDate()); }
-        function loadSt() {
-            const d = dayKey(); if (d === stDay) return;
-            stDay = d; try { st = JSON.parse(lsGet('neubie_pr_' + d) || '{}') || {}; } catch (e) { st = {}; }
-            try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && /^neubie_pr_\d{4}-/.test(k) && k !== 'neubie_pr_' + d) localStorage.removeItem(k); } } catch (e) { /* 무시 */ }
-        }
-        const saveSt = () => lsSet('neubie_pr_' + stDay, JSON.stringify(st));
-
-        function stack() {
-            let box = document.getElementById('neubie-pr-stack');
-            if (!box) {
-                box = document.createElement('div'); box.id = 'neubie-pr-stack';
-                box.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;z-index:99999999;pointer-events:none;';
-                document.body.appendChild(box);
-            }
-            return box;
-        }
-        function toast(unit, time) {
-            const el = document.createElement('div');
-            el.textContent = `${unit} - ${time} 순찰 진행 여부 확인바랍니다`;
-            el.style.cssText = 'background:#1e293b;color:#fff;border:2px solid #ef4444;padding:12px 22px;border-radius:12px;font-size:15px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.45);opacity:0;transform:translateY(8px);transition:opacity .3s ease,transform .3s ease;max-width:90vw;text-align:center;';
-            stack().appendChild(el);
-            try {   // 빨간 테두리가 1.5초 주기로 부드럽게 점멸 (눈에 띌 정도만)
-                el.animate([
-                    { borderColor: '#ef4444', boxShadow: '0 6px 20px rgba(0,0,0,.45), 0 0 10px 2px rgba(239,68,68,.65)' },
-                    { borderColor: 'rgba(239,68,68,.15)', boxShadow: '0 6px 20px rgba(0,0,0,.45), 0 0 0 0 rgba(239,68,68,0)' },
-                    { borderColor: '#ef4444', boxShadow: '0 6px 20px rgba(0,0,0,.45), 0 0 10px 2px rgba(239,68,68,.65)' }
-                ], { duration: 1500, iterations: Infinity, easing: 'ease-in-out' });
-            } catch (e) { /* 애니메이션 미지원이면 고정 빨간 테두리 */ }
-            requestAnimationFrame(() => { el.style.opacity = '1'; el.style.transform = 'none'; });
-            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => { el.remove(); const b = document.getElementById('neubie-pr-stack'); if (b && !b.children.length) b.remove(); }, 350); }, SHOW_MS);
-        }
-
-        async function tick() {
-            try {
-                if (busy || document.hidden || !FEATURE_SWITCH.multiHelper || ADMIN_CONFIG.patrolRemind === false || !isHandoverPage()) return;
-                loadSt();
-                const k = getKSTDate(), nowS = k.getHours() * 3600 + k.getMinutes() * 60 + k.getSeconds(), now = Date.now();
-                const due = [];   // 지금 읽어야 하는 점검 시각들
-                SLOTS.forEach(key => {
-                    const [hh, mm] = key.split('|')[1].split(':').map(Number), s = st[key] || {};
-                    if (s.done) return;
-                    if (!s.n) { const e = nowS - (hh * 3600 + mm * 60); if (e >= FROM_S && e <= TO_S) due.push(key); }
-                    else if (s.n === 1 && s.next && now >= s.next + FROM_S * 1000) { if (now <= s.next + TO_S * 1000) due.push(key); else { s.done = 1; saveSt(); } }
-                });
-                if (!due.length || now - lastFetch < GAP_MS) return;
-                busy = true; lastFetch = now;
-                let data = null;
-                try { const r = await fetchWithTimeout(API + '&t=' + now, { cache: 'no-store' }, 8000); if (r.ok) { const j = await r.json(); data = j && j.data; } } catch (e) { /* 다음 틱에 다시 */ }
-                if (!data || data.day !== stDay || !data.items) return;
-                due.forEach(key => {
-                    const rec = data.items[key], s = st[key] || (st[key] = {});
-                    if (!rec) return;   // 아직 admin 이 기록 전 → 창 안에서 다시 읽음
-                    if (!s.n) {   // 1차
-                        if (rec.r < 1) return;
-                        if (rec.units && rec.units.length) { s.n = 1; s.next = rec.next || 0; if (!s.next) s.done = 1; saveSt(); rec.units.forEach(u => toast(u, rec.time)); } else s.done = 1;   // 상태를 먼저 저장해 두어, 화면 표시 중 오류가 나도 같은 토스트가 반복되지 않게 함
-                    } else if (rec.r === 2) {   // 2차 (admin 재점검 결과)
-                        s.n = 2; s.done = 1; saveSt();
-                        if (rec.units && rec.units.length) rec.units.forEach(u => toast(u, rec.time));
-                    }
-                });
-                saveSt();
-            } catch (e) { /* 알림 실패는 조용히 무시 */ } finally { busy = false; }
-        }
-        setInterval(tick, 10000);
-    })();
 
     let lastNotifiedMin = -1; 
 
@@ -6421,7 +5714,7 @@
         · L3(왼쪽 스틱 클릭) → 현시각 담당자 현황 토스트(다중 / 과학관 / 강남구, 5초). R3(오른쪽 스틱) 짧은 클릭(0.2초 미만, 떼는 순간) → 기체명 복사(커스텀 문구 한 칸, 비어 있으면 기본 '기체명+123+cc.'). R3 를 0.2초 이상 누르고 있으면 → 복사 대신 '횡단하기'(누르고 있는 중 0.2초 시점에 1회).
         · 두 버튼 모두 누르는 순간 '짧은 진동'이 고정으로 한 번(80ms, 설정 없음). 크롬 표준 진동(vibrationActuator)을 쓴다 — 패드/OS가 지원하지 않으면 진동만 조용히 생략된다.
         · 동작 대상은 NB_COPY_USERS 에 있는 사용자뿐(저장된 성명 기준, 매번 확인). 다른 사용자는 L3/R3 를 눌러도 이 스크립트가 아무 것도 하지 않는다.
-        · '횡단하기' 롱프레스: NB_COPY_USERS 사용자는 여기서 처리(hotkeys 의 clickCrossButton 사용 — hotkeys 스위치가 꺼져 있으면 횡단하기만 빠짐). 그 외 사용자(HIDDEN_CROSS_USERS)는 hotkeys 의 기존 폴러가 그대로 처리.
+        · '횡단하기' 롱프레스: NB_COPY_USERS 사용자는 여기서 처리(window.nbClickCross 사용). 그 외 사용자(HIDDEN_CROSS_USERS)는 hotkeys 의 기존 폴러가 그대로 처리.
         · 문구 설정창: Alt+Q 대시보드 다크/라이트 버튼 오른쪽의 📋 버튼(NB_COPY_USERS 일 때만 보임) → 일일 업무 카드 자리에 뜬다. 굵게(B / Ctrl+B)·줄바꿈·@이름·{기체}·{다중}·{띠띠} 지원.
         · 비상 스위치: FEATURE_SWITCH.copyInfo = false → 이 모듈도 설치되지 않는다(타이머·이벤트 없음).
         · 콘솔: nbPadStick.status() / nbPadStick.vibrate() (진동만 시험) / nbPadStick.l3() · nbPadStick.r3() (패드 없이 같은 동작 시험)
