@@ -6188,10 +6188,10 @@
           "raw": "1"
         },
         "1/2": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/3": {
           "status": "off",
@@ -6200,10 +6200,10 @@
           "raw": "휴무"
         },
         "1/4": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/5": {
           "status": "work",
@@ -6224,10 +6224,10 @@
           "raw": "1"
         },
         "1/8": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/9": {
           "status": "off",
@@ -6266,10 +6266,10 @@
           "raw": "휴무"
         },
         "1/15": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/16": {
           "status": "work",
@@ -6284,16 +6284,16 @@
           "raw": "1"
         },
         "1/18": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/19": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/20": {
           "status": "work",
@@ -6302,40 +6302,40 @@
           "raw": "1"
         },
         "1/21": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/22": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/23": {
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
+        },
+        "1/24": {
           "status": "off",
           "working": false,
           "present": false,
           "raw": "휴무"
         },
-        "1/24": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
-        },
         "1/25": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/26": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/27": {
           "status": "work",
@@ -6344,16 +6344,16 @@
           "raw": "1"
         },
         "1/28": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/29": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/30": {
           "status": "work",
@@ -6375,10 +6375,10 @@
       "workTime": "19:00~04:00",
       "schedule": {
         "1/1": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/2": {
           "status": "work",
@@ -6387,28 +6387,28 @@
           "raw": "1"
         },
         "1/3": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/4": {
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
+        },
+        "1/5": {
           "status": "work",
           "working": true,
           "present": true,
           "raw": "1"
         },
-        "1/5": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
-        },
         "1/6": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/7": {
           "status": "work",
@@ -6459,10 +6459,10 @@
           "raw": "1"
         },
         "1/15": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/16": {
           "status": "off",
@@ -6471,10 +6471,10 @@
           "raw": "휴무"
         },
         "1/17": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/18": {
           "status": "work",
@@ -6501,10 +6501,10 @@
           "raw": "1"
         },
         "1/22": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/23": {
           "status": "off",
@@ -6513,10 +6513,10 @@
           "raw": "휴무"
         },
         "1/24": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/25": {
           "status": "work",
@@ -6525,10 +6525,10 @@
           "raw": "1"
         },
         "1/26": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/27": {
           "status": "off",
@@ -6586,10 +6586,10 @@
           "raw": "1"
         },
         "1/4": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/5": {
           "status": "off",
@@ -6598,10 +6598,10 @@
           "raw": "휴무"
         },
         "1/6": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/7": {
           "status": "off",
@@ -6610,10 +6610,10 @@
           "raw": "휴무"
         },
         "1/8": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/9": {
           "status": "work",
@@ -6640,10 +6640,10 @@
           "raw": "1"
         },
         "1/13": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/14": {
           "status": "off",
@@ -6670,10 +6670,10 @@
           "raw": "1"
         },
         "1/18": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/19": {
           "status": "off",
@@ -6688,10 +6688,10 @@
           "raw": "휴무"
         },
         "1/21": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/22": {
           "status": "work",
@@ -6706,10 +6706,10 @@
           "raw": "1"
         },
         "1/24": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/25": {
           "status": "off",
@@ -6718,10 +6718,10 @@
           "raw": "휴무"
         },
         "1/26": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/27": {
           "status": "work",
@@ -6742,16 +6742,16 @@
           "raw": "1"
         },
         "1/30": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/31": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         }
       }
     },
@@ -6767,10 +6767,10 @@
           "raw": "휴무"
         },
         "1/2": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/3": {
           "status": "work",
@@ -6791,10 +6791,10 @@
           "raw": "1"
         },
         "1/6": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/7": {
           "status": "off",
@@ -6833,10 +6833,10 @@
           "raw": "1"
         },
         "1/13": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/14": {
           "status": "off",
@@ -6845,10 +6845,10 @@
           "raw": "휴무"
         },
         "1/15": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/16": {
           "status": "work",
@@ -6863,16 +6863,16 @@
           "raw": "1"
         },
         "1/18": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/19": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/20": {
           "status": "work",
@@ -6881,16 +6881,16 @@
           "raw": "1"
         },
         "1/21": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/22": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/23": {
           "status": "work",
@@ -6905,16 +6905,16 @@
           "raw": "1"
         },
         "1/25": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/26": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/27": {
           "status": "off",
@@ -6923,16 +6923,16 @@
           "raw": "휴무"
         },
         "1/28": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/29": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/30": {
           "status": "work",
@@ -6972,10 +6972,10 @@
           "raw": "휴무"
         },
         "1/4": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/5": {
           "status": "work",
@@ -7002,10 +7002,10 @@
           "raw": "1"
         },
         "1/9": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/10": {
           "status": "off",
@@ -7056,10 +7056,10 @@
           "raw": "휴무"
         },
         "1/18": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/19": {
           "status": "work",
@@ -7122,10 +7122,10 @@
           "raw": "1"
         },
         "1/29": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/30": {
           "status": "off",
@@ -7147,10 +7147,10 @@
       "workTime": "22:00~07:00A",
       "schedule": {
         "1/1": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/2": {
           "status": "work",
@@ -7177,10 +7177,10 @@
           "raw": "1"
         },
         "1/6": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/7": {
           "status": "off",
@@ -7201,10 +7201,10 @@
           "raw": "휴무"
         },
         "1/10": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/11": {
           "status": "work",
@@ -7213,16 +7213,16 @@
           "raw": "1"
         },
         "1/12": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/13": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/14": {
           "status": "work",
@@ -7237,10 +7237,10 @@
           "raw": "1"
         },
         "1/16": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/17": {
           "status": "work",
@@ -7249,16 +7249,16 @@
           "raw": "1"
         },
         "1/18": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/19": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/20": {
           "status": "work",
@@ -7273,10 +7273,10 @@
           "raw": "1"
         },
         "1/22": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/23": {
           "status": "work",
@@ -7291,16 +7291,16 @@
           "raw": "1"
         },
         "1/25": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/26": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/27": {
           "status": "work",
@@ -7309,10 +7309,10 @@
           "raw": "1"
         },
         "1/28": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/29": {
           "status": "work",
@@ -7346,28 +7346,28 @@
           "raw": "휴무"
         },
         "1/2": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/3": {
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
+        },
+        "1/4": {
           "status": "work",
           "working": true,
           "present": true,
           "raw": "1"
         },
-        "1/4": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
-        },
         "1/5": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/6": {
           "status": "work",
@@ -7388,22 +7388,22 @@
           "raw": "1"
         },
         "1/9": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
-        },
-        "1/10": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
-        },
-        "1/11": {
           "status": "off",
           "working": false,
           "present": false,
           "raw": "휴무"
+        },
+        "1/10": {
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
+        },
+        "1/11": {
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/12": {
           "status": "work",
@@ -7466,10 +7466,10 @@
           "raw": "1"
         },
         "1/22": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/23": {
           "status": "off",
@@ -7545,28 +7545,28 @@
           "raw": "1"
         },
         "1/3": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/4": {
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
+        },
+        "1/5": {
           "status": "off",
           "working": false,
           "present": false,
           "raw": "휴무"
         },
-        "1/5": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
-        },
         "1/6": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/7": {
           "status": "work",
@@ -7575,16 +7575,16 @@
           "raw": "1"
         },
         "1/8": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/9": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/10": {
           "status": "work",
@@ -7593,10 +7593,10 @@
           "raw": "1"
         },
         "1/11": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/12": {
           "status": "off",
@@ -7605,10 +7605,10 @@
           "raw": "휴무"
         },
         "1/13": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/14": {
           "status": "work",
@@ -7671,16 +7671,16 @@
           "raw": "1"
         },
         "1/24": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/25": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/26": {
           "status": "work",
@@ -7689,10 +7689,10 @@
           "raw": "1"
         },
         "1/27": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/28": {
           "status": "off",
@@ -7701,10 +7701,10 @@
           "raw": "휴무"
         },
         "1/29": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/30": {
           "status": "work",
@@ -7750,22 +7750,22 @@
           "raw": "휴무"
         },
         "1/5": {
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
+        },
+        "1/6": {
           "status": "work",
           "working": true,
           "present": true,
           "raw": "1"
         },
-        "1/6": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
-        },
         "1/7": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/8": {
           "status": "off",
@@ -7774,10 +7774,10 @@
           "raw": "휴무"
         },
         "1/9": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/10": {
           "status": "work",
@@ -7840,10 +7840,10 @@
           "raw": "1"
         },
         "1/20": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/21": {
           "status": "off",
@@ -7876,16 +7876,16 @@
           "raw": "1"
         },
         "1/26": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/27": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/28": {
           "status": "off",
@@ -7894,10 +7894,10 @@
           "raw": "휴무"
         },
         "1/29": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/30": {
           "status": "work",
@@ -7919,10 +7919,10 @@
       "workTime": "22:00~07:00B",
       "schedule": {
         "1/1": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/2": {
           "status": "off",
@@ -7949,10 +7949,10 @@
           "raw": "휴무"
         },
         "1/6": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/7": {
           "status": "work",
@@ -7973,10 +7973,10 @@
           "raw": "1"
         },
         "1/10": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/11": {
           "status": "off",
@@ -7985,16 +7985,16 @@
           "raw": "휴무"
         },
         "1/12": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/13": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/14": {
           "status": "off",
@@ -8021,10 +8021,10 @@
           "raw": "1"
         },
         "1/18": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/19": {
           "status": "work",
@@ -8033,16 +8033,16 @@
           "raw": "1"
         },
         "1/20": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/21": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/22": {
           "status": "work",
@@ -8057,28 +8057,28 @@
           "raw": "1"
         },
         "1/24": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
-        },
-        "1/25": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
-        },
-        "1/26": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
-        },
-        "1/27": {
           "status": "work",
           "working": true,
           "present": true,
           "raw": "1"
+        },
+        "1/25": {
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
+        },
+        "1/26": {
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
+        },
+        "1/27": {
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/28": {
           "status": "work",
@@ -8118,16 +8118,16 @@
           "raw": "1"
         },
         "1/2": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/3": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/4": {
           "status": "work",
@@ -8142,16 +8142,16 @@
           "raw": "1"
         },
         "1/6": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/7": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/8": {
           "status": "work",
@@ -8160,16 +8160,16 @@
           "raw": "1"
         },
         "1/9": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/10": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/11": {
           "status": "work",
@@ -8178,16 +8178,16 @@
           "raw": "1"
         },
         "1/12": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/13": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/14": {
           "status": "work",
@@ -8214,16 +8214,16 @@
           "raw": "휴무"
         },
         "1/18": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/19": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/20": {
           "status": "work",
@@ -8238,16 +8238,16 @@
           "raw": "1"
         },
         "1/22": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/23": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/24": {
           "status": "work",
@@ -8256,22 +8256,22 @@
           "raw": "1"
         },
         "1/25": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/26": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/27": {
-          "status": "off",
-          "working": false,
-          "present": false,
-          "raw": "휴무"
+          "status": "work",
+          "working": true,
+          "present": true,
+          "raw": "1"
         },
         "1/28": {
           "status": "work",
@@ -8280,22 +8280,22 @@
           "raw": "1"
         },
         "1/29": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/30": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         },
         "1/31": {
-          "status": "work",
-          "working": true,
-          "present": true,
-          "raw": "1"
+          "status": "off",
+          "working": false,
+          "present": false,
+          "raw": "휴무"
         }
       }
     },
@@ -8720,6 +8720,6 @@
     "1/31"
   ],
   "mainMonth": 1,
-  "updatedAt": "2026-12-30T03:53:30.653Z",
+  "updatedAt": "2026-12-31T03:53:12.711Z",
   "sheetName": "2027년_01월 스케줄"
 }
