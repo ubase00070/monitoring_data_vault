@@ -4,21 +4,21 @@
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "07:00",
-    "subUser": "없음"
+    "subUser": ""
   },
   {
     "user": "이규은",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "08:00",
-    "subUser": "없음"
+    "subUser": ""
   },
   {
     "user": "김경환",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "09:00",
-    "subUser": "없음"
+    "subUser": ""
   },
   {
     "user": "신현철",
@@ -39,14 +39,14 @@
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "12:00",
-    "subUser": "없음"
+    "subUser": ""
   },
   {
     "user": "이수성",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "13:00",
-    "subUser": "없음"
+    "subUser": ""
   },
   {
     "user": "신현철",
@@ -74,28 +74,28 @@
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "17:00",
-    "subUser": "없음"
+    "subUser": ""
   },
   {
     "user": "김동진",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "18:00",
-    "subUser": "없음"
+    "subUser": ""
   },
   {
     "user": "강철환",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "19:00",
-    "subUser": "없음"
+    "subUser": ""
   },
   {
     "user": "서형민",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "20:00",
-    "subUser": "없음"
+    "subUser": ""
   },
   {
     "user": "박계원",
@@ -151,38 +151,26 @@
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "04:00",
-    "subUser": "없음"
+    "subUser": ""
   },
   {
     "user": "김소연",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "05:00",
-    "subUser": "없음"
+    "subUser": ""
   },
   {
     "user": "이지윤",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "06:00",
-    "subUser": "없음"
-  },
-  {
-    "user": "김경환",
-    "type": "task",
-    "content": "[08:00~09:00] 강남구 영동대로 ( 강남구청 1호기 ) - 1:1 관제 주행 [평일]",
-    "rawTime": "08:00"
+    "subUser": ""
   },
   {
     "user": "이현경",
     "type": "task",
-    "content": "[08:30~09:00] 파주LGD / 수원 힐스 푸르지오(뉴비오더) 기체 출근체크 후 임무 ON [평일]",
-    "rawTime": "08:30"
-  },
-  {
-    "user": "이현경",
-    "type": "task",
-    "content": "[09:00~10:00] 부산국립과학관 170,171호기  임무 [화,수,목,금,토,일]",
+    "content": "[09:00~10:00] 부산국립과학관 170,171호기 임무 [화,수,목,금,토,일]",
     "rawTime": "09:00"
   },
   {
@@ -210,16 +198,16 @@
     "rawTime": "10:00"
   },
   {
+    "user": "이규은",
+    "type": "task",
+    "content": "[10:00~11:00] 부산국립과학관 170,171호기 임무 [화,수,목,금,토,일]",
+    "rawTime": "10:00"
+  },
+  {
     "user": "최윤혁",
     "type": "task",
     "content": "[10:30~11:00] 성수 요기요, 송도 요기요 출근 체크 후 임무 ON",
     "rawTime": "10:30"
-  },
-  {
-    "user": "이규은",
-    "type": "task",
-    "content": "[10:00~11:00] 부산국립과학관 170,171호기 임무  [화,수,목,금,토,일]",
-    "rawTime": "10:00"
   },
   {
     "user": "신은정",
@@ -272,13 +260,13 @@
   {
     "user": "김동진",
     "type": "task",
-    "content": "[14:00~15:00] 부산국립과학관 170,171호기 임무  [화,수,목,금,토,일]",
+    "content": "[14:00~15:00] 부산국립과학관 170,171호기 임무 [화,수,목,금,토,일]",
     "rawTime": "14:00"
   },
   {
     "user": "김가은",
     "type": "task",
-    "content": "[15:00~16:00] 부산국립과학관 170,171호기 임무  [화,수,목,금,토,일]",
+    "content": "[15:00~16:00] 부산국립과학관 170,171호기 임무 [화,수,목,금,토,일]",
     "rawTime": "15:00"
   },
   {
@@ -290,7 +278,7 @@
   {
     "user": "이수성",
     "type": "task",
-    "content": "[16:00~17:00] 부산국립과학관 170,171호기 임무 후 주차, 임무받기 OFF  [화,수,목,금,토,일]",
+    "content": "[16:00~17:00] 부산국립과학관 170,171호기 임무 후 주차, 임무받기 OFF [화,수,목,금,토,일]",
     "rawTime": "16:00"
   },
   {
@@ -352,6 +340,16 @@
     "type": "task",
     "content": "[04:30] 무선충전 기체 주차 상태 (충전중⚡) 확인",
     "rawTime": "04:30"
+  },
+  {
+    "user": "김미소",
+    "type": "next_0700_handover",
+    "content": "다중 모니터링",
+    "rawTime": "07:00",
+    "forDate": "2027-01-02",
+    "prevUser": "이지윤",
+    "selfUser": "김미소",
+    "nextUser": "김지훈"
   },
   {
     "user": "",
