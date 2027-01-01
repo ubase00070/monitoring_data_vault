@@ -1,19 +1,5 @@
 [
   {
-    "user": "김미소",
-    "type": "monitoring",
-    "content": "다중 모니터링",
-    "rawTime": "07:00",
-    "subUser": ""
-  },
-  {
-    "user": "이규은",
-    "type": "monitoring",
-    "content": "다중 모니터링",
-    "rawTime": "08:00",
-    "subUser": ""
-  },
-  {
     "user": "김경환",
     "type": "monitoring",
     "content": "다중 모니터링",
