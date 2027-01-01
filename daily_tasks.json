@@ -98,7 +98,7 @@
     "subUser": ""
   },
   {
-    "user": "박계원",
+    "user": "박은선",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "21:00",
@@ -112,35 +112,35 @@
     "subUser": "김가은"
   },
   {
-    "user": "강철환",
+    "user": "최정기",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "23:00",
     "subUser": "임다연"
   },
   {
-    "user": "박은선",
+    "user": "박계원",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "00:00",
     "subUser": "이지윤"
   },
   {
-    "user": "최정기",
+    "user": "강철환",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "01:00",
     "subUser": "안대관"
   },
   {
-    "user": "박은선",
+    "user": "이지윤",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "02:00",
     "subUser": "박계원"
   },
   {
-    "user": "이지윤",
+    "user": "박은선",
     "type": "monitoring",
     "content": "다중 모니터링",
     "rawTime": "03:00",
@@ -364,7 +364,7 @@
       },
       {
         "time": "09:00",
-        "main": "호덕진",
+        "main": "이현경",
         "sub": ""
       },
       {
@@ -379,52 +379,52 @@
       },
       {
         "time": "12:00",
-        "main": "김동진",
+        "main": "장재원",
         "sub": ""
       },
       {
         "time": "13:00",
-        "main": "한승완",
+        "main": "호덕진",
         "sub": ""
       },
       {
         "time": "14:00",
-        "main": "김경환",
+        "main": "최윤혁",
         "sub": ""
       },
       {
         "time": "15:00",
-        "main": "김한석",
+        "main": "김경환",
         "sub": ""
       },
       {
         "time": "16:00",
-        "main": "신은정",
-        "sub": ""
-      },
-      {
-        "time": "17:00",
-        "main": "한승완",
-        "sub": ""
-      },
-      {
-        "time": "18:00",
-        "main": "신은정",
-        "sub": ""
-      },
-      {
-        "time": "19:00",
         "main": "김동진",
         "sub": ""
       },
       {
+        "time": "17:00",
+        "main": "신은정",
+        "sub": ""
+      },
+      {
+        "time": "18:00",
+        "main": "한승완",
+        "sub": ""
+      },
+      {
+        "time": "19:00",
+        "main": "김도형",
+        "sub": ""
+      },
+      {
         "time": "20:00",
-        "main": "강철환",
+        "main": "박은선",
         "sub": ""
       },
       {
         "time": "21:00",
-        "main": "박은선",
+        "main": "박계원",
         "sub": ""
       },
       {
@@ -439,37 +439,37 @@
       },
       {
         "time": "00:00",
-        "main": "박계원",
+        "main": "김소연",
         "sub": ""
       },
       {
         "time": "01:00",
-        "main": "강철환",
-        "sub": ""
-      },
-      {
-        "time": "02:00",
-        "main": "박은선",
-        "sub": ""
-      },
-      {
-        "time": "03:00",
-        "main": "김소연",
-        "sub": ""
-      },
-      {
-        "time": "04:00",
         "main": "임다연",
         "sub": ""
       },
       {
-        "time": "05:00",
+        "time": "02:00",
+        "main": "강철환",
+        "sub": ""
+      },
+      {
+        "time": "03:00",
         "main": "안대관",
         "sub": ""
       },
       {
-        "time": "06:00",
+        "time": "04:00",
+        "main": "이지윤",
+        "sub": ""
+      },
+      {
+        "time": "05:00",
         "main": "김소연",
+        "sub": ""
+      },
+      {
+        "time": "06:00",
+        "main": "임다연",
         "sub": ""
       }
     ]
